@@ -1,9 +1,22 @@
-import React from 'react'
+import React from "react";
+import Header from "../components/Header";
+import HeroSection from "../components/HeroSection";
+import FeaturesSection from "../components/FeaturesSection";
+import TestimonialsSection from "../components/TestimonialsSection";
+import HowItWorksSection from "../components/HowItWorksSection";
+import FinancialManagementSection from "../components/FinancialManagementSection";
 
 const Home = () => {
   return (
-    <div>Home</div>
-  )
-}
+    <div>
+      <Header />
+      <HeroSection />
+      <FeaturesSection />
+      <TestimonialsSection />
+      <HowItWorksSection />
+      <FinancialManagementSection />
+    </div>
+  );
+};
 
-export default Home
+export default Home;
