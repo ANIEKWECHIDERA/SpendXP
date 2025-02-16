@@ -1,5 +1,5 @@
 import React from "react";
-import FeatureCard from "./ui/featureCard";
+import FeatureCard from "./ui/FeatureCard";
 
 const FeaturesSection = () => {
   return (

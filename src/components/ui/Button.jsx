@@ -1,12 +1,26 @@
 import React from "react";
 
-const Button = ({ onClick, children, className, type = "button" }) => {
+const Button = ({
+  onClick,
+  children,
+  className,
+  bgColor,
+  hoverColor = "hover:bg-opacity-80", // Default hover effect
+  type = "button",
+  outline = "transparent", // Default outline color
+  icon,
+}) => {
+  // Combine hover color
+  const hoverStyles = hoverColor ? `hover:bg-[${hoverColor}]` : "";
+
   return (
     <button
       type={type}
       onClick={onClick}
-      className={`px-4 py-2 bg-blue-500 text-white font-semibold rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 ${className}`}
+      className={`px-4 py-2 rounded-md bg-[${bgColor}] ${hoverStyles} ${className} ${outline}`}
     >
+      {icon && <span className="mr-2">{icon}</span>}{" "}
+      {/* Render icon if passed */}
       {children}
     </button>
   );
