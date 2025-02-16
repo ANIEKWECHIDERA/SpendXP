@@ -12,7 +12,8 @@ const HeroSection = () => {
         Discover where your money goes and get tips to improve your savings.
       </p>
       <Button className="flex justify-between items-center gap-1 px-4 py-2 text-base font-semibold text-[#084757] bg-[#FFE379]">
-        Get Started <IoIosArrowForward />
+        Get Started Free
+        <IoIosArrowForward />
       </Button>
       <img
         src="/path-to-illustration.png"

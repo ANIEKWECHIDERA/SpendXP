@@ -2,7 +2,7 @@ import React from "react";
 
 const Footer = () => {
   return (
-    <footer className="py-8 px-4 bg-gray-800 text-white">
+    <footer className="py-8 px-4 bg-[#003F51] text-white">
       <div className="max-w-xl mx-auto text-center">
         <div className="mb-6">
           <h2 className="text-lg font-bold">SpendXP</h2>

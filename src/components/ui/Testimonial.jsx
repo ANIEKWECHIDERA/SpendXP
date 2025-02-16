@@ -1,10 +1,18 @@
 import React from "react";
 
-const Testimonial = ({ quote, author }) => {
+const Testimonial = ({ quote, author, image, star }) => {
   return (
-    <div className="p-4 bg-white rounded-lg shadow">
+    <div className="p-5 bg-white rounded-lg shadow">
+      <div className="border-b border-b-gray-100 mb-4 pb-4">{star}</div>
       <p className="text-gray-800 italic">"{quote}"</p>
-      <p className="text-gray-600 mt-2 text-sm">{author}</p>
+      <div className="border-t border-t-gray-100 mt-4 pt-4 flex justify-between md:justify-start items-center gap-5">
+        <img
+          src={image}
+          alt="author"
+          className="w-12 h-12 rounded-full object-cover"
+        />
+        <p className="text-gray-600 mt-2 text-sm ">{author}</p>
+      </div>
     </div>
   );
 };
