@@ -4,7 +4,7 @@ import { IoIosArrowForward } from "react-icons/io";
 
 const HeroSection = () => {
   return (
-    <section className="flex flex-col items-center text-center py-12 px-4 bg-[#003F51] rounded-b-2xl max-w-[95%] mx-auto">
+    <section className="flex flex-col items-center text-center py-12 px-4 bg-[#003F51] rounded-2xl mt-2 max-w-[95%] mx-auto bg-gradient-to-br to-[#FFE379]/9">
       <h1 className="text-3xl font-normal text-white mb-4">
         Track Your Spending, Save More
       </h1>

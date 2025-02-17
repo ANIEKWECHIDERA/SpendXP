@@ -5,7 +5,7 @@ import { IoIosArrowForward } from "react-icons/io";
 const FinancialManagementSection = () => {
   return (
     <section className="py-8 px-4 bg-gray-50 w-full">
-      <div className="md:max-w-[80%] mx-auto text-center bg-[#003F51] rounded-2xl px-4 py-10 md:p-20">
+      <div className="md:max-w-[80%] mx-auto text-center bg-[#003F51] rounded-2xl px-4 py-10 md:p-20 bg-gradient-to-br to-[#FFE379]/9">
         <h2 className="text-2xl font-bold text-white mb-6">
           Your Financial Management Simplified
         </h2>
