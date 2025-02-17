@@ -2,7 +2,7 @@ import React from "react";
 
 const Testimonial = ({ quote, author, image, star }) => {
   return (
-    <div className="p-5 bg-white rounded-lg shadow">
+    <div className="p-5 bg-white rounded-lg shadow w-full">
       <div className="border-b border-b-gray-100 mb-4 pb-4">{star}</div>
       <p className="text-gray-800 italic">"{quote}"</p>
       <div className="border-t border-t-gray-100 mt-4 pt-4 flex justify-start items-center gap-5">

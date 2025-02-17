@@ -2,7 +2,7 @@ import React from "react";
 
 const Header = () => {
   return (
-    <header className="flex justify-between  items-center px-4 py-4 bg-[#003F51] shadow-md h-full sticky top-0">
+    <header className="flex justify-between  items-center px-4 py-4 bg-[#003F51] shadow-md h-full sticky top-0 z-20">
       <div className="text-xl font-bold text-white">SpendXP</div>
       <div className="space-x-2">
         <button

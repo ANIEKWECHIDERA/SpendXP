@@ -6,11 +6,11 @@ const Footer = () => {
       <div className="max-w-xl mx-auto text-center">
         <div className="mb-6">
           <h2 className="text-lg font-bold">SpendXP</h2>
-          <p className="text-sm text-gray-400">
+          <p className="text-sm text-gray-400 border-b border-b-gray-100 pb-4">
             Empowering your financial decisions, one step at a time.
           </p>
         </div>
-        <div className="flex justify-center space-x-4 mb-6">
+        <div className="flex justify-center space-x-4 mb-6 text-gray-400 border-b border-b-gray-100 pb-4">
           <a href="/privacy" className="text-sm text-gray-300 hover:underline">
             Privacy Policy
           </a>

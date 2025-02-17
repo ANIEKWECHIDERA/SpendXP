@@ -10,7 +10,7 @@ const FinancialManagementSection = () => {
           Your Financial Management Simplified
         </h2>
         <p className=" mb-6 text-gray-400">
-          SpendXP offers tools manage your finances effortlessly.
+          SpendXP offers tools to manage your finances effortlessly.
         </p>
         <Button className="flex justify-between items-center gap-1 px-4 py-2 text-base font-semibold text-[#084757] bg-[#FFE379] mx-auto">
           Start Saving Now
