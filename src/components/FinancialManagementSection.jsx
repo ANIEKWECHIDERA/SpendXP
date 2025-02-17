@@ -1,19 +1,22 @@
 import React from "react";
 import Button from "./ui/Button";
+import { IoIosArrowForward } from "react-icons/io";
 
 const FinancialManagementSection = () => {
   return (
-    <section className="py-8 px-4 bg-gray-50">
-      <div className="max-w-xl mx-auto text-center">
-        <h2 className="text-2xl font-bold text-gray-900 mb-6">
+    <section className="py-8 px-4 bg-gray-50 w-full">
+      <div className="md:max-w-[80%] mx-auto text-center bg-[#003F51] rounded-2xl px-4 py-10 md:p-20">
+        <h2 className="text-2xl font-bold text-white mb-6">
           Your Financial Management Simplified
         </h2>
-        <p className="text-gray-700 mb-4">
-          SpendXP offers tools to track expenses, create budgets, and manage
-          your finances effortlessly.
+        <p className=" mb-6 text-gray-400">
+          SpendXP offers tools manage your finances effortlessly.
         </p>
-        <Button variant="default" className="px-4 py-2 text-base">
+        <Button className="flex justify-between items-center gap-1 px-4 py-2 text-base font-semibold text-[#084757] bg-[#FFE379] mx-auto">
           Start Saving Now
+          <span>
+            <IoIosArrowForward />
+          </span>
         </Button>
       </div>
     </section>
