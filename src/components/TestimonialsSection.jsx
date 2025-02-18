@@ -8,7 +8,7 @@ import testimonial4 from "../assets/testimonial4.jpg";
 const TestimonialsSection = () => {
   return (
     <section className="py-8 px-4 bg-gray-50">
-      <div className="max-w-[95%] mx-auto text-center md:text-left">
+      <div className="max-w-[95%] mx-auto text-center md:text-left xl:max-w-[60%]">
         <h2 className="text-2xl font-bold text-gray-900 mb-6">
           What Our Customers Are Saying
         </h2>

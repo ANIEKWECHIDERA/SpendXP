@@ -7,7 +7,7 @@ import { FaCogs } from "react-icons/fa";
 const FeaturesSection = () => {
   return (
     <section className="py-8 px-4 bg-white">
-      <div className="max-w-[80%] mx-auto text-center">
+      <div className="max-w-[80%] mx-auto text-center xl:max-w-[60%]">
         <h2 className="text-2xl font-bold text-gray-900 mb-6">
           Why Choose SpendXP?
         </h2>
