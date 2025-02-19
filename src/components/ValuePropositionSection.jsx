@@ -4,6 +4,7 @@ import valuesec1 from "../assets/valuesec1.png";
 import valuesec2 from "../assets/valuesec2.png";
 import valuesec3 from "../assets/valuesec3.png";
 import valuesec4 from "../assets/valuesec4.png";
+import { Link } from "react-router-dom";
 
 import { IoIosArrowForward } from "react-icons/io";
 
@@ -63,7 +64,8 @@ const ValuePropositionSection = () => {
         </div>
 
         <Button className="flex justify-between items-center gap-1 px-4 py-2 mx-auto text-base font-semibold text-[#084757] bg-[#FFE379] mt-8">
-          Join SpendXP Today
+          <Link to="/signin">Join SpendXP Today</Link>
+
           <span>
             <IoIosArrowForward />
           </span>

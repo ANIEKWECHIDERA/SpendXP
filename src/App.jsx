@@ -6,6 +6,8 @@ import AuthenticationPage from "./pages/AuthenticationPage";
 import Dashboard from "./pages/Dashboard";
 import InputExINPage from "./pages/InputExINPage";
 import SettingsPage from "./pages/SettingsPage";
+import SignIn from "./pages/SignIn";
+import SignUp from "./pages/SignUp";
 
 const App = () => {
   return (
@@ -17,6 +19,8 @@ const App = () => {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/Input" element={<InputExINPage />} />
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/signin" element={<SignIn />} />
+        <Route path="/SignUp" element={<SignUp />} />
       </Routes>
     </Router>
   );

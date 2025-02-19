@@ -2,6 +2,7 @@ import React from "react";
 import Button from "./ui/Button";
 import { IoIosArrowForward } from "react-icons/io";
 import appIllustration from "../assets/app-illustration.jpg";
+import { Link } from "react-router-dom";
 
 const HeroSection = () => {
   return (
@@ -14,7 +15,8 @@ const HeroSection = () => {
           Discover where your money goes and get tips to improve your savings.
         </p>
         <Button className="flex justify-between items-center gap-1 px-4 py-2 text-base font-semibold text-[#084757] bg-[#FFE379]">
-          Get Started Free
+          <Link to="/signin">Get Started Free</Link>
+
           <span>
             <IoIosArrowForward />
           </span>
