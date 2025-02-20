@@ -13,8 +13,8 @@ const SignUp = () => {
           <Link to="/">SpendXP</Link>
         </div>
       </header>
-      <div className="flex justify-center items-center min-h-screen ">
-        <Card className="max-w-[90%] sm:max-w-md p-6 bg-white rounded-2xl shadow-lg">
+      <div className="flex justify-center items-center">
+        <Card className="max-w-[90%] sm:max-w-md p-6 bg-white rounded-2xl my-28">
           <h2 className="text-2xl font-bold text-center text-teal-800 mb-6">
             Create Your SpendXP Account
           </h2>

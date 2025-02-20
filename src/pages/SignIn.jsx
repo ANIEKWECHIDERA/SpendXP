@@ -8,14 +8,14 @@ import { Link } from "react-router-dom";
 const SignIn = () => {
   return (
     <>
-      <header className="flex justify-between  items-center px-4 py-4 bg-[#003F51] shadow-md h-full sticky top-0 z-20">
+      <header className="flex justify-between items-center px-4 py-4 bg-[#003F51] shadow-md h-full sticky top-0 z-20">
         <div className="text-xl font-bold text-white">
           {" "}
           <Link to="/">SpendXP</Link>
         </div>
       </header>
-      <div className="flex justify-center items-center min-h-screen ">
-        <Card className="max-w-[90%] sm:max-w-md p-6 bg-white rounded-2xl shadow-lg">
+      <div className="flex justify-center items-center">
+        <Card className="max-w-[90%] sm:max-w-md p-6 bg-white rounded-2xl my-28">
           <h2 className="text-2xl font-bold text-center text-teal-800 mb-6">
             Sign In to SpendXP
           </h2>
