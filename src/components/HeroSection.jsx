@@ -8,7 +8,7 @@ const HeroSection = () => {
   return (
     <section className="flex flex-col xm:flex-row items-center text-center md:justify-between py-12 px-4 bg-[#003F51] rounded-2xl mt-2 max-w-[95%] mx-auto bg-gradient-to-br to-[#FFE379]/9 relative overflow-hidden min-h-[332px]">
       <div className="flex flex-col items-center text-center">
-        <h1 className="text-3xl font-normal text-white mb-4">
+        <h1 className="text-2xl md:text-3xl font-normal text-white mb-4">
           Track Your Spending, Save More
         </h1>
         <p className="text-base text-gray-400 mb-6">
@@ -16,7 +16,6 @@ const HeroSection = () => {
         </p>
         <Button className="flex justify-between items-center gap-1 px-4 py-2 text-base font-semibold text-[#084757] bg-[#FFE379]">
           <Link to="/signin">Get Started Free</Link>
-
           <span>
             <IoIosArrowForward />
           </span>
