@@ -75,7 +75,7 @@ const CreateExpense = () => {
   return (
     <>
       <Header />
-      <div className=" bg-gray-50 flex items-center justify-center py-32">
+      <div className=" bg-gray-50 flex items-center justify-center my-10">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
