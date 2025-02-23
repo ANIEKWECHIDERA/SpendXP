@@ -1,6 +1,7 @@
 import React from "react";
 import SignedOutLinks from "./SignedOutLinks";
 import { Link } from "react-router-dom";
+import SignedInLinks from "./SignedInLinks";
 
 const Header = () => {
   return (
@@ -9,7 +10,8 @@ const Header = () => {
         {" "}
         <Link to="/">SpendXP</Link>
       </div>
-      <SignedOutLinks />
+      {/* <SignedOutLinks /> */}
+      <SignedInLinks />
     </header>
   );
 };

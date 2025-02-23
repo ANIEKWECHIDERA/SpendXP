@@ -13,12 +13,14 @@ const FinancialManagementSection = () => {
         <p className=" mb-6 text-gray-400">
           SpendXP offers tools to manage your finances effortlessly.
         </p>
-        <Button className="flex justify-between items-center gap-1 px-4 py-2 text-base font-semibold text-[#084757] bg-[#FFE379] mx-auto">
-          <Link to="/signin">Start Saving Now</Link>
-          <span>
-            <IoIosArrowForward />
-          </span>
-        </Button>
+        <Link to="/signin">
+          <Button className="flex justify-between items-center gap-1 px-4 py-2 text-base font-semibold text-[#084757] bg-[#FFE379] mx-auto">
+            Start Saving Now
+            <span>
+              <IoIosArrowForward />
+            </span>
+          </Button>
+        </Link>
       </div>
     </section>
   );

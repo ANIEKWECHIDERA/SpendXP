@@ -72,14 +72,14 @@ const ValuePropositionSection = () => {
             </p>
           </div>
         </div>
-
-        <Button className="flex justify-between items-center gap-1 px-4 py-2 mx-auto text-base font-semibold text-[#084757] bg-[#FFE379] mt-8">
-          <Link to="/signin">Join SpendXP Today</Link>
-
-          <span>
-            <IoIosArrowForward />
-          </span>
-        </Button>
+        <Link to="/signin">
+          <Button className="flex justify-between items-center gap-1 px-4 py-2 mx-auto text-base font-semibold text-[#084757] bg-[#FFE379] mt-8">
+            Join SpendXP Today
+            <span>
+              <IoIosArrowForward />
+            </span>
+          </Button>
+        </Link>
       </div>
     </section>
   );
