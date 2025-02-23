@@ -46,7 +46,7 @@ const SignedInLinks = () => {
     <div className="relative">
       {/* Desktop Links (Visible above 1024px) */}
       <div className="hidden lg:flex space-x-2">
-        <NavLink to="">
+        <NavLink to="/dashboard">
           <button
             type="button"
             className="text-gray-400 flex items-center gap-2 font-medium text-sm px-3 py-1 md:px-5 md:py-2.5 hover:text-white transition-colors duration-150 "
@@ -54,8 +54,8 @@ const SignedInLinks = () => {
             <IoMdHome /> Home
           </button>
         </NavLink>
-        <NavLink to="" onClick={() => setIsOpen(false)}>
-          <button className="text-gray-400 flex items-center gap-2 font-medium text-sm px-3 py-1 md:px-5 md:py-2.5 focus:bg-[#084757] rounded w-full outline-1">
+        <NavLink to="/input" onClick={() => setIsOpen(false)}>
+          <button className="text-gray-400 flex items-center gap-2 font-medium text-sm px-3 py-1 md:px-5 md:py-2.5 focus:bg-[#084757] hover:text-white transition-colors duration-150 rounded w-full outline-1">
             <IoMdAddCircle /> Create Expense
           </button>
         </NavLink>
@@ -156,7 +156,7 @@ const SignedInLinks = () => {
 
               {/* Menu Links */}
               <div className="flex flex-col gap-4 w-full mt-10">
-                <NavLink to="" onClick={() => setIsOpen(false)}>
+                <NavLink to="/dashboard" onClick={() => setIsOpen(false)}>
                   <button className="text-gray-400 font-medium flex items-center gap-2 text-sm px-3 py-1 md:px-5 md:py-2.5 focus:bg-[#084757] rounded w-full outline-1">
                     <IoMdHome /> Home
                   </button>
