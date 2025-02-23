@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { NavLink } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import { IoMdHome } from "react-icons/io";
+import { SiGoogleanalytics } from "react-icons/si";
+import { IoSettings } from "react-icons/io5";
+import { IoLogOut } from "react-icons/io5";
+import { IoMdAddCircle } from "react-icons/io";
 
 const SignedInLinks = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -44,33 +49,39 @@ const SignedInLinks = () => {
         <NavLink to="">
           <button
             type="button"
-            className="text-gray-400  font-medium text-sm px-3 py-1 md:px-5 md:py-2.5 hover:text-white transition-colors duration-150 "
+            className="text-gray-400 flex items-center gap-2 font-medium text-sm px-3 py-1 md:px-5 md:py-2.5 hover:text-white transition-colors duration-150 "
           >
-            Home
+            <IoMdHome /> Home
+          </button>
+        </NavLink>
+        <NavLink to="" onClick={() => setIsOpen(false)}>
+          <button className="text-gray-400 flex items-center gap-2 font-medium text-sm px-3 py-1 md:px-5 md:py-2.5 focus:bg-[#084757] rounded w-full outline-1">
+            <IoMdAddCircle /> Create Expense
           </button>
         </NavLink>
         <NavLink to="">
           <button
             type="button"
-            className="text-gray-400  font-medium text-sm px-3 py-1 md:px-5 md:py-2.5  hover:text-white transition-colors duration-150"
+            className="text-gray-400 flex items-center gap-2 font-medium text-sm px-3 py-1 md:px-5 md:py-2.5  hover:text-white transition-colors duration-150"
           >
-            Analytics
+            <SiGoogleanalytics /> Analytics
+          </button>
+        </NavLink>
+
+        <NavLink to="">
+          <button
+            type="button"
+            className="text-gray-400 flex items-center gap-2 font-medium text-sm px-3 py-1 md:px-5 md:py-2.5  hover:text-white transition-colors duration-150"
+          >
+            <IoSettings /> Settings
           </button>
         </NavLink>
         <NavLink to="">
           <button
             type="button"
-            className="text-gray-400 font-medium text-sm px-3 py-1 md:px-5 md:py-2.5  hover:text-white transition-colors duration-150"
+            className="text-gray-400 flex items-center gap-2 font-medium text-sm px-3 py-1 md:px-5 md:py-2.5  hover:text-white transition-colors duration-150"
           >
-            Settings
-          </button>
-        </NavLink>
-        <NavLink to="">
-          <button
-            type="button"
-            className="text-gray-400 font-medium text-sm px-3 py-1 md:px-5 md:py-2.5  hover:text-white transition-colors duration-150"
-          >
-            Sign Out
+            <IoLogOut /> Sign Out
           </button>
         </NavLink>
       </div>
@@ -115,7 +126,7 @@ const SignedInLinks = () => {
 
             {/* Side Menu */}
             <motion.div
-              className="fixed top-0 right-0 w-1/2 md:w-[25%] h-full bg-white shadow-lg z-50 p-5 flex flex-col items-start gap-4"
+              className="fixed top-0 right-0 w-1/2 md:w-[25%] h-full bg-white shadow-lg z-50 p-4 flex flex-col items-start gap-4"
               variants={menuVariants}
               initial="hidden"
               animate="visible"
@@ -146,23 +157,28 @@ const SignedInLinks = () => {
               {/* Menu Links */}
               <div className="flex flex-col gap-4 w-full mt-10">
                 <NavLink to="" onClick={() => setIsOpen(false)}>
-                  <button className="text-gray-400  font-medium text-sm px-3 py-1 md:px-5 md:py-2.5 focus:bg-[#084757] rounded w-full outline-1">
-                    Home
+                  <button className="text-gray-400 font-medium flex items-center gap-2 text-sm px-3 py-1 md:px-5 md:py-2.5 focus:bg-[#084757] rounded w-full outline-1">
+                    <IoMdHome /> Home
+                  </button>
+                </NavLink>
+                <NavLink to="/input" onClick={() => setIsOpen(false)}>
+                  <button className="text-gray-400 flex items-center gap-2 font-medium text-sm px-3 py-1 md:px-5 md:py-2.5 focus:bg-[#084757] rounded w-full outline-1">
+                    <IoMdAddCircle /> Add Expense
                   </button>
                 </NavLink>
                 <NavLink to="" onClick={() => setIsOpen(false)}>
-                  <button className="text-gray-400  font-medium text-sm px-3 py-1 md:px-5 md:py-2.5  focus:bg-[#084757] rounded w-full outline-1">
-                    Analytics
+                  <button className="text-gray-400 flex items-center gap-2 font-medium text-sm px-3 py-1 md:px-5 md:py-2.5 focus:bg-[#084757] rounded w-full outline-1">
+                    <SiGoogleanalytics /> Analytics
                   </button>
                 </NavLink>
                 <NavLink to="" onClick={() => setIsOpen(false)}>
-                  <button className="text-gray-400  font-medium text-sm px-3 py-1 md:px-5 md:py-2.5  focus:bg-[#084757] rounded w-full outline-1">
-                    Settings
+                  <button className="text-gray-400 flex items-center gap-2 font-medium text-sm px-3 py-1 md:px-5 md:py-2.5 focus:bg-[#084757] rounded w-full outline-1">
+                    <IoSettings /> Settings
                   </button>
                 </NavLink>
                 <NavLink to="" onClick={() => setIsOpen(false)}>
-                  <button className="text-gray-400  font-medium text-sm px-3 py-1 md:px-5 md:py-2.5  focus:bg-[#084757] rounded w-full outline-1">
-                    Sign Out
+                  <button className="text-gray-400 flex items-center gap-2 font-medium text-sm px-3 py-1 md:px-5 md:py-2.5 focus:bg-[#084757] rounded w-full outline-1">
+                    <IoLogOut /> Sign Out
                   </button>
                 </NavLink>
               </div>

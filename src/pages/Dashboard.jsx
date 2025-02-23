@@ -44,13 +44,12 @@ const Dashboard = () => {
       <Header />
       {/* Main Content */}
       <main className="p-4 pb-20 md:p-6">
-        {/* Summary Cards */}
         <SummaryCard summary={summary} />
-        {/* Expense Breakdown */}
+
         <ExpenseBreakdown expenseBreakdown={expenseBreakdown} />
-        {/* Budget vs. Actual */}
+
         <BudgetvsActual budgetVsActual={budgetVsActual} />
-        {/* Recent Transactions */}
+
         <RecentTransactions recentTransactions={recentTransactions} />
       </main>
     </div>
