@@ -21,8 +21,8 @@ const Header = () => {
           SpendXP
         </Link>
       </motion.div>
-      <SignedOutLinks />
-      {/* <SignedInLinks /> */}
+      {/* <SignedOutLinks /> */}
+      <SignedInLinks />
     </header>
   );
 };

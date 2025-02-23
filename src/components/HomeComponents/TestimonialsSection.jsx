@@ -1,5 +1,4 @@
-// TestimonialsSection.jsx
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import Testimonial from "../HomeUI/Testimonial";
 import testimonial1 from "../../assets/testimonial1.jpg";
@@ -40,6 +39,32 @@ const testimonials = [
 ];
 
 const TestimonialsSection = () => {
+  const [speed, setSpeed] = useState(60); // Default speed for larger screens
+
+  // Update speed based on screen size
+  useEffect(() => {
+    const updateSpeed = () => {
+      const screenWidth = window.innerWidth;
+      // For smaller screens, the speed will be faster (shorter duration)
+      if (screenWidth <= 768) {
+        setSpeed(20); // Faster animation for mobile devices
+      } else {
+        setSpeed(80); // Slower animation for larger screens (PC)
+      }
+    };
+
+    // Run the speed update on window resize
+    window.addEventListener("resize", updateSpeed);
+
+    // Set initial speed
+    updateSpeed();
+
+    // Cleanup listener
+    return () => {
+      window.removeEventListener("resize", updateSpeed);
+    };
+  }, []);
+
   return (
     <section className="py-16 px-4 bg-gradient-to-b from-gray-50 to-white">
       <div className="max-w-6xl mx-auto">
@@ -49,10 +74,15 @@ const TestimonialsSection = () => {
         <div className="overflow-hidden">
           <motion.div
             initial={{ x: 0 }}
-            animate={{ x: "-50%" }} // Adjusted to match doubled array length
-            transition={{ duration: 60, repeat: Infinity, ease: "linear" }}
+            animate={{ x: "-1500%" }} // Adjusted to match doubled array length
+            transition={{
+              duration: speed, // Use dynamic speed based on screen size
+              repeat: Infinity, // Repeat infinitely
+              ease: "linear",
+            }}
             className="flex gap-8 flex-shrink-0"
           >
+            {/* Loop through testimonials twice */}
             {[...testimonials, ...testimonials].map((testimonial, index) => (
               <div
                 key={index}
