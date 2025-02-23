@@ -1,13 +1,15 @@
 import React from "react";
-
-import SummaryCard from "../components/DashboardComponents/SummaryCard";
+import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
+import { IoMdAdd } from "react-icons/io";
 import Header from "../components/Header";
 import ExpenseBreakdown from "../components/DashboardComponents/ExpenseBreakdown";
+import SummaryCard from "../components/DashboardComponents/SummaryCard";
 import BudgetvsActual from "../components/DashboardComponents/BudgetvsActual";
 import RecentTransactions from "../components/DashboardComponents/RecentTransactions";
 
 const Dashboard = () => {
-  // Mock data for the dashboard
+  // Mock data (replace with real data from your app)
   const summary = {
     totalIncome: 4500,
     totalExpenses: 3200,
@@ -40,23 +42,36 @@ const Dashboard = () => {
   ];
 
   return (
-    <div className="bg-gray-50">
+    <div className="min-h-screen bg-gray-50 text-gray-800 relative">
       <Header />
-      <div className="min-h-screen  text-gray-800 max-w-4xl mx-auto">
-        {/* Main Content */}
-        <main className="p-4 pb-20 md:p-6">
-          <h1 className="text-2xl font-semibold text-[#003F51] mb-6 text-center">
-            DashBoard
-          </h1>
-          <SummaryCard summary={summary} />
+      {/* Main Content */}
+      <main className="p-4 pb-20 md:p-6 max-w-4xl mx-auto">
+        <h1 className="text-2xl font-semibold text-[#003F51] mb-6 text-center">
+          DashBoard
+        </h1>
+        {/* Summary Cards */}
+        <SummaryCard summary={summary} />
+        {/* Expense Breakdown */}
+        <ExpenseBreakdown expenseBreakdown={expenseBreakdown} />
+        {/* Budget vs. Actual */}
+        <BudgetvsActual budgetVsActual={budgetVsActual} />
 
-          <ExpenseBreakdown expenseBreakdown={expenseBreakdown} />
+        {/* Recent Transactions */}
+        <RecentTransactions recentTransactions={recentTransactions} />
+      </main>
 
-          <BudgetvsActual budgetVsActual={budgetVsActual} />
-
-          <RecentTransactions recentTransactions={recentTransactions} />
-        </main>
-      </div>
+      {/* Floating Add Button */}
+      <Link to="/input">
+        <motion.button
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.3 }}
+          className="fixed bottom-6 right-6 bg-[#003F51] text-white p-4 rounded-full shadow-lg hover:bg-[#084757] transition-colors duration-200"
+          aria-label="Add expense or income"
+        >
+          <IoMdAdd size={24} />
+        </motion.button>
+      </Link>
     </div>
   );
 };

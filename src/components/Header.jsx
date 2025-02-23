@@ -1,4 +1,3 @@
-// Header.jsx
 import React from "react";
 import SignedInLinks from "./HomeComponents/SignedInLinks"; // Assuming we're using SignedInLinks
 import { Link } from "react-router-dom";
