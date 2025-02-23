@@ -41,18 +41,18 @@ const testimonials = [
 const TestimonialsSection = () => {
   return (
     <div className="container mx-auto py-5 relative">
-      <div className="flex my-gradient my-6">
+      <div className="flex my-gradient overflow-x-hidden">
         <motion.div
           initial={{ x: 0 }}
           animate={{ x: "-100%" }}
           transition={{ duration: 60, repeat: Infinity, ease: "linear" }}
-          className="flex flex-shrink-0 py-7"
+          className="flex flex-shrink-0 "
         >
           {testimonials.map((testimonial, index) => {
             return (
               <div
                 key={index}
-                className="flex flex-col overflow-x-hidden cursor-pointer items-center justify-center w-96 h-96 p-5 mx-5"
+                className="flex flex-col cursor-pointer items-center justify-center w-96 h-auto mx-5"
               >
                 <Testimonial
                   quote={testimonial.quote}
@@ -68,13 +68,13 @@ const TestimonialsSection = () => {
           initial={{ x: 0 }}
           animate={{ x: "-100%" }}
           transition={{ duration: 60, repeat: Infinity, ease: "linear" }}
-          className="flex flex-shrink-0 py-7"
+          className="flex flex-shrink-0"
         >
           {testimonials.map((testimonial, index) => {
             return (
               <div
                 key={index}
-                className="flex flex-col items-center justify-center w-96 h-96 p-5 mx-5"
+                className="flex flex-col items-center justify-center w-96 h-auto p-5 mx-5"
               >
                 <Testimonial
                   quote={testimonial.quote}
