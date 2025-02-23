@@ -1,8 +1,13 @@
 import React from "react";
-import { motion } from "framer-motion";
+
+import SummaryCard from "../components/DashboardComponents/SummaryCard";
+import Header from "../components/HomeComponents/Header";
+import ExpenseBreakdown from "../components/DashboardComponents/ExpenseBreakdown";
+import BudgetvsActual from "../components/DashboardComponents/BudgetvsActual";
+import RecentTransactions from "../components/DashboardComponents/RecentTransactions";
 
 const Dashboard = () => {
-  // Mock data (replace with real data from your app)
+  // Mock data for the dashboard
   const summary = {
     totalIncome: 4500,
     totalExpenses: 3200,
@@ -36,139 +41,17 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 text-gray-800">
+      <Header />
       {/* Main Content */}
       <main className="p-4 pb-20 md:p-6">
         {/* Summary Cards */}
-        <section className="grid grid-cols-1 gap-4 mb-6 md:grid-cols-3">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="bg-[#003F51] text-white p-4 rounded-lg shadow-md"
-          >
-            <h3 className="text-sm font-medium">Total Income</h3>
-            <p className="text-2xl font-bold mt-1">
-              ${summary.totalIncome.toLocaleString()}
-            </p>
-          </motion.div>
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-            className="bg-[#003F51] text-white p-4 rounded-lg shadow-md"
-          >
-            <h3 className="text-sm font-medium">Total Expenses</h3>
-            <p className="text-2xl font-bold mt-1">
-              ${summary.totalExpenses.toLocaleString()}
-            </p>
-          </motion.div>
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            className="bg-[#FFE379] text-[#003F51] p-4 rounded-lg shadow-md"
-          >
-            <h3 className="text-sm font-medium">Monthly Savings</h3>
-            <p className="text-2xl font-bold mt-1">
-              ${summary.monthlySavings.toLocaleString()}
-            </p>
-          </motion.div>
-        </section>
-
+        <SummaryCard summary={summary} />
         {/* Expense Breakdown */}
-        <section className="space-y-6 mb-6">
-          {/* Pie Chart */}
-          <div className="bg-white p-4 rounded-lg shadow-md">
-            <h2 className="text-lg font-semibold text-[#003F51] mb-3">
-              Spending by Category
-            </h2>
-            <div className="h-64 flex items-center justify-center">
-              {/* Placeholder for Pie Chart */}
-              <div className="text-center text-gray-500">
-                [Pie Chart:{" "}
-                {expenseBreakdown.categories
-                  .map((c) => `${c.name}: $${c.value}`)
-                  .join(", ")}
-                ]
-              </div>
-            </div>
-          </div>
-
-          {/* Bar Graph */}
-          <div className="bg-white p-4 rounded-lg shadow-md">
-            <h2 className="text-lg font-semibold text-[#003F51] mb-3">
-              Weekly Expenses
-            </h2>
-            <div className="h-64 flex items-center justify-center">
-              {/* Placeholder for Bar Graph */}
-              <div className="text-center text-gray-500">
-                [Bar Graph: Week 1-5: $
-                {expenseBreakdown.weeklyExpenses.join(", $")}]
-              </div>
-            </div>
-          </div>
-        </section>
-
+        <ExpenseBreakdown expenseBreakdown={expenseBreakdown} />
         {/* Budget vs. Actual */}
-        <section className="bg-white p-4 rounded-lg shadow-md mb-6">
-          <h2 className="text-lg font-semibold text-[#003F51] mb-3">
-            Budget vs. Actual
-          </h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-[#003F51] text-white">
-                  <th className="p-2 text-left rounded-tl-lg">Category</th>
-                  <th className="p-2 text-right">Budget</th>
-                  <th className="p-2 text-right rounded-tr-lg">Actual</th>
-                </tr>
-              </thead>
-              <tbody>
-                {budgetVsActual.map((item, index) => (
-                  <tr
-                    key={index}
-                    className="border-b border-gray-200 last:border-b-0 hover:bg-gray-100"
-                  >
-                    <td className="p-2">{item.category}</td>
-                    <td className="p-2 text-right">
-                      ${item.budget.toLocaleString()}
-                    </td>
-                    <td className="p-2 text-right ${item.actual > item.budget ? 'text-red-500' : 'text-green-500'}">
-                      ${item.actual.toLocaleString()}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
+        <BudgetvsActual budgetVsActual={budgetVsActual} />
         {/* Recent Transactions */}
-        <section className="bg-white p-4 rounded-lg shadow-md">
-          <h2 className="text-lg font-semibold text-[#003F51] mb-3">
-            Recent Transactions
-          </h2>
-          <ul className="space-y-3">
-            {recentTransactions.map((transaction, index) => (
-              <li
-                key={index}
-                className="flex justify-between items-center border-b border-gray-200 pb-2 last:border-b-0"
-              >
-                <div>
-                  <p className="text-sm font-medium">{transaction.category}</p>
-                  <p className="text-xs text-gray-500">{transaction.date}</p>
-                </div>
-                <p className="text-sm font-semibold text-[#003F51]">
-                  ${transaction.amount.toLocaleString()}
-                </p>
-              </li>
-            ))}
-          </ul>
-          {/* View All Button */}
-          <button className="mt-4 w-full text-center text-[#003F51] hover:text-[#FFE379] font-medium text-sm">
-            View All Transactions
-          </button>
-        </section>
+        <RecentTransactions recentTransactions={recentTransactions} />
       </main>
     </div>
   );
