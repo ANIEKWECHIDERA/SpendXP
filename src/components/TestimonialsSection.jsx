@@ -40,53 +40,32 @@ const testimonials = [
 
 const TestimonialsSection = () => {
   return (
-    <div className="max-w-[80%] mx-auto py-5 relative">
-      <div className="flex my-gradient overflow-x-hidden">
+    <div className="md:max-w-[80%] mx-auto py-5 overflow-hidden">
+      <div className="flex md:my-gradient">
         <motion.div
           initial={{ x: 0 }}
           animate={{ x: "-100%" }}
           transition={{ duration: 60, repeat: Infinity, ease: "linear" }}
-          className="flex flex-shrink-0 "
+          className="flex gap-8 flex-shrink-0"
         >
-          {testimonials.map((testimonial, index) => {
-            return (
-              <div
-                key={index}
-                className="flex flex-col cursor-pointer items-center justify-center w-96 md:mx-3"
-              >
-                <Testimonial
-                  quote={testimonial.quote}
-                  author={testimonial.author}
-                  image={testimonial.image}
-                  star={testimonial.star}
-                  className="border-b-2 border-gray-100"
-                />
-              </div>
-            );
-          })}
-        </motion.div>
-        <motion.div
-          initial={{ x: 0 }}
-          animate={{ x: "-100%" }}
-          transition={{ duration: 60, repeat: Infinity, ease: "linear" }}
-          className="flex flex-shrink-0 "
-        >
-          {testimonials.map((testimonial, index) => {
-            return (
-              <div
-                key={index}
-                className="flex flex-col cursor-pointer items-center justify-center w-96 md:mx-3"
-              >
-                <Testimonial
-                  quote={testimonial.quote}
-                  author={testimonial.author}
-                  image={testimonial.image}
-                  star={testimonial.star}
-                  className="border-b-2 border-gray-100"
-                />
-              </div>
-            );
-          })}
+          {[
+            ...testimonials,
+            ...testimonials,
+            ...testimonials,
+            ...testimonials,
+          ].map((testimonial, index) => (
+            <div
+              key={index}
+              className="flex flex-col items-center justify-center w-60 md:w-72"
+            >
+              <Testimonial
+                quote={testimonial.quote}
+                author={testimonial.author}
+                image={testimonial.image}
+                star={testimonial.star}
+              />
+            </div>
+          ))}
         </motion.div>
       </div>
     </div>
