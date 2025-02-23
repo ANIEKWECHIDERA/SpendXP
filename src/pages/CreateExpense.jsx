@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-// import { db } from "../firebase-config"; // Adjust path to your Firebase config
+// import { db } from "../firebase-config"; // Ensure this path is correct
 // import { collection, addDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
 import Header from "../components/HomeComponents/Header";
@@ -11,20 +11,37 @@ const CreateExpense = () => {
     description: "",
     amount: "",
     type: "expense",
+    currency: "USD",
     receipt: null,
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // Categories for dropdown
-  const categories = [
+  // Categories based on type
+  const expenseCategories = [
     "Transport",
     "Food",
     "Utilities",
     "Entertainment",
     "Rent",
     "Other",
+  ];
+  const incomeCategories = [
+    "Salary",
+    "Freelance",
+    "Investments",
+    "Gifts",
+    "Other",
+  ];
+
+  // Currency options
+  const currencies = [
+    { code: "USD", symbol: "$" },
+    { code: "EUR", symbol: "€" },
+    { code: "GBP", symbol: "£" },
+    { code: "JPY", symbol: "¥" },
+    { code: "NGN", symbol: "₦" },
   ];
 
   // Handle form input changes
@@ -33,6 +50,8 @@ const CreateExpense = () => {
     setFormData((prev) => ({
       ...prev,
       [name]: files ? files[0] : value,
+      // Reset category when type changes to avoid invalid selections
+      ...(name === "type" ? { category: "" } : {}),
     }));
   };
 
@@ -50,6 +69,7 @@ const CreateExpense = () => {
         description: formData.description,
         amount: parseFloat(formData.amount),
         type: formData.type,
+        currency: formData.currency,
         timestamp: new Date().toISOString(),
       };
 
@@ -61,7 +81,8 @@ const CreateExpense = () => {
         category: "",
         description: "",
         amount: "",
-        type: "expense",
+        type: formData.type, // Keep the last selected type
+        currency: "USD",
         receipt: null,
       });
     } catch (err) {
@@ -72,22 +93,32 @@ const CreateExpense = () => {
     }
   };
 
+  // Dynamic categories and title based on type
+  const currentCategories =
+    formData.type === "expense" ? expenseCategories : incomeCategories;
+  const formTitle =
+    formData.type === "expense" ? "Create Expense" : "Add Income";
+
   return (
     <>
       <Header />
-      <div className=" bg-gray-50 flex items-center justify-center my-10">
+      <div className="bg-gray-50 flex items-center justify-center my-10 p-4">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
           className="w-full max-w-md bg-white rounded-lg shadow-md p-6"
         >
-          <h1 className="text-2xl font-semibold text-[#003F51] mb-6 text-center">
-            Add Transaction
+          <h1
+            className={`text-2xl font-semibold mb-6 text-center ${
+              formData.type === "expense" ? "text-[#003F51]" : "text-[#FFE379]"
+            }`}
+          >
+            {formTitle}
           </h1>
 
           {/* Type Radio Buttons */}
-          <div className="flex gap-6 mb-4">
+          <div className="flex gap-6 mb-6 justify-center">
             <label className="flex items-center text-sm font-medium text-[#003F51]">
               <input
                 type="radio"
@@ -106,7 +137,7 @@ const CreateExpense = () => {
                 value="income"
                 checked={formData.type === "income"}
                 onChange={handleChange}
-                className="mr-2 accent-[#003F51]"
+                className="mr-2 accent-[#FFE379]"
               />
               Income
             </label>
@@ -127,7 +158,7 @@ const CreateExpense = () => {
                 name="date"
                 value={formData.date}
                 onChange={handleChange}
-                max={new Date().toISOString().split("T")[0]} // Prevent future dates
+                max={new Date().toISOString().split("T")[0]}
                 className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
                 required
               />
@@ -152,7 +183,7 @@ const CreateExpense = () => {
                 <option value="" disabled>
                   Select a category
                 </option>
-                {categories.map((cat) => (
+                {currentCategories.map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
                   </option>
@@ -174,49 +205,59 @@ const CreateExpense = () => {
                 name="description"
                 value={formData.description}
                 onChange={handleChange}
-                placeholder="e.g., Groceries at Supermarket"
+                placeholder={
+                  formData.type === "expense"
+                    ? "e.g., Groceries at Supermarket"
+                    : "e.g., Monthly Salary"
+                }
                 className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
               />
             </div>
 
-            {/* Amount */}
-            <div>
-              <label
-                htmlFor="amount"
-                className="block text-sm font-medium text-[#003F51]"
-              >
-                Amount ($)
-              </label>
-              <input
-                type="number"
-                id="amount"
-                name="amount"
-                value={formData.amount}
-                onChange={handleChange}
-                step="0.01"
-                min="0"
-                placeholder="0.00"
-                className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
-                required
-              />
+            {/* Amount and Currency */}
+            <div className="flex gap-2">
+              <div className="flex-1">
+                <label
+                  htmlFor="amount"
+                  className="block text-sm font-medium text-[#003F51]"
+                >
+                  Amount
+                </label>
+                <input
+                  type="number"
+                  id="amount"
+                  name="amount"
+                  value={formData.amount}
+                  onChange={handleChange}
+                  step="0.01"
+                  min="0"
+                  placeholder="0.00"
+                  className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
+                  required
+                />
+              </div>
+              <div className="w-24">
+                <label
+                  htmlFor="currency"
+                  className="block text-sm font-medium text-[#003F51]"
+                >
+                  Currency
+                </label>
+                <select
+                  id="currency"
+                  name="currency"
+                  value={formData.currency}
+                  onChange={handleChange}
+                  className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
+                >
+                  {currencies.map((curr) => (
+                    <option key={curr.code} value={curr.code}>
+                      {curr.code} ({curr.symbol})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-            {/* File Upload (Optional Receipt) */}
-            {/* <div>
-            <label
-              htmlFor="receipt"
-              className="block text-sm font-medium text-[#003F51]"
-            >
-              Receipt (Optional)
-            </label>
-            <input
-              type="file"
-              id="receipt"
-              name="receipt"
-              onChange={handleChange}
-              accept="image/*,.pdf"
-              className="mt-1 w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-[#003F51] file:text-white hover:file:bg-[#002F3D]"
-            />
-          </div> */}
 
             {/* Feedback Messages */}
             {error && <p className="text-red-500 text-sm">{error}</p>}
@@ -229,10 +270,14 @@ const CreateExpense = () => {
               className={`w-full py-2 mt-4 rounded-md text-white font-medium transition-colors duration-150 ${
                 loading
                   ? "bg-gray-400 cursor-not-allowed"
-                  : "bg-[#003F51] hover:bg-[#002F3D]"
+                  : formData.type === "expense"
+                  ? "bg-[#003F51] hover:bg-[#002F3D]"
+                  : "bg-[#FFE379] hover:bg-[#FFD94C] text-[#003F51]"
               }`}
             >
-              {loading ? "Saving..." : "Save Transaction"}
+              {loading
+                ? "Saving..."
+                : `Save ${formData.type === "expense" ? "Expense" : "Income"}`}
             </button>
           </form>
         </motion.div>
