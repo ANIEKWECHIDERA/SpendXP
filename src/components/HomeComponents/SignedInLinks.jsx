@@ -59,7 +59,7 @@ const SignedInLinks = () => {
             <IoMdAddCircle /> Create Expense
           </button>
         </NavLink>
-        <NavLink to="">
+        <NavLink to="/analytics">
           <button
             type="button"
             className="text-gray-400 flex items-center gap-2 font-medium text-sm px-3 py-1 md:px-5 md:py-2.5  hover:text-white transition-colors duration-150"
@@ -68,7 +68,7 @@ const SignedInLinks = () => {
           </button>
         </NavLink>
 
-        <NavLink to="">
+        <NavLink to="/settings">
           <button
             type="button"
             className="text-gray-400 flex items-center gap-2 font-medium text-sm px-3 py-1 md:px-5 md:py-2.5  hover:text-white transition-colors duration-150"
@@ -166,12 +166,12 @@ const SignedInLinks = () => {
                     <IoMdAddCircle /> Add Expense
                   </button>
                 </NavLink>
-                <NavLink to="" onClick={() => setIsOpen(false)}>
+                <NavLink to="/analytics" onClick={() => setIsOpen(false)}>
                   <button className="text-gray-400 flex items-center gap-2 font-medium text-sm px-3 py-1 md:px-5 md:py-2.5 focus:bg-[#084757] rounded w-full outline-1">
                     <SiGoogleanalytics /> Analytics
                   </button>
                 </NavLink>
-                <NavLink to="" onClick={() => setIsOpen(false)}>
+                <NavLink to="/settings" onClick={() => setIsOpen(false)}>
                   <button className="text-gray-400 flex items-center gap-2 font-medium text-sm px-3 py-1 md:px-5 md:py-2.5 focus:bg-[#084757] rounded w-full outline-1">
                     <IoSettings /> Settings
                   </button>

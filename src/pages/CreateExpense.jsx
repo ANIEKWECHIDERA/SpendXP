@@ -111,7 +111,7 @@ const CreateExpense = () => {
         >
           <h1
             className={`text-2xl font-semibold mb-6 text-center ${
-              formData.type === "expense" ? "text-[#003F51]" : "text-[#FFE379]"
+              formData.type === "expense" ? "text-[#003F51]" : "text-[#003F51]"
             }`}
           >
             {formTitle}
@@ -137,7 +137,7 @@ const CreateExpense = () => {
                 value="income"
                 checked={formData.type === "income"}
                 onChange={handleChange}
-                className="mr-2 accent-[#FFE379]"
+                className="mr-2 accent-[#003F51]"
               />
               Income
             </label>
@@ -272,7 +272,7 @@ const CreateExpense = () => {
                   ? "bg-gray-400 cursor-not-allowed"
                   : formData.type === "expense"
                   ? "bg-[#003F51] hover:bg-[#002F3D]"
-                  : "bg-[#FFE379] hover:bg-[#FFD94C] text-[#003F51]"
+                  : "bg-[#003F51] hover:bg-[#002F3D] text-[#003F51]"
               }`}
             >
               {loading
