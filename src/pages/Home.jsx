@@ -1,5 +1,5 @@
 import React from "react";
-import Header from "../components/HomeComponents/Header";
+import Header from "../components/Header";
 import HeroSection from "../components/HomeComponents/HeroSection";
 import FeaturesSection from "../components/HomeComponents/FeaturesSection";
 import TestimonialsSection from "../components/HomeComponents/TestimonialsSection";

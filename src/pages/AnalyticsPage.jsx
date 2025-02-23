@@ -3,7 +3,7 @@ import React, { useState, useEffect } from "react";
 // import { db } from "../firebase-config"; // Adjust path to your Firebase config
 // import { collection, getDocs } from "firebase/firestore";
 import { motion } from "framer-motion";
-import Header from "../components/HomeComponents/Header";
+import Header from "../components/Header";
 import OverviewCharts from "../components/AnalyticsPageComponent/OverviewCharts";
 import DetailedInsights from "../components/AnalyticsPageComponent/DetailedInsights";
 import FilterModal from "../components/AnalyticsPageComponent/FilterModal";

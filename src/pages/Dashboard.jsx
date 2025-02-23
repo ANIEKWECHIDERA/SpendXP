@@ -1,7 +1,7 @@
 import React from "react";
 
 import SummaryCard from "../components/DashboardComponents/SummaryCard";
-import Header from "../components/HomeComponents/Header";
+import Header from "../components/Header";
 import ExpenseBreakdown from "../components/DashboardComponents/ExpenseBreakdown";
 import BudgetvsActual from "../components/DashboardComponents/BudgetvsActual";
 import RecentTransactions from "../components/DashboardComponents/RecentTransactions";

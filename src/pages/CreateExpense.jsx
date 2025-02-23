@@ -2,7 +2,7 @@ import React, { useState } from "react";
 // import { db } from "../firebase-config"; // Ensure this path is correct
 // import { collection, addDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
-import Header from "../components/HomeComponents/Header";
+import Header from "../components/Header";
 
 const CreateExpense = () => {
   const [formData, setFormData] = useState({

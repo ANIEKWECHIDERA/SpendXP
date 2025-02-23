@@ -1,7 +1,7 @@
 // AboutUs.jsx
 import React from "react";
 import { motion } from "framer-motion";
-import Header from "../components/HomeComponents/Header"; // Adjust path as needed
+import Header from "../components/Header"; // Adjust path as needed
 import Footer from "../components/Footer"; // Adjust path as needed
 
 const AboutUs = () => {

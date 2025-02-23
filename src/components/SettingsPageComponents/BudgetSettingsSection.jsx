@@ -1,6 +1,5 @@
-// BudgetSettingsSection.jsx
 import React from "react";
-// import { db } from "../firebase-config";
+// import { auth, db } from "../firebase-config";
 // import { doc, setDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
 
@@ -16,9 +15,24 @@ const BudgetSettingsSection = ({
   expanded,
   toggleSection,
 }) => {
+  // Currency options
+  const currencies = [
+    { code: "USD", symbol: "$" },
+    { code: "EUR", symbol: "€" },
+    { code: "GBP", symbol: "£" },
+    { code: "JPY", symbol: "¥" },
+    { code: "NGN", symbol: "₦" },
+  ];
+
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setBudgetSettings((prev) => ({ ...prev, [name]: parseFloat(value) || 0 }));
+    setBudgetSettings((prev) => ({
+      ...prev,
+      [name]:
+        name === "monthlySavingsGoal" || name === "monthlyExpenseLimit"
+          ? parseFloat(value) || 0
+          : value,
+    }));
   };
 
   const handleSettingsSave = async (e) => {
@@ -70,13 +84,13 @@ const BudgetSettingsSection = ({
           exit={{ height: 0, opacity: 0 }}
           className="bg-white p-4 rounded-b-lg shadow-md mt-1"
         >
-          <form onSubmit={handleSettingsSave} className="space-y-4">
+          <form onSubmit={handleSettingsSave} className="space-y-6">
             <div>
               <label
                 htmlFor="monthlySavingsGoal"
                 className="block text-sm font-medium text-[#003F51]"
               >
-                Monthly Savings Goal ($)
+                Monthly Savings Goal
               </label>
               <input
                 type="number"
@@ -94,7 +108,7 @@ const BudgetSettingsSection = ({
                 htmlFor="monthlyExpenseLimit"
                 className="block text-sm font-medium text-[#003F51]"
               >
-                Monthly Expense Limit ($)
+                Monthly Expense Limit
               </label>
               <input
                 type="number"
@@ -106,6 +120,27 @@ const BudgetSettingsSection = ({
                 min="0"
                 className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
               />
+            </div>
+            <div>
+              <label
+                htmlFor="currency"
+                className="block text-sm font-medium text-[#003F51]"
+              >
+                Currency
+              </label>
+              <select
+                id="currency"
+                name="currency"
+                value={budgetSettings.currency}
+                onChange={handleChange}
+                className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
+              >
+                {currencies.map((curr) => (
+                  <option key={curr.code} value={curr.code}>
+                    {curr.code} ({curr.symbol})
+                  </option>
+                ))}
+              </select>
             </div>
             <button
               type="submit"

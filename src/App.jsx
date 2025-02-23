@@ -11,24 +11,27 @@ import SignUp from "./pages/SignUp";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
 import AboutUs from "./pages/AboutUs";
+import { CurrencyProvider } from "./Context/CurrencyContext";
 
 const App = () => {
   return (
+    // <CurrencyProvider>
     <Router>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/analytics" element={<AnalyticsPage />} />
         <Route path="/auth" element={<AuthenticationPage />} />
         <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/Input" element={<CreateExpense />} />
+        <Route path="/input" element={<CreateExpense />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/signin" element={<SignIn />} />
-        <Route path="/SignUp" element={<SignUp />} />
+        <Route path="/signUp" element={<SignUp />} />
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="/terms" element={<TermsOfService />} />
         <Route path="/about" element={<AboutUs />} />
       </Routes>
     </Router>
+    // </CurrencyProvider>
   );
 };
 

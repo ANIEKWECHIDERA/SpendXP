@@ -1,9 +1,9 @@
 // Header.jsx
 import React from "react";
-import SignedInLinks from "./SignedInLinks"; // Assuming we're using SignedInLinks
+import SignedInLinks from "./HomeComponents/SignedInLinks"; // Assuming we're using SignedInLinks
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import SignedOutLinks from "./SignedOutLinks";
+import SignedOutLinks from "./HomeComponents/SignedOutLinks";
 
 const Header = () => {
   return (

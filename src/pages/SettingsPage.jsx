@@ -1,14 +1,14 @@
 // Settings.jsx
 import React, { useState, useEffect } from "react";
-// import { auth, db } from "../firebase-config"; // Adjust path to your Firebase config
+// import { auth, db } from "../firebase-config";
 // import { doc, getDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
-import Header from "../components/HomeComponents/Header";
+import Header from "../components/Header"; // Adjust path
 import UserProfileSection from "../components/SettingsPageComponents/UserProfileSection";
 import BudgetSettingsSection from "../components/SettingsPageComponents/BudgetSettingsSection";
 import NotificationSettingsSection from "../components/SettingsPageComponents/NotificationSettingsSection";
 
-const SettingsPage = () => {
+const Settings = () => {
   const [userProfile, setUserProfile] = useState({
     name: "",
     email: "",
@@ -17,6 +17,7 @@ const SettingsPage = () => {
   const [budgetSettings, setBudgetSettings] = useState({
     monthlySavingsGoal: 0,
     monthlyExpenseLimit: 0,
+    currency: "USD", // Default currency
   });
   const [notifications, setNotifications] = useState({
     email: false,
@@ -27,7 +28,6 @@ const SettingsPage = () => {
   const [success, setSuccess] = useState("");
   const [expandedSection, setExpandedSection] = useState(null);
 
-  // Fetch initial data
   useEffect(() => {
     const fetchUserData = async () => {
       const user = auth.currentUser;
@@ -44,6 +44,7 @@ const SettingsPage = () => {
           setBudgetSettings({
             monthlySavingsGoal: data.monthlySavingsGoal || 0,
             monthlyExpenseLimit: data.monthlyExpenseLimit || 0,
+            currency: data.currency || "USD", // Fetch saved currency
           });
           setNotifications({
             email: data.notifications?.email || false,
@@ -55,7 +56,6 @@ const SettingsPage = () => {
     fetchUserData();
   }, []);
 
-  // Toggle section expansion
   const toggleSection = (section) => {
     setExpandedSection(expandedSection === section ? null : section);
   };
@@ -113,7 +113,6 @@ const SettingsPage = () => {
             toggleSection={() => toggleSection("notifications")}
           />
 
-          {/* Global Feedback */}
           {error && (
             <p className="text-red-500 text-sm text-center mt-4">{error}</p>
           )}
@@ -126,4 +125,4 @@ const SettingsPage = () => {
   );
 };
 
-export default SettingsPage;
+export default Settings;

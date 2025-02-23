@@ -4,7 +4,7 @@ import CardContent from "../components/HomeUI/CardContent";
 import Input from "../components/HomeUI/Input";
 import Button from "../components/HomeUI/Button";
 import { Link } from "react-router-dom";
-import Header from "../components/HomeComponents/Header";
+import Header from "../components/Header";
 
 const SignIn = () => {
   return (
