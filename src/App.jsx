@@ -8,6 +8,9 @@ import CreateExpense from "./pages/CreateExpense";
 import SettingsPage from "./pages/SettingsPage";
 import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import TermsOfService from "./pages/TermsOfService";
+import AboutUs from "./pages/AboutUs";
 
 const App = () => {
   return (
@@ -21,6 +24,9 @@ const App = () => {
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/signin" element={<SignIn />} />
         <Route path="/SignUp" element={<SignUp />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+        <Route path="/terms" element={<TermsOfService />} />
+        <Route path="/about" element={<AboutUs />} />
       </Routes>
     </Router>
   );

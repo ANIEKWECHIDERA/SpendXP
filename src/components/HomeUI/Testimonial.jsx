@@ -1,21 +1,22 @@
+// Testimonial.jsx
 import React from "react";
 
 const Testimonial = ({ quote, author, image, star }) => {
   return (
-    <div className="p-2 md:p-5 bg-white rounded-lg shadow w-60 md:w-72 h-64 flex flex-col">
-      <div className="border-b border-b-gray-100 mb-4 pb-4 flex-shrink-0">
-        {star}
+    <div className="p-6 bg-white rounded-xl shadow-lg w-72 md:w-80 h-72 flex flex-col border border-gray-100 hover:shadow-xl transition-shadow duration-300">
+      <div className="mb-4 flex-shrink-0">
+        <span className="text-xl text-[#FFE379]">{star}</span>
       </div>
-      <p className="text-gray-800 text-sm md:text-base italic flex-grow overflow-hidden text-center">
+      <p className="text-gray-700 text-base italic flex-grow overflow-hidden text-center leading-relaxed">
         "{quote}"
       </p>
-      <div className="border-t border-t-gray-100 mt-4 pt-4 flex justify-start items-center gap-5 flex-shrink-0">
+      <div className="mt-4 pt-4 flex items-center gap-4 flex-shrink-0 border-t border-gray-100">
         <img
           src={image}
-          alt="author"
-          className="w-12 h-12 rounded-full object-cover"
+          alt={`${author} profile`}
+          className="w-12 h-12 rounded-full object-cover border-2 border-[#FFE379] shadow-sm"
         />
-        <p className="text-gray-600 text-sm">{author}</p>
+        <p className="text-gray-800 font-medium text-sm">{author}</p>
       </div>
     </div>
   );
