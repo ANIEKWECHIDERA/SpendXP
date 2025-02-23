@@ -44,6 +44,9 @@ const Dashboard = () => {
       <Header />
       {/* Main Content */}
       <main className="p-4 pb-20 md:p-6">
+        <h1 className="text-2xl font-semibold text-[#003F51] mb-6 text-center">
+          DashBoard
+        </h1>
         <SummaryCard summary={summary} />
 
         <ExpenseBreakdown expenseBreakdown={expenseBreakdown} />

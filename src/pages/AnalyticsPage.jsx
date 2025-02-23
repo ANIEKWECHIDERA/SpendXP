@@ -1,37 +1,47 @@
 import React, { useState, useEffect } from "react";
 // import { db } from "../firebase-config"; // Adjust path to your Firebase config
 // import { collection, getDocs } from "firebase/firestore";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import Header from "../components/HomeComponents/Header";
 
 const AnalyticsPage = () => {
   const [transactions, setTransactions] = useState([]);
+  const [savingsBudget, setSavingsBudget] = useState(0); // Default savings budget
   const [filters, setFilters] = useState({
     dateRange: "all",
     category: "",
     amountMin: "",
     amountMax: "",
   });
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  // Fetch transactions from Firestore
+  // Fetch transactions and savings budget from Firestore
   useEffect(() => {
-    const fetchTransactions = async () => {
+    const fetchData = async () => {
       setLoading(true);
       try {
-        const querySnapshot = await getDocs(collection(db, "transactions"));
-        const data = querySnapshot.docs.map((doc) => ({
+        // Fetch transactions
+        const transactionsSnapshot = await getDocs(
+          collection(db, "transactions")
+        );
+        const transactionsData = transactionsSnapshot.docs.map((doc) => ({
           id: doc.id,
           ...doc.data(),
         }));
-        setTransactions(data);
+        setTransactions(transactionsData);
+
+        // Fetch savings budget (assuming a single document in 'budgets' collection)
+        const budgetSnapshot = await getDocs(collection(db, "budgets"));
+        const budgetData = budgetSnapshot.docs[0]?.data();
+        setSavingsBudget(budgetData?.savingsGoal || 0); // Default to 0 if no budget set
       } catch (err) {
-        console.error("Error fetching transactions:", err);
+        console.error("Error fetching data:", err);
       } finally {
         setLoading(false);
       }
     };
-    fetchTransactions();
+    fetchData();
   }, []);
 
   // Filter transactions
@@ -70,6 +80,8 @@ const AnalyticsPage = () => {
     totalIncome > 0 ? ((totalExpenses / totalIncome) * 100).toFixed(2) : 0;
   const percentSaved =
     totalIncome > 0 ? ((savings / totalIncome) * 100).toFixed(2) : 0;
+  const savingsVsBudgetPercent =
+    savingsBudget > 0 ? ((savings / savingsBudget) * 100).toFixed(2) : 0;
 
   // Spending by category
   const spendingByCategory = expenses.reduce((acc, t) => {
@@ -134,6 +146,11 @@ const AnalyticsPage = () => {
     dailySpend > 50
       ? "Try reducing daily expenses by 10% to save more each month."
       : "",
+    savings < savingsBudget
+      ? `You're $${(savingsBudget - savings).toFixed(
+          2
+        )} below your savings goal. Cut back on discretionary spending.`
+      : "You’ve exceeded your savings goal—well done!",
   ].filter(Boolean);
 
   // Categories for filter
@@ -153,12 +170,28 @@ const AnalyticsPage = () => {
       amountMin: "",
       amountMax: "",
     });
+    setIsFilterModalOpen(false);
+  };
+
+  // Modal animation variants
+  const modalVariants = {
+    hidden: { opacity: 0, y: "100%" },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.3, ease: "easeOut" },
+    },
+    exit: {
+      opacity: 0,
+      y: "100%",
+      transition: { duration: 0.2, ease: "easeIn" },
+    },
   };
 
   return (
     <>
       <Header />
-      <div className="bg-gray-50 min-h-screen p-4">
+      <div className="bg-gray-50 min-h-screen p-4 relative">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -173,96 +206,6 @@ const AnalyticsPage = () => {
             <p className="text-center text-gray-500">Loading analytics...</p>
           ) : (
             <>
-              {/* Filters */}
-              <section className="bg-white p-4 rounded-lg shadow-md mb-6">
-                <h2 className="text-lg font-semibold text-[#003F51] mb-3">
-                  Filters
-                </h2>
-                <div className="space-y-4 md:flex md:gap-4 md:space-y-0">
-                  <div className="flex-1">
-                    <label
-                      htmlFor="dateRange"
-                      className="block text-sm font-medium text-[#003F51]"
-                    >
-                      Date Range
-                    </label>
-                    <select
-                      id="dateRange"
-                      name="dateRange"
-                      value={filters.dateRange}
-                      onChange={handleFilterChange}
-                      className="mt-1 w-full p-2 border border-gray-300 rounded-md"
-                    >
-                      <option value="all">All Time</option>
-                      <option value="month">This Month</option>
-                      <option value="year">This Year</option>
-                    </select>
-                  </div>
-                  <div className="flex-1">
-                    <label
-                      htmlFor="category"
-                      className="block text-sm font-medium text-[#003F51]"
-                    >
-                      Category
-                    </label>
-                    <select
-                      id="category"
-                      name="category"
-                      value={filters.category}
-                      onChange={handleFilterChange}
-                      className="mt-1 w-full p-2 border border-gray-300 rounded-md"
-                    >
-                      <option value="">All Categories</option>
-                      {categories.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="flex-1">
-                    <label
-                      htmlFor="amountMin"
-                      className="block text-sm font-medium text-[#003F51]"
-                    >
-                      Min Amount
-                    </label>
-                    <input
-                      type="number"
-                      id="amountMin"
-                      name="amountMin"
-                      value={filters.amountMin}
-                      onChange={handleFilterChange}
-                      placeholder="0"
-                      className="mt-1 w-full p-2 border border-gray-300 rounded-md"
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <label
-                      htmlFor="amountMax"
-                      className="block text-sm font-medium text-[#003F51]"
-                    >
-                      Max Amount
-                    </label>
-                    <input
-                      type="number"
-                      id="amountMax"
-                      name="amountMax"
-                      value={filters.amountMax}
-                      onChange={handleFilterChange}
-                      placeholder="∞"
-                      className="mt-1 w-full p-2 border border-gray-300 rounded-md"
-                    />
-                  </div>
-                </div>
-                <button
-                  onClick={handleResetFilters}
-                  className="mt-4 w-full py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] transition-colors duration-150"
-                >
-                  Reset Filters
-                </button>
-              </section>
-
               {/* Overview Charts */}
               <section className="space-y-6 mb-6">
                 <div className="bg-white p-4 rounded-lg shadow-md">
@@ -323,6 +266,10 @@ const AnalyticsPage = () => {
                     <p className="text-sm text-gray-600">
                       Saved: ${savings.toFixed(2)} ({percentSaved}% of income)
                     </p>
+                    <p className="text-sm text-gray-600">
+                      Savings Goal: ${savingsBudget.toFixed(2)} (
+                      {savingsVsBudgetPercent}% achieved)
+                    </p>
                   </div>
                   {/* Time-Based Spending */}
                   <div>
@@ -358,6 +305,145 @@ const AnalyticsPage = () => {
             </>
           )}
         </motion.div>
+
+        {/* Floating Filter Button */}
+        <button
+          onClick={() => setIsFilterModalOpen(true)}
+          className="fixed bottom-6 right-6 bg-[#003F51] text-white p-4 rounded-full shadow-lg hover:bg-[#002F3D] transition-colors duration-150"
+          aria-label="Open filters"
+        >
+          <svg
+            className="w-6 h-6"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+              d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
+            />
+          </svg>
+        </button>
+
+        {/* Filter Modal */}
+        <AnimatePresence>
+          {isFilterModalOpen && (
+            <>
+              <motion.div
+                className="fixed inset-0 bg-black/50 z-40"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setIsFilterModalOpen(false)}
+              />
+              <motion.div
+                className="fixed bottom-0 left-0 right-0 bg-white p-6 rounded-t-lg shadow-lg z-50 max-w-md mx-auto"
+                variants={modalVariants}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+              >
+                <h2 className="text-lg font-semibold text-[#003F51] mb-4">
+                  Adjust Filters
+                </h2>
+                <div className="space-y-4">
+                  <div>
+                    <label
+                      htmlFor="dateRange"
+                      className="block text-sm font-medium text-[#003F51]"
+                    >
+                      Date Range
+                    </label>
+                    <select
+                      id="dateRange"
+                      name="dateRange"
+                      value={filters.dateRange}
+                      onChange={handleFilterChange}
+                      className="mt-1 w-full p-2 border border-gray-300 rounded-md"
+                    >
+                      <option value="all">All Time</option>
+                      <option value="month">This Month</option>
+                      <option value="year">This Year</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="category"
+                      className="block text-sm font-medium text-[#003F51]"
+                    >
+                      Category
+                    </label>
+                    <select
+                      id="category"
+                      name="category"
+                      value={filters.category}
+                      onChange={handleFilterChange}
+                      className="mt-1 w-full p-2 border border-gray-300 rounded-md"
+                    >
+                      <option value="">All Categories</option>
+                      {categories.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="amountMin"
+                      className="block text-sm font-medium text-[#003F51]"
+                    >
+                      Min Amount
+                    </label>
+                    <input
+                      type="number"
+                      id="amountMin"
+                      name="amountMin"
+                      value={filters.amountMin}
+                      onChange={handleFilterChange}
+                      placeholder="0"
+                      className="mt-1 w-full p-2 border border-gray-300 rounded-md"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="amountMax"
+                      className="block text-sm font-medium text-[#003F51]"
+                    >
+                      Max Amount
+                    </label>
+                    <input
+                      type="number"
+                      id="amountMax"
+                      name="amountMax"
+                      value={filters.amountMax}
+                      onChange={handleFilterChange}
+                      placeholder="∞"
+                      className="mt-1 w-full p-2 border border-gray-300 rounded-md"
+                    />
+                  </div>
+                </div>
+                <div className="flex gap-4 mt-6">
+                  <button
+                    onClick={handleResetFilters}
+                    className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] transition-colors duration-150"
+                  >
+                    Reset
+                  </button>
+                  <button
+                    onClick={() => setIsFilterModalOpen(false)}
+                    className="flex-1 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] transition-colors duration-150"
+                  >
+                    Apply
+                  </button>
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
       </div>
     </>
   );
