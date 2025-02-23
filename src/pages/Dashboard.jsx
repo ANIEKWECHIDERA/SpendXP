@@ -40,21 +40,23 @@ const Dashboard = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-800">
+    <div className="bg-gray-50">
       <Header />
-      {/* Main Content */}
-      <main className="p-4 pb-20 md:p-6">
-        <h1 className="text-2xl font-semibold text-[#003F51] mb-6 text-center">
-          DashBoard
-        </h1>
-        <SummaryCard summary={summary} />
+      <div className="min-h-screen  text-gray-800 max-w-4xl mx-auto">
+        {/* Main Content */}
+        <main className="p-4 pb-20 md:p-6">
+          <h1 className="text-2xl font-semibold text-[#003F51] mb-6 text-center">
+            DashBoard
+          </h1>
+          <SummaryCard summary={summary} />
 
-        <ExpenseBreakdown expenseBreakdown={expenseBreakdown} />
+          <ExpenseBreakdown expenseBreakdown={expenseBreakdown} />
 
-        <BudgetvsActual budgetVsActual={budgetVsActual} />
+          <BudgetvsActual budgetVsActual={budgetVsActual} />
 
-        <RecentTransactions recentTransactions={recentTransactions} />
-      </main>
+          <RecentTransactions recentTransactions={recentTransactions} />
+        </main>
+      </div>
     </div>
   );
 };

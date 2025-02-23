@@ -22,7 +22,7 @@ const ValuePropositionSection = () => {
             <h2 className="md:text-2xl font-bold text-gray-900 my-6">
               Why SpendXP is Your Perfect Financial Partner
             </h2>
-            <p className="text-xs md:text-base popping-font text-gray-700 mb-4 text-justify">
+            <p className="text-sm md:text-base popping-font text-gray-700 mb-4 text-justify">
               SpendXP empowers you to take charge of your financial journey.
               With real-time expense tracking, actionable insights, and
               personalized saving tips, you can make informed decisions and
@@ -41,7 +41,7 @@ const ValuePropositionSection = () => {
             <h2 className=" md:text-2xl font-bold text-gray-900 my-6">
               Set realistic budgets and stick to them.
             </h2>
-            <p className="text-xs md:text-base text-gray-700 mb-4 text-justify">
+            <p className="text-sm md:text-base text-gray-700 mb-4 text-justify">
               SpendXP helps you create budgets that fit your lifestyle and
               financial goals. With easy-to-use budgeting tools, you can set
               realistic spending limits and track your progress in real time.
@@ -64,7 +64,7 @@ const ValuePropositionSection = () => {
             <h2 className="md:text-2xl font-bold text-gray-900 my-6">
               Receive personalized advice to save smarter.
             </h2>
-            <p className="text-xs md:text-base text-gray-700 mb-4 text-justify">
+            <p className="text-sm md:text-base text-gray-700 mb-4 text-justify">
               Say goodbye to generic saving tips! SpendXP provides tailored
               recommendations based on your spending habits and financial goals.
               Stay on top of your savings and reach your financial milestones

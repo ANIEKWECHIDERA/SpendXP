@@ -6,7 +6,7 @@ const Testimonial = ({ quote, author, image, star }) => {
       <div className="border-b border-b-gray-100 mb-4 pb-4 flex-shrink-0">
         {star}
       </div>
-      <p className="text-gray-800 italic flex-grow overflow-hidden text-ellipsis">
+      <p className="text-gray-800 text-sm md:text-base italic flex-grow overflow-hidden text-center">
         "{quote}"
       </p>
       <div className="border-t border-t-gray-100 mt-4 pt-4 flex justify-start items-center gap-5 flex-shrink-0">

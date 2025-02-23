@@ -9,7 +9,7 @@ import Footer from "../components/Footer";
 
 const Home = () => {
   return (
-    <div>
+    <>
       <Header />
       <HeroSection />
       <FeaturesSection />
@@ -18,7 +18,7 @@ const Home = () => {
       <TestimonialsSection />
       <FinancialManagementSection />
       <Footer />
-    </div>
+    </>
   );
 };
 
