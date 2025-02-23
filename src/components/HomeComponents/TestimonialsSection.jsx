@@ -1,10 +1,10 @@
 import React from "react";
 import { motion } from "framer-motion";
-import Testimonial from "./ui/Testimonial";
-import testimonial1 from "../assets/testimonial1.jpg";
-import testimonial2 from "../assets/testimonial2.jpg";
-import testimonial3 from "../assets/testimonial3.jpg";
-import testimonial4 from "../assets/testimonial4.jpg";
+import Testimonial from "../HomeUI/Testimonial";
+import testimonial1 from "../../assets/testimonial1.jpg";
+import testimonial2 from "../../assets/testimonial2.jpg";
+import testimonial3 from "../../assets/testimonial3.jpg";
+import testimonial4 from "../../assets/testimonial4.jpg";
 
 // Testimonials array
 const testimonials = [

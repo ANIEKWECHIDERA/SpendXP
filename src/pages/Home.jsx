@@ -1,10 +1,10 @@
 import React from "react";
-import Header from "../components/Header";
-import HeroSection from "../components/HeroSection";
-import FeaturesSection from "../components/FeaturesSection";
-import TestimonialsSection from "../components/TestimonialsSection";
-import FinancialManagementSection from "../components/FinancialManagementSection";
-import ValuePropositionSection from "../components/ValuePropositionSection";
+import Header from "../components/HomeComponents/Header";
+import HeroSection from "../components/HomeComponents/HeroSection";
+import FeaturesSection from "../components/HomeComponents/FeaturesSection";
+import TestimonialsSection from "../components/HomeComponents/TestimonialsSection";
+import FinancialManagementSection from "../components/HomeComponents/FinancialManagementSection";
+import ValuePropositionSection from "../components/HomeComponents/ValuePropositionSection";
 import Footer from "../components/Footer";
 
 const Home = () => {

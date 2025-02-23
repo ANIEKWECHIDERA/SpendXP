@@ -1,7 +1,7 @@
 import React from "react";
-import Button from "./ui/Button";
+import Button from "../HomeUI/Button";
 import { IoIosArrowForward } from "react-icons/io";
-import appIllustration from "../assets/app-illustration.jpg";
+import appIllustration from "../../assets/app-illustration.jpg";
 import { Link } from "react-router-dom";
 
 const HeroSection = () => {

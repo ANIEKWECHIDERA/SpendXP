@@ -1,9 +1,9 @@
 import React from "react";
-import Button from "./ui/Button";
-import valuesec1 from "../assets/valuesec1.png";
-import valuesec2 from "../assets/valuesec2.png";
-import valuesec3 from "../assets/valuesec3.png";
-import valuesec4 from "../assets/valuesec4.png";
+import Button from "../HomeUI/Button";
+import valuesec1 from "../../assets/valuesec1.png";
+import valuesec2 from "../../assets/valuesec2.png";
+import valuesec3 from "../../assets/valuesec3.png";
+import valuesec4 from "../../assets/valuesec4.png";
 import { Link } from "react-router-dom";
 
 import { IoIosArrowForward } from "react-icons/io";

@@ -1,5 +1,5 @@
 import React from "react";
-import FeatureCard from "./ui/FeatureCard";
+import FeatureCard from "../HomeUI/FeatureCard";
 import { FaCircleDollarToSlot } from "react-icons/fa6";
 import { IoMdAnalytics } from "react-icons/io";
 import { FaCogs } from "react-icons/fa";

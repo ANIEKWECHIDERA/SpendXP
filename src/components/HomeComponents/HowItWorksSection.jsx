@@ -1,5 +1,5 @@
 import React from "react";
-import Step from "./ui/Step";
+import Step from "../HomeUI/Step";
 
 const HowItWorksSection = () => {
   return (

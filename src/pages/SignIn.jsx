@@ -1,8 +1,8 @@
 import React from "react";
-import Card from "../components/ui/Card";
-import CardContent from "../components/ui/CardContent";
-import Input from "../components/ui/Input";
-import Button from "../components/ui/Button";
+import Card from "../components/HomeUI/Card";
+import CardContent from "../components/HomeUI/CardContent";
+import Input from "../components/HomeUI/Input";
+import Button from "../components/HomeUI/Button";
 import { Link } from "react-router-dom";
 
 const SignIn = () => {
