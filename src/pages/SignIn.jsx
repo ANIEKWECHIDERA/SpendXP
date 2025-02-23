@@ -4,16 +4,12 @@ import CardContent from "../components/HomeUI/CardContent";
 import Input from "../components/HomeUI/Input";
 import Button from "../components/HomeUI/Button";
 import { Link } from "react-router-dom";
+import Header from "../components/HomeComponents/Header";
 
 const SignIn = () => {
   return (
     <>
-      <header className="flex justify-between items-center px-4 py-4 bg-[#003F51] shadow-md h-full sticky top-0 z-20">
-        <div className="text-xl font-bold text-white">
-          {" "}
-          <Link to="/">SpendXP</Link>
-        </div>
-      </header>
+      <Header />
       <div className="flex justify-center items-center">
         <Card className="max-w-[90%] sm:max-w-md p-6 bg-white rounded-2xl my-28">
           <h2 className="text-2xl font-bold text-center text-teal-800 mb-6">

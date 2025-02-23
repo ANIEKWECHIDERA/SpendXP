@@ -49,20 +49,11 @@ const TestimonialsSection = () => {
         <div className="overflow-hidden">
           <motion.div
             initial={{ x: 0 }}
-            animate={{ x: "-1500%" }} // Adjusted to match doubled array length
-            transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+            animate={{ x: "-50%" }} // Adjusted to match doubled array length
+            transition={{ duration: 60, repeat: Infinity, ease: "linear" }}
             className="flex gap-8 flex-shrink-0"
           >
-            {[
-              ...testimonials,
-              ...testimonials,
-              ...testimonials,
-              ...testimonials,
-              ...testimonials,
-              ...testimonials,
-              ...testimonials,
-              ...testimonials,
-            ].map((testimonial, index) => (
+            {[...testimonials, ...testimonials].map((testimonial, index) => (
               <div
                 key={index}
                 className="flex flex-col items-center justify-center w-72 md:w-80 flex-shrink-0"
