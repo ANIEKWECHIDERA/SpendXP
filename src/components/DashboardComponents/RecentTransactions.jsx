@@ -22,7 +22,6 @@ const RecentTransactions = ({ recentTransactions }) => {
           </li>
         ))}
       </ul>
-      {/* View All Button */}
       <button className="mt-4 w-full text-center text-[#003F51] hover:text-[#FFE379] font-medium text-sm">
         View All Transactions
       </button>

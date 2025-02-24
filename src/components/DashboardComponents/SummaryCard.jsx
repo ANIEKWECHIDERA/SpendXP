@@ -1,6 +1,7 @@
 import React from "react";
 import { motion } from "framer-motion";
-const SummaryCard = ({ summary }) => {
+
+const SummaryCards = ({ summary }) => {
   return (
     <section className="grid grid-cols-1 gap-4 mb-6 md:grid-cols-3">
       <motion.div
@@ -40,4 +41,4 @@ const SummaryCard = ({ summary }) => {
   );
 };
 
-export default SummaryCard;
+export default SummaryCards;

@@ -1,12 +1,14 @@
-// Settings.jsx
 import React, { useState, useEffect } from "react";
 // import { auth, db } from "../firebase-config";
-// import { doc, getDoc } from "firebase/firestore";
+// import { doc, getDoc, deleteDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
-import Header from "../components/Header"; // Adjust path
+import Header from "../components/Header";
 import UserProfileSection from "../components/SettingsPageComponents/UserProfileSection";
 import BudgetSettingsSection from "../components/SettingsPageComponents/BudgetSettingsSection";
+import CurrencySection from "../components/SettingsPageComponents/CurrencySection";
+import IncomeCycleSection from "../components/SettingsPageComponents/IncomeCycleSection";
 import NotificationSettingsSection from "../components/SettingsPageComponents/NotificationSettingsSection";
+import { useNavigate } from "react-router-dom";
 
 const Settings = () => {
   const [userProfile, setUserProfile] = useState({
@@ -17,7 +19,6 @@ const Settings = () => {
   const [budgetSettings, setBudgetSettings] = useState({
     monthlySavingsGoal: 0,
     monthlyExpenseLimit: 0,
-    currency: "USD", // Default currency
   });
   const [notifications, setNotifications] = useState({
     email: false,
@@ -27,6 +28,7 @@ const Settings = () => {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [expandedSection, setExpandedSection] = useState(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -37,14 +39,12 @@ const Settings = () => {
           email: user.email || "",
           password: "",
         });
-
         const settingsDoc = await getDoc(doc(db, "userSettings", user.uid));
         if (settingsDoc.exists()) {
           const data = settingsDoc.data();
           setBudgetSettings({
             monthlySavingsGoal: data.monthlySavingsGoal || 0,
             monthlyExpenseLimit: data.monthlyExpenseLimit || 0,
-            currency: data.currency || "USD", // Fetch saved currency
           });
           setNotifications({
             email: data.notifications?.email || false,
@@ -60,6 +60,32 @@ const Settings = () => {
     setExpandedSection(expandedSection === section ? null : section);
   };
 
+  const handleDeleteProfile = async () => {
+    const user = auth.currentUser;
+    if (!user) return;
+
+    if (
+      window.confirm(
+        "Are you sure you want to delete your profile? This action cannot be undone."
+      )
+    ) {
+      setLoading(true);
+      setError("");
+      setSuccess("");
+      try {
+        await deleteDoc(doc(db, "userSettings", user.uid));
+        await deleteDoc(doc(db, "budgets", user.uid));
+        await user.delete();
+        setSuccess("Profile deleted successfully.");
+        navigate("/");
+      } catch (err) {
+        setError("Failed to delete profile: " + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+  };
+
   return (
     <>
       <Header />
@@ -73,7 +99,6 @@ const Settings = () => {
           <h1 className="text-2xl font-semibold text-[#003F51] mb-6 text-center">
             Settings
           </h1>
-
           <UserProfileSection
             userProfile={userProfile}
             setUserProfile={setUserProfile}
@@ -86,7 +111,6 @@ const Settings = () => {
             expanded={expandedSection === "profile"}
             toggleSection={() => toggleSection("profile")}
           />
-
           <BudgetSettingsSection
             budgetSettings={budgetSettings}
             setBudgetSettings={setBudgetSettings}
@@ -99,7 +123,26 @@ const Settings = () => {
             expanded={expandedSection === "budget"}
             toggleSection={() => toggleSection("budget")}
           />
-
+          <CurrencySection
+            loading={loading}
+            setLoading={setLoading}
+            error={error}
+            setError={setError}
+            success={success}
+            setSuccess={setSuccess}
+            expanded={expandedSection === "currency"}
+            toggleSection={() => toggleSection("currency")}
+          />
+          <IncomeCycleSection
+            loading={loading}
+            setLoading={setLoading}
+            error={error}
+            setError={setError}
+            success={success}
+            setSuccess={setSuccess}
+            expanded={expandedSection === "income"}
+            toggleSection={() => toggleSection("income")}
+          />
           <NotificationSettingsSection
             notifications={notifications}
             setNotifications={setNotifications}
@@ -112,7 +155,17 @@ const Settings = () => {
             expanded={expandedSection === "notifications"}
             toggleSection={() => toggleSection("notifications")}
           />
-
+          <div className="mt-6">
+            <button
+              onClick={handleDeleteProfile}
+              disabled={loading}
+              className={`w-full py-2 bg-red-600 text-white rounded-md font-medium hover:bg-red-700 transition-colors duration-150 ${
+                loading ? "opacity-50 cursor-not-allowed" : ""
+              }`}
+            >
+              {loading ? "Deleting..." : "Delete Profile"}
+            </button>
+          </div>
           {error && (
             <p className="text-red-500 text-sm text-center mt-4">{error}</p>
           )}

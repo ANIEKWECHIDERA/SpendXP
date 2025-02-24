@@ -1,44 +1,146 @@
-import React from "react";
+// SignIn.jsx
+import React, { useState } from "react";
+import { motion } from "framer-motion";
+import { Link, useNavigate } from "react-router-dom";
+// import { auth } from "../firebase-config"; // Adjust path to your Firebase config
+// import {
+//   signInWithEmailAndPassword,
+//   GoogleAuthProvider,
+//   signInWithPopup,
+// } from "firebase/auth";
 import Card from "../components/HomeUI/Card";
 import CardContent from "../components/HomeUI/CardContent";
 import Input from "../components/HomeUI/Input";
 import Button from "../components/HomeUI/Button";
-import { Link } from "react-router-dom";
 import Header from "../components/Header";
+import { FcGoogle } from "react-icons/fc"; // Google icon
 
 const SignIn = () => {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+
+  // Animation variants
+  const formVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.6 } },
+  };
+
+  // Email/Password Sign-In
+  const handleSignIn = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      navigate("/dashboard"); // Redirect to dashboard on success
+    } catch (err) {
+      setError(
+        err.message || "Failed to sign in. Please check your credentials."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Google Sign-In
+  const handleGoogleSignIn = async () => {
+    setLoading(true);
+    setError("");
+    const provider = new GoogleAuthProvider();
+
+    try {
+      await signInWithPopup(auth, provider);
+      navigate("/dashboard"); // Redirect to dashboard on success
+    } catch (err) {
+      setError(err.message || "Failed to sign in with Google.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <>
       <Header />
-      <div className="flex justify-center items-center">
-        <Card className="max-w-[90%] sm:max-w-md p-6 bg-white rounded-2xl my-28">
-          <h2 className="text-2xl font-bold text-center text-teal-800 mb-6">
-            Sign In to SpendXP
-          </h2>
-          <CardContent>
-            <form className="space-y-4">
-              <Input
-                type="email"
-                placeholder="Email Address"
-                className="w-full p-3 border rounded-md focus:outline-none focus:ring focus:ring-teal-400"
-              />
-              <Input
-                type="password"
-                placeholder="Password"
-                className="w-full p-3 border rounded-md focus:outline-none focus:ring focus:ring-teal-400"
-              />
-              <Button className="w-full bg-teal-600 text-white p-3 rounded-md hover:bg-teal-700">
-                Sign In
-              </Button>
-            </form>
-            <p className="text-center text-sm text-gray-500 mt-4">
-              Don’t have an account?{" "}
-              <Link to="/signup" className="text-teal-700 hover:underline">
-                Sign Up
-              </Link>
-            </p>
-          </CardContent>
-        </Card>
+      <div className="bg-gray-50">
+        <div className=" my-10 flex items-center justify-center py-12 px-4">
+          <motion.div
+            initial="hidden"
+            animate="visible"
+            variants={formVariants}
+            className="w-full max-w-md"
+          >
+            <Card className="sm:p-8">
+              <h2 className="text-3xl font-bold text-center text-[#003F51] mb-6">
+                Sign In to SpendXP
+              </h2>
+              <CardContent>
+                <form onSubmit={handleSignIn} className="space-y-6">
+                  <div>
+                    <Input
+                      type="email"
+                      placeholder="Email Address"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#003F51] text-gray-800"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Input
+                      type="password"
+                      placeholder="Password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#003F51] text-gray-800"
+                      required
+                    />
+                  </div>
+                  {error && (
+                    <p className="text-red-500 text-sm text-center">{error}</p>
+                  )}
+                  <Button
+                    type="submit"
+                    disabled={loading}
+                    className={`w-full py-3 text-lg font-semibold text-white bg-[#003F51] rounded-lg hover:bg-[#084757] transition-colors duration-200 shadow-md ${
+                      loading ? "opacity-50 cursor-not-allowed" : ""
+                    }`}
+                  >
+                    {loading ? "Signing In..." : "Sign In"}
+                  </Button>
+                </form>
+
+                {/* Google Sign-In Button */}
+                <div className="mt-6">
+                  <Button
+                    onClick={handleGoogleSignIn}
+                    disabled={loading}
+                    className={`w-full py-3 text-lg font-semibold text-gray-800 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors duration-200 shadow-md flex items-center justify-center gap-2 ${
+                      loading ? "opacity-50 cursor-not-allowed" : ""
+                    }`}
+                  >
+                    <FcGoogle size={24} />
+                    {loading ? "Processing..." : "Sign In with Google"}
+                  </Button>
+                </div>
+
+                {/* Signup Link */}
+                <p className="text-center text-sm text-gray-600 mt-6">
+                  Don’t have an account?{" "}
+                  <Link
+                    to="/signup"
+                    className="text-teal-700  hover:underline font-medium"
+                  >
+                    Sign Up
+                  </Link>
+                </p>
+              </CardContent>
+            </Card>
+          </motion.div>
+        </div>
       </div>
     </>
   );
