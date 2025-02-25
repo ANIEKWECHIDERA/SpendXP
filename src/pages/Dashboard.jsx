@@ -1,9 +1,15 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
-// import { db } from "../firebase-config"; // Adjust path
-// import { collection, getDocs } from "firebase/firestore";
-// import { auth } from "../firebase-config"; // Adjust path
+import { db, auth } from "../firebase-config";
+import {
+  collection,
+  getDocs,
+  query,
+  where,
+  doc,
+  getDoc,
+} from "firebase/firestore";
 import { IoMdAdd } from "react-icons/io";
 import { IoFilter } from "react-icons/io5";
 import SummaryCards from "../components/DashboardComponents/SummaryCard";
@@ -12,6 +18,7 @@ import BudgetVsActual from "../components/DashboardComponents/BudgetvsActual";
 import RecentTransactions from "../components/DashboardComponents/RecentTransactions";
 import FilterModal from "../components/DashboardComponents/FilterModal";
 import Header from "../components/Header";
+import { useCurrency } from "../context/CurrencyContext";
 
 const Dashboard = () => {
   const [summary, setSummary] = useState({
@@ -23,26 +30,29 @@ const Dashboard = () => {
     categories: [],
     weeklyExpenses: [],
   });
-  const [budgetVsActual, setBudgetVsActual] = useState([]); // Empty by default
+  const [budgetVsActual, setBudgetVsActual] = useState([]);
   const [recentTransactions, setRecentTransactions] = useState([]);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [filterMonth, setFilterMonth] = useState("");
+  const { currencySymbol } = useCurrency();
 
-  // Fetch data from Firestore (no default budgets)
   useEffect(() => {
     const fetchData = async () => {
       const user = auth.currentUser;
       if (!user) return;
 
-      // Fetch transactions
-      const transactionsRef = collection(db, "transactions");
-      const transactionsSnapshot = await getDocs(transactionsRef);
+      // Fetch Transactions
+      const transactionsQuery = query(
+        collection(db, "transactions"),
+        where("userId", "==", user.uid)
+      );
+      const transactionsSnapshot = await getDocs(transactionsQuery);
       const transactionsData = transactionsSnapshot.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
       }));
 
-      // Process Transactions
+      // Calculate Summary
       const totalIncome = transactionsData
         .filter((t) => t.type === "income")
         .reduce((sum, t) => sum + t.amount, 0);
@@ -51,6 +61,7 @@ const Dashboard = () => {
         .reduce((sum, t) => sum + t.amount, 0);
       const monthlySavings = totalIncome - totalExpenses;
 
+      // Calculate Expense Breakdown
       const categories = {};
       transactionsData
         .filter((t) => t.type === "expense")
@@ -62,65 +73,32 @@ const Dashboard = () => {
         value,
       }));
 
-      const weeklyExpenses = [500, 600, 700, 800, 600]; // Mock; replace with real weekly logic
+      // Mock weekly expenses (replace with real logic)
+      const weeklyExpenses = [500, 600, 700, 800, 600];
+
+      // Fetch Budgets
+      const budgetsDoc = await getDoc(doc(db, "budgets", user.uid));
+      const budgets = budgetsDoc.exists() ? budgetsDoc.data().budgets : [];
+      const updatedBudgets = budgets.map((b) => ({
+        ...b,
+        actual: categories[b.category] || 0,
+      }));
 
       setSummary({ totalIncome, totalExpenses, monthlySavings });
       setExpenseBreakdown({ categories: categoryArray, weeklyExpenses });
+      setBudgetVsActual(updatedBudgets);
       setRecentTransactions(transactionsData.slice(0, 4));
-
-      // Fetch budgets (no defaults set here)
-      const budgetsRef = collection(db, "budgets");
-      const budgetsSnapshot = await getDocs(budgetsRef);
-      const budgetDoc = budgetsSnapshot.docs.find((doc) => doc.id === user.uid);
-      const budgets = budgetDoc ? budgetDoc.data().budgets : [];
-      setBudgetVsActual(
-        budgets.map((b) => ({
-          ...b,
-          actual: categories[b.category] || 0,
-        }))
-      );
     };
 
     fetchData();
   }, []);
 
-  // Mock filter function (replace with real Firestore filtering)
+  // Filter function (update for real filtering)
   const applyFilter = () => {
-    if (!filterMonth) {
-      // Reset logic would fetch all data again; for now, we leave as-is
-    } else {
-      const filteredSummary = {
-        totalIncome: summary.totalIncome * 0.8,
-        totalExpenses: summary.totalExpenses * 0.8,
-        monthlySavings: summary.monthlySavings * 0.8,
-      };
-      const filteredExpenseBreakdown = {
-        categories: expenseBreakdown.categories.map((c) => ({
-          ...c,
-          value: c.value * 0.8,
-        })),
-        weeklyExpenses: expenseBreakdown.weeklyExpenses.map((w) => w * 0.8),
-      };
-      const filteredBudgetVsActual = budgetVsActual.map((item) => ({
-        ...item,
-        budget: item.budget,
-        actual: item.actual * 0.8,
-      }));
-      const filteredTransactions = recentTransactions.map((t) => ({
-        ...t,
-        amount: t.amount * 0.8,
-        date: "2025-01-" + t.date.split("-")[2],
-      }));
-
-      setSummary(filteredSummary);
-      setExpenseBreakdown(filteredExpenseBreakdown);
-      setBudgetVsActual(filteredBudgetVsActual);
-      setRecentTransactions(filteredTransactions);
-    }
+    // Implement real filtering with filterMonth
     setIsFilterOpen(false);
   };
 
-  // Reset filter
   const resetFilter = () => {
     setFilterMonth("");
     applyFilter();
@@ -130,17 +108,25 @@ const Dashboard = () => {
     <>
       <Header />
       <div className="min-h-screen bg-gray-50 text-gray-800 relative">
-        <main className="p-4 pb-20 md:p-6">
-          <SummaryCards summary={summary} />
-          <ExpenseBreakdown expenseBreakdown={expenseBreakdown} />
+        <main className="p-4 pb-20 md:p-6 max-w-4xl mx-auto">
+          <h1 className="text-2xl font-semibold text-[#003F51] mb-6 text-center">
+            DashBoard
+          </h1>
+          <SummaryCards summary={summary} currencySymbol={currencySymbol} />
+          <ExpenseBreakdown
+            expenseBreakdown={expenseBreakdown}
+            currencySymbol={currencySymbol}
+          />
           <BudgetVsActual
             budgetVsActual={budgetVsActual}
             setBudgetVsActual={setBudgetVsActual}
+            currencySymbol={currencySymbol}
           />
-          <RecentTransactions recentTransactions={recentTransactions} />
+          <RecentTransactions
+            recentTransactions={recentTransactions}
+            currencySymbol={currencySymbol}
+          />
         </main>
-
-        {/* Floating Add Button */}
         <div className="flex flex-col-reverse items-end gap-4 fixed bottom-6 right-6">
           {/* Floating Add Button */}
           <Link to="/input">
@@ -167,8 +153,6 @@ const Dashboard = () => {
             <IoFilter size={24} />
           </motion.button>
         </div>
-
-        {/* Filter Modal */}
         <FilterModal
           isOpen={isFilterOpen}
           setIsOpen={setIsFilterOpen}

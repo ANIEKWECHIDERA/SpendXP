@@ -1,4 +1,3 @@
-// FeatureCard.jsx (assumed)
 import React from "react";
 
 const FeatureCard = ({ title, description, icon, className }) => {

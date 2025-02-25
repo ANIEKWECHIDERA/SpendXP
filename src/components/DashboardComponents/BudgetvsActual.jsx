@@ -1,8 +1,8 @@
 // BudgetVsActual.jsx
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-// import { db, auth } from "../firebase-config"; // Adjust path
-// import { doc, setDoc } from "firebase/firestore";
+import { db, auth } from "../../firebase-config"; // Adjust path
+import { doc, setDoc } from "firebase/firestore";
 import { IoMdAdd } from "react-icons/io";
 
 const BudgetVsActual = ({ budgetVsActual, setBudgetVsActual }) => {

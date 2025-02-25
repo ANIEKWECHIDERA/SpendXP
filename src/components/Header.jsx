@@ -1,10 +1,22 @@
-import React from "react";
-import SignedInLinks from "./HomeComponents/SignedInLinks"; // Assuming we're using SignedInLinks
+// src/components/Header.jsx
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
+import { auth } from "../firebase-config";
+import SignedInLinks from "./HomeComponents/SignedInLinks";
 import SignedOutLinks from "./HomeComponents/SignedOutLinks";
 
 const Header = () => {
+  const [isSignedIn, setIsSignedIn] = useState(false);
+
+  // Track authentication state
+  useEffect(() => {
+    const unsubscribe = auth.onAuthStateChanged((user) => {
+      setIsSignedIn(!!user); // True if user exists, false if null
+    });
+    return () => unsubscribe();
+  }, []);
+
   return (
     <header className="flex justify-between items-center px-6 py-4 bg-[#003F51] shadow-lg sticky top-0 z-20 bg-gradient-to-r from-[#003F51] to-[#084757]">
       <motion.div
@@ -20,8 +32,7 @@ const Header = () => {
           SpendXP
         </Link>
       </motion.div>
-      {/* <SignedOutLinks /> */}
-      <SignedInLinks />
+      {isSignedIn ? <SignedInLinks /> : <SignedOutLinks />}
     </header>
   );
 };

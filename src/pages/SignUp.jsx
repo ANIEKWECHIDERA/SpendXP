@@ -1,9 +1,13 @@
-// SignUp.jsx
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
-// import { auth } from "../firebase-config"; // Adjust path to your Firebase config
-// import { createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, updateProfile } from "firebase/auth";
+import { auth } from "../firebase-config"; // Adjust path to your Firebase config
+import {
+  createUserWithEmailAndPassword,
+  GoogleAuthProvider,
+  signInWithPopup,
+  updateProfile,
+} from "firebase/auth";
 import Card from "../components/HomeUI/Card";
 import CardContent from "../components/HomeUI/CardContent";
 import Input from "../components/HomeUI/Input";

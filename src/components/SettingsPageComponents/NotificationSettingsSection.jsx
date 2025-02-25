@@ -1,7 +1,7 @@
-// NotificationSettingsSection.jsx
+
 import React from "react";
-// import { db } from "../firebase-config";
-// import { doc, setDoc } from "firebase/firestore";
+import { db } from "../../firebase-config";
+import { doc, setDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
 
 const NotificationSettingsSection = ({

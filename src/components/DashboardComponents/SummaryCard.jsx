@@ -1,7 +1,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 
-const SummaryCards = ({ summary }) => {
+const SummaryCards = ({ summary, currencySymbol }) => {
   return (
     <section className="grid grid-cols-1 gap-4 mb-6 md:grid-cols-3">
       <motion.div
@@ -12,7 +12,8 @@ const SummaryCards = ({ summary }) => {
       >
         <h3 className="text-sm font-medium">Total Income</h3>
         <p className="text-2xl font-bold mt-1">
-          ${summary.totalIncome.toLocaleString()}
+          {currencySymbol}
+          {summary.totalIncome.toLocaleString()}
         </p>
       </motion.div>
       <motion.div
@@ -23,7 +24,8 @@ const SummaryCards = ({ summary }) => {
       >
         <h3 className="text-sm font-medium">Total Expenses</h3>
         <p className="text-2xl font-bold mt-1">
-          ${summary.totalExpenses.toLocaleString()}
+          {currencySymbol}
+          {summary.totalExpenses.toLocaleString()}
         </p>
       </motion.div>
       <motion.div
@@ -34,7 +36,8 @@ const SummaryCards = ({ summary }) => {
       >
         <h3 className="text-sm font-medium">Monthly Savings</h3>
         <p className="text-2xl font-bold mt-1">
-          ${summary.monthlySavings.toLocaleString()}
+          {currencySymbol}
+          {summary.monthlySavings.toLocaleString()}
         </p>
       </motion.div>
     </section>

@@ -1,7 +1,6 @@
-// UserProfileSection.jsx
 import React from "react";
-// import { updateEmail, updatePassword, updateProfile } from "firebase/auth";
-// import { auth } from "../firebase-config";
+import { updateEmail, updatePassword, updateProfile } from "firebase/auth";
+import { auth } from "../../firebase-config";
 import { motion } from "framer-motion";
 
 const UserProfileSection = ({

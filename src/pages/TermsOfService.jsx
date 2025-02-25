@@ -1,4 +1,4 @@
-// TermsOfService.jsx
+
 import React from "react";
 import { motion } from "framer-motion";
 import Header from "../components/Header"; // Adjust path as needed

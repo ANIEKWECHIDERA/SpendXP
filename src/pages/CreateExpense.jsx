@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-// import { db } from "../firebase-config"; // Ensure this path is correct
-// import { collection, addDoc } from "firebase/firestore";
+import { db, auth } from "../firebase-config";
+import { collection, addDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
 import Header from "../components/Header";
+import { useNavigate } from "react-router-dom";
 
 const CreateExpense = () => {
   const [formData, setFormData] = useState({
@@ -17,6 +18,7 @@ const CreateExpense = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const navigate = useNavigate(); // Added for navigation
 
   // Categories based on type
   const expenseCategories = [
@@ -50,7 +52,6 @@ const CreateExpense = () => {
     setFormData((prev) => ({
       ...prev,
       [name]: files ? files[0] : value,
-      // Reset category when type changes to avoid invalid selections
       ...(name === "type" ? { category: "" } : {}),
     }));
   };
@@ -62,8 +63,16 @@ const CreateExpense = () => {
     setError("");
     setSuccess("");
 
+    const user = auth.currentUser;
+    if (!user) {
+      setError("You must be signed in to add a transaction.");
+      setLoading(false);
+      return;
+    }
+
     try {
       const transactionData = {
+        userId: user.uid, // Added userId
         date: formData.date,
         category: formData.category,
         description: formData.description,
@@ -81,13 +90,14 @@ const CreateExpense = () => {
         category: "",
         description: "",
         amount: "",
-        type: formData.type, // Keep the last selected type
+        type: formData.type,
         currency: "USD",
         receipt: null,
       });
+      navigate("/dashboard"); // Redirect to dashboard on success
     } catch (err) {
-      setError("Failed to save transaction. Please try again.");
-      console.error(err);
+      setError("Failed to save transaction: " + err.message);
+      console.error("Firestore error:", err);
     } finally {
       setLoading(false);
     }

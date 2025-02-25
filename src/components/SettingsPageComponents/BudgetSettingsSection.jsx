@@ -1,6 +1,6 @@
 import React from "react";
-// import { auth, db } from "../firebase-config";
-// import { doc, setDoc } from "firebase/firestore";
+import { auth, db } from "../../firebase-config";
+import { doc, setDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
 
 const BudgetSettingsSection = ({

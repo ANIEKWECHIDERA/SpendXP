@@ -1,4 +1,3 @@
-// DetailedInsights.jsx
 import React from "react";
 
 const DetailedInsights = ({ transactions, savingsBudget }) => {

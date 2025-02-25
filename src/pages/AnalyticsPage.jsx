@@ -1,7 +1,6 @@
-// AnalyticsPage.jsx
 import React, { useState, useEffect } from "react";
-// import { db } from "../firebase-config"; // Adjust path to your Firebase config
-// import { collection, getDocs } from "firebase/firestore";
+import { db } from "../firebase-config";
+import { collection, getDocs } from "firebase/firestore";
 import { motion } from "framer-motion";
 import Header from "../components/Header";
 import OverviewCharts from "../components/AnalyticsPageComponent/OverviewCharts";

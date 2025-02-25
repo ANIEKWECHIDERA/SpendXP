@@ -1,17 +1,18 @@
-// SignedInLinks.jsx
 import React, { useState, useEffect } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { IoMdHome } from "react-icons/io";
-import { SiGoogleanalytics } from "react-icons/si";
+import { auth } from "../../firebase-config";
+import { signOut } from "firebase/auth";
 import { IoSettings } from "react-icons/io5";
 import { IoLogOut } from "react-icons/io5";
 import { IoMdAddCircle } from "react-icons/io";
+import { IoMdHome } from "react-icons/io";
+import { SiGoogleanalytics } from "react-icons/si";
 
 const SignedInLinks = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const navigate = useNavigate();
 
-  // Disable scrolling when menu is open
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = "hidden";
@@ -23,7 +24,16 @@ const SignedInLinks = () => {
     };
   }, [isOpen]);
 
-  // Animation variants
+  const handleSignOut = async () => {
+    try {
+      await signOut(auth);
+      setIsOpen(false);
+      navigate("/");
+    } catch (err) {
+      console.error("Sign out failed:", err);
+    }
+  };
+
   const menuVariants = {
     hidden: { x: "100%", opacity: 0 },
     visible: {
@@ -48,35 +58,39 @@ const SignedInLinks = () => {
     hover: { scale: 1.05, color: "#FFE379", transition: { duration: 0.2 } },
   };
 
+  const signedInLinks = [
+    { to: "/dashboard", icon: <IoMdHome size={20} />, label: "Home" },
+    { to: "/input", icon: <IoMdAddCircle size={20} />, label: "Add Expense" },
+    {
+      to: "/analytics",
+      icon: <SiGoogleanalytics size={20} />,
+      label: "Analytics",
+    },
+    { to: "/settings", icon: <IoSettings size={20} />, label: "Settings" },
+    {
+      to: "#",
+      icon: <IoLogOut size={20} />,
+      label: "Sign Out",
+      onClick: handleSignOut,
+    },
+  ];
+
   return (
     <div className="relative">
       {/* Desktop Navigation */}
       <nav className="hidden lg:flex items-center space-x-6">
-        {[
-          { to: "/dashboard", icon: <IoMdHome size={20} />, label: "Home" },
-          {
-            to: "/input",
-            icon: <IoMdAddCircle size={20} />,
-            label: "Add Expense",
-          },
-          {
-            to: "/analytics",
-            icon: <SiGoogleanalytics size={20} />,
-            label: "Analytics",
-          },
-          {
-            to: "/settings",
-            icon: <IoSettings size={20} />,
-            label: "Settings",
-          },
-          { to: "/", icon: <IoLogOut size={20} />, label: "Sign Out" },
-        ].map((link, index) => (
+        {signedInLinks.map((link, index) => (
           <motion.div key={index} whileHover="hover" variants={linkVariants}>
             <NavLink
-              to={link.to}
+              to={
+                link.to === "/signin" || link.to === "/signup"
+                  ? "/dashboard"
+                  : link.to
+              } // Redirect to dashboard for signin/signup
+              onClick={link.onClick}
               className={({ isActive }) =>
                 `flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-200 rounded-lg transition-colors duration-200 ${
-                  isActive
+                  isActive && !link.onClick
                     ? "bg-[#084757] text-[#FFE379]"
                     : "hover:bg-[#084757] hover:text-[#FFE379]"
                 }`
@@ -101,7 +115,6 @@ const SignedInLinks = () => {
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
-            xmlns="http://www.w3.org/2000/svg"
           >
             <path
               strokeLinecap="round"
@@ -117,7 +130,6 @@ const SignedInLinks = () => {
       <AnimatePresence>
         {isOpen && (
           <>
-            {/* Backdrop */}
             <motion.div
               className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40"
               variants={backdropVariants}
@@ -126,8 +138,6 @@ const SignedInLinks = () => {
               exit="exit"
               onClick={() => setIsOpen(false)}
             />
-
-            {/* Side Menu */}
             <motion.div
               className="fixed top-0 right-0 w-3/4 sm:w-1/2 md:w-1/3 h-full bg-white shadow-2xl z-50 p-6 flex flex-col"
               variants={menuVariants}
@@ -149,7 +159,6 @@ const SignedInLinks = () => {
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
-                    xmlns="http://www.w3.org/2000/svg"
                   >
                     <path
                       strokeLinecap="round"
@@ -160,38 +169,25 @@ const SignedInLinks = () => {
                   </svg>
                 </button>
               </div>
-
               <nav className="flex flex-col gap-4">
-                {[
-                  {
-                    to: "/dashboard",
-                    icon: <IoMdHome size={24} />,
-                    label: "Home",
-                  },
-                  {
-                    to: "/input",
-                    icon: <IoMdAddCircle size={24} />,
-                    label: "Add Expense",
-                  },
-                  {
-                    to: "/analytics",
-                    icon: <SiGoogleanalytics size={24} />,
-                    label: "Analytics",
-                  },
-                  {
-                    to: "/settings",
-                    icon: <IoSettings size={24} />,
-                    label: "Settings",
-                  },
-                  { to: "/", icon: <IoLogOut size={24} />, label: "Sign Out" },
-                ].map((link, index) => (
+                {signedInLinks.map((link, index) => (
                   <NavLink
                     key={index}
-                    to={link.to}
-                    onClick={() => setIsOpen(false)}
+                    to={
+                      link.to === "/signin" || link.to === "/signup"
+                        ? "/dashboard"
+                        : link.to
+                    } // Redirect to dashboard
+                    onClick={(e) => {
+                      if (link.onClick) {
+                        e.preventDefault();
+                        link.onClick();
+                      }
+                      setIsOpen(false);
+                    }}
                     className={({ isActive }) =>
                       `flex items-center gap-3 px-4 py-3 text-base font-medium text-gray-700 rounded-lg transition-colors duration-200 ${
-                        isActive
+                        isActive && !link.onClick
                           ? "bg-[#FFE379] text-[#003F51]"
                           : "hover:bg-gray-100"
                       }`

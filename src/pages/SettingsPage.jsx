@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-// import { auth, db } from "../firebase-config";
-// import { doc, getDoc, deleteDoc } from "firebase/firestore";
+import { auth, db } from "../firebase-config";
+import { doc, getDoc, deleteDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
 import Header from "../components/Header";
 import UserProfileSection from "../components/SettingsPageComponents/UserProfileSection";

@@ -1,7 +1,6 @@
-// CurrencySection.jsx
 import React, { useState, useEffect } from "react";
-// import { auth, db } from "../firebase-config";
-// import { doc, setDoc, getDoc } from "firebase/firestore";
+import { auth, db } from "../../firebase-config";
+import { doc, setDoc, getDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
 
 const CurrencySection = ({

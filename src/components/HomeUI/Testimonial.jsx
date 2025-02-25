@@ -1,4 +1,3 @@
-// Testimonial.jsx
 import React from "react";
 
 const Testimonial = ({ quote, author, image, star }) => {
