@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect } from "react";
 import { auth, db } from "../../firebase-config";
-import { doc, setDoc, getDoc } from "firebase/firestore";
+import { doc, setDoc, onSnapshot } from "firebase/firestore";
 import { motion } from "framer-motion";
+import Swal from "sweetalert2";
 
 const CurrencySection = ({
   loading,
@@ -13,7 +14,7 @@ const CurrencySection = ({
   expanded,
   toggleSection,
 }) => {
-  const [currency, setCurrency] = useState("USD");
+  const [currency, setCurrency] = React.useState("USD");
 
   const currencies = [
     { code: "USD", symbol: "$" },
@@ -24,25 +25,37 @@ const CurrencySection = ({
   ];
 
   useEffect(() => {
-    const fetchCurrency = async () => {
-      const user = auth.currentUser;
-      if (user) {
-        const settingsDoc = await getDoc(doc(db, "userSettings", user.uid));
-        if (settingsDoc.exists() && settingsDoc.data().currency) {
-          setCurrency(settingsDoc.data().currency);
+    const user = auth.currentUser;
+    if (user) {
+      const settingsRef = doc(db, "userSettings", user.uid);
+      const unsubscribe = onSnapshot(
+        settingsRef,
+        (docSnapshot) => {
+          if (docSnapshot.exists() && docSnapshot.data().currency) {
+            setCurrency(docSnapshot.data().currency);
+          }
+        },
+        (err) => {
+          console.error("Failed to fetch currency:", err);
+          setError("Failed to load currency: " + err.message);
         }
-      }
-    };
-    fetchCurrency();
-  }, []);
+      );
+      return () => unsubscribe();
+    }
+  }, [setError]);
 
   const handleSaveCurrency = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError("");
-    setSuccess("");
 
     const user = auth.currentUser;
+    if (!user) {
+      setError("You must be signed in to save settings.");
+      setLoading(false);
+      return;
+    }
+
     try {
       await setDoc(
         doc(db, "userSettings", user.uid),
@@ -50,8 +63,15 @@ const CurrencySection = ({
         { merge: true }
       );
       setSuccess("Currency updated successfully!");
+      Swal.fire({
+        icon: "success",
+        title: "Success",
+        text: "Currency updated successfully!",
+        confirmButtonColor: "#003F51",
+      });
     } catch (err) {
       setError("Failed to update currency: " + err.message);
+      console.error("Error saving currency:", err);
     } finally {
       setLoading(false);
     }

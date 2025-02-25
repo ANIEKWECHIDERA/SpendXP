@@ -121,7 +121,7 @@ const BudgetSettingsSection = ({
                 className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
               />
             </div>
-            <div>
+            {/* <div>
               <label
                 htmlFor="currency"
                 className="block text-sm font-medium text-[#003F51]"
@@ -141,7 +141,7 @@ const BudgetSettingsSection = ({
                   </option>
                 ))}
               </select>
-            </div>
+            </div> */}
             <button
               type="submit"
               disabled={loading}

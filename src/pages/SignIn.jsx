@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
-import { auth } from "../firebase-config"; // Adjust path to your Firebase config
+import { auth } from "../firebase-config";
 import {
   signInWithEmailAndPassword,
   GoogleAuthProvider,
@@ -12,7 +12,7 @@ import CardContent from "../components/HomeUI/CardContent";
 import Input from "../components/HomeUI/Input";
 import Button from "../components/HomeUI/Button";
 import Header from "../components/Header";
-import { FcGoogle } from "react-icons/fc"; // Google icon
+import { FcGoogle } from "react-icons/fc";
 
 const SignIn = () => {
   const [email, setEmail] = useState("");
@@ -40,6 +40,7 @@ const SignIn = () => {
       setError(
         err.message || "Failed to sign in. Please check your credentials."
       );
+      console.error("Sign-in error:", err); // Log for debugging
     } finally {
       setLoading(false);
     }
@@ -55,7 +56,10 @@ const SignIn = () => {
       await signInWithPopup(auth, provider);
       navigate("/dashboard"); // Redirect to dashboard on success
     } catch (err) {
-      setError(err.message || "Failed to sign in with Google.");
+      setError(
+        err.message || "Failed to sign in with Google. Please try again."
+      );
+      console.error("Google sign-in error:", err); // Log for debugging
     } finally {
       setLoading(false);
     }
@@ -65,7 +69,7 @@ const SignIn = () => {
     <>
       <Header />
       <div className="bg-gray-50">
-        <div className=" my-10 flex items-center justify-center py-12 px-4">
+        <div className="my-10 flex items-center justify-center py-12 px-4">
           <motion.div
             initial="hidden"
             animate="visible"
@@ -131,7 +135,7 @@ const SignIn = () => {
                   Don’t have an account?{" "}
                   <Link
                     to="/signup"
-                    className="text-teal-700  hover:underline font-medium"
+                    className="text-teal-700 hover:underline font-medium"
                   >
                     Sign Up
                   </Link>

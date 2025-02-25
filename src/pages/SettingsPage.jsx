@@ -9,6 +9,7 @@ import CurrencySection from "../components/SettingsPageComponents/CurrencySectio
 import IncomeCycleSection from "../components/SettingsPageComponents/IncomeCycleSection";
 import NotificationSettingsSection from "../components/SettingsPageComponents/NotificationSettingsSection";
 import { useNavigate } from "react-router-dom";
+import Swal from "sweetalert2"; // Import SweetAlert2
 
 const Settings = () => {
   const [userProfile, setUserProfile] = useState({
@@ -24,11 +25,18 @@ const Settings = () => {
     email: false,
     push: false,
   });
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [expandedSection, setExpandedSection] = useState(null);
   const navigate = useNavigate();
+
+  // Separate loading and feedback states per section
+  const [sectionStates, setSectionStates] = useState({
+    profile: { loading: false, error: "", success: "" },
+    budget: { loading: false, error: "", success: "" },
+    currency: { loading: false, error: "", success: "" },
+    income: { loading: false, error: "", success: "" },
+    notifications: { loading: false, error: "", success: "" },
+    deleteProfile: { loading: false, error: "", success: "" },
+  });
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -60,6 +68,13 @@ const Settings = () => {
     setExpandedSection(expandedSection === section ? null : section);
   };
 
+  const updateSectionState = (section, updates) => {
+    setSectionStates((prev) => ({
+      ...prev,
+      [section]: { ...prev[section], ...updates },
+    }));
+  };
+
   const handleDeleteProfile = async () => {
     const user = auth.currentUser;
     if (!user) return;
@@ -69,19 +84,28 @@ const Settings = () => {
         "Are you sure you want to delete your profile? This action cannot be undone."
       )
     ) {
-      setLoading(true);
-      setError("");
-      setSuccess("");
+      updateSectionState("deleteProfile", {
+        loading: true,
+        error: "",
+        success: "",
+      });
       try {
         await deleteDoc(doc(db, "userSettings", user.uid));
         await deleteDoc(doc(db, "budgets", user.uid));
         await user.delete();
-        setSuccess("Profile deleted successfully.");
+        Swal.fire({
+          icon: "success",
+          title: "Profile Deleted",
+          text: "Your profile has been successfully deleted.",
+          confirmButtonColor: "#003F51",
+        });
         navigate("/");
       } catch (err) {
-        setError("Failed to delete profile: " + err.message);
+        updateSectionState("deleteProfile", {
+          error: "Failed to delete profile: " + err.message,
+        });
       } finally {
-        setLoading(false);
+        updateSectionState("deleteProfile", { loading: false });
       }
     }
   };
@@ -102,75 +126,104 @@ const Settings = () => {
           <UserProfileSection
             userProfile={userProfile}
             setUserProfile={setUserProfile}
-            loading={loading}
-            setLoading={setLoading}
-            error={error}
-            setError={setError}
-            success={success}
-            setSuccess={setSuccess}
+            loading={sectionStates.profile.loading}
+            setLoading={(value) =>
+              updateSectionState("profile", { loading: value })
+            }
+            error={sectionStates.profile.error}
+            setError={(value) =>
+              updateSectionState("profile", { error: value })
+            }
+            success={sectionStates.profile.success}
+            setSuccess={(value) =>
+              updateSectionState("profile", { success: value })
+            }
             expanded={expandedSection === "profile"}
             toggleSection={() => toggleSection("profile")}
           />
           <BudgetSettingsSection
             budgetSettings={budgetSettings}
             setBudgetSettings={setBudgetSettings}
-            loading={loading}
-            setLoading={setLoading}
-            error={error}
-            setError={setError}
-            success={success}
-            setSuccess={setSuccess}
+            loading={sectionStates.budget.loading}
+            setLoading={(value) =>
+              updateSectionState("budget", { loading: value })
+            }
+            error={sectionStates.budget.error}
+            setError={(value) => updateSectionState("budget", { error: value })}
+            success={sectionStates.budget.success}
+            setSuccess={(value) =>
+              updateSectionState("budget", { success: value })
+            }
             expanded={expandedSection === "budget"}
             toggleSection={() => toggleSection("budget")}
           />
           <CurrencySection
-            loading={loading}
-            setLoading={setLoading}
-            error={error}
-            setError={setError}
-            success={success}
-            setSuccess={setSuccess}
+            loading={sectionStates.currency.loading}
+            setLoading={(value) =>
+              updateSectionState("currency", { loading: value })
+            }
+            error={sectionStates.currency.error}
+            setError={(value) =>
+              updateSectionState("currency", { error: value })
+            }
+            success={sectionStates.currency.success}
+            setSuccess={(value) =>
+              updateSectionState("currency", { success: value })
+            }
             expanded={expandedSection === "currency"}
             toggleSection={() => toggleSection("currency")}
           />
           <IncomeCycleSection
-            loading={loading}
-            setLoading={setLoading}
-            error={error}
-            setError={setError}
-            success={success}
-            setSuccess={setSuccess}
+            loading={sectionStates.income.loading}
+            setLoading={(value) =>
+              updateSectionState("income", { loading: value })
+            }
+            error={sectionStates.income.error}
+            setError={(value) => updateSectionState("income", { error: value })}
+            success={sectionStates.income.success}
+            setSuccess={(value) =>
+              updateSectionState("income", { success: value })
+            }
             expanded={expandedSection === "income"}
             toggleSection={() => toggleSection("income")}
           />
           <NotificationSettingsSection
             notifications={notifications}
             setNotifications={setNotifications}
-            loading={loading}
-            setLoading={setLoading}
-            error={error}
-            setError={setError}
-            success={success}
-            setSuccess={setSuccess}
+            loading={sectionStates.notifications.loading}
+            setLoading={(value) =>
+              updateSectionState("notifications", { loading: value })
+            }
+            error={sectionStates.notifications.error}
+            setError={(value) =>
+              updateSectionState("notifications", { error: value })
+            }
+            success={sectionStates.notifications.success}
+            setSuccess={(value) =>
+              updateSectionState("notifications", { success: value })
+            }
             expanded={expandedSection === "notifications"}
             toggleSection={() => toggleSection("notifications")}
           />
           <div className="mt-6">
             <button
               onClick={handleDeleteProfile}
-              disabled={loading}
+              disabled={sectionStates.deleteProfile.loading}
               className={`w-full py-2 bg-red-600 text-white rounded-md font-medium hover:bg-red-700 transition-colors duration-150 ${
-                loading ? "opacity-50 cursor-not-allowed" : ""
+                sectionStates.deleteProfile.loading
+                  ? "opacity-50 cursor-not-allowed"
+                  : ""
               }`}
             >
-              {loading ? "Deleting..." : "Delete Profile"}
+              {sectionStates.deleteProfile.loading
+                ? "Deleting..."
+                : "Delete Profile"}
             </button>
           </div>
-          {error && (
-            <p className="text-red-500 text-sm text-center mt-4">{error}</p>
-          )}
-          {success && (
-            <p className="text-green-500 text-sm text-center mt-4">{success}</p>
+          {sectionStates.deleteProfile.error && (
+            <p className="text-red-500 text-sm text-center mt-4">
+              {sectionStates.deleteProfile.error}
+            </p>
           )}
         </motion.div>
       </div>

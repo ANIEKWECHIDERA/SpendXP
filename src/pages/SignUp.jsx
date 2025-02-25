@@ -1,3 +1,4 @@
+// src/pages/SignUp.jsx
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
@@ -19,7 +20,7 @@ const SignUp = () => {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [agreeToTerms, setAgreeToTerms] = useState(false); // New state for checkbox
+  const [agreeToTerms, setAgreeToTerms] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
@@ -29,14 +30,6 @@ const SignUp = () => {
     hidden: { opacity: 0, y: 20 },
     visible: { opacity: 1, y: 0, transition: { duration: 0.6 } },
   };
-
-  // Prevent scrolling when component mounts
-  // useEffect(() => {
-  //   document.body.style.overflow = "hidden";
-  //   return () => {
-  //     document.body.style.overflow = "auto"; // Cleanup on unmount
-  //   };
-  // }, []);
 
   // Email/Password Sign-Up
   const handleSignUp = async (e) => {
@@ -59,6 +52,7 @@ const SignUp = () => {
       navigate("/dashboard");
     } catch (err) {
       setError(err.message || "Failed to create account. Please try again.");
+      console.error("Sign-up error:", err); // Log for debugging
     } finally {
       setLoading(false);
     }
@@ -71,11 +65,13 @@ const SignUp = () => {
     const provider = new GoogleAuthProvider();
 
     try {
-      // Optionally prompt for terms agreement here too (via a modal if desired)
       await signInWithPopup(auth, provider);
       navigate("/dashboard");
     } catch (err) {
-      setError(err.message || "Failed to sign up with Google.");
+      setError(
+        err.message || "Failed to sign up with Google. Please try again."
+      );
+      console.error("Google sign-up error:", err); // Log for debugging
     } finally {
       setLoading(false);
     }
@@ -140,7 +136,7 @@ const SignUp = () => {
                     I agree to the{" "}
                     <Link
                       to="/terms"
-                      className="text-teal-700  hover:underline font-medium"
+                      className="text-teal-700 hover:underline font-medium"
                     >
                       Terms and Conditions
                     </Link>
@@ -151,7 +147,7 @@ const SignUp = () => {
                 )}
                 <Button
                   type="submit"
-                  disabled={loading || !agreeToTerms} // Disable if terms not agreed
+                  disabled={loading || !agreeToTerms}
                   className={`w-full py-3 text-lg font-semibold text-white bg-[#003F51] rounded-lg hover:bg-[#084757] transition-colors duration-200 shadow-md ${
                     loading || !agreeToTerms
                       ? "opacity-50 cursor-not-allowed"
@@ -181,7 +177,7 @@ const SignUp = () => {
                 Already have an account?{" "}
                 <Link
                   to="/signin"
-                  className="text-teal-700  hover:underline font-medium"
+                  className="text-teal-700 hover:underline font-medium"
                 >
                   Sign In
                 </Link>

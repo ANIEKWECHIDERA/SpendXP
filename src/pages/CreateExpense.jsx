@@ -27,6 +27,8 @@ const CreateExpense = () => {
     "Utilities",
     "Entertainment",
     "Rent",
+    "Data",
+    "Airtime",
     "Other",
   ];
   const incomeCategories = [
@@ -246,7 +248,7 @@ const CreateExpense = () => {
                   required
                 />
               </div>
-              <div className="w-24">
+              {/* <div className="w-24">
                 <label
                   htmlFor="currency"
                   className="block text-sm font-medium text-[#003F51]"
@@ -266,7 +268,7 @@ const CreateExpense = () => {
                     </option>
                   ))}
                 </select>
-              </div>
+              </div> */}
             </div>
 
             {/* Feedback Messages */}

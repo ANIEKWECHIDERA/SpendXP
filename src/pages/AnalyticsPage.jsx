@@ -1,11 +1,19 @@
 import React, { useState, useEffect } from "react";
-import { db } from "../firebase-config";
-import { collection, getDocs } from "firebase/firestore";
+import { db, auth } from "../firebase-config";
+import {
+  collection,
+  getDocs,
+  query,
+  where,
+  doc,
+  getDoc,
+} from "firebase/firestore";
 import { motion } from "framer-motion";
 import Header from "../components/Header";
 import OverviewCharts from "../components/AnalyticsPageComponent/OverviewCharts";
 import DetailedInsights from "../components/AnalyticsPageComponent/DetailedInsights";
 import FilterModal from "../components/AnalyticsPageComponent/FilterModal";
+import { useSettings } from "../Context/CurrencyContext";
 
 const AnalyticsPage = () => {
   const [transactions, setTransactions] = useState([]);
@@ -18,24 +26,37 @@ const AnalyticsPage = () => {
   });
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const { currencySymbol, incomeCycles, budgetSettings } = useSettings();
 
   // Fetch transactions and savings budget from Firestore
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
+      const user = auth.currentUser;
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+
       try {
-        const transactionsSnapshot = await getDocs(
-          collection(db, "transactions")
+        // Fetch Transactions for the current user
+        const transactionsQuery = query(
+          collection(db, "transactions"),
+          where("userId", "==", user.uid)
         );
+        const transactionsSnapshot = await getDocs(transactionsQuery);
         const transactionsData = transactionsSnapshot.docs.map((doc) => ({
           id: doc.id,
           ...doc.data(),
         }));
         setTransactions(transactionsData);
 
-        const budgetSnapshot = await getDocs(collection(db, "budgets"));
-        const budgetData = budgetSnapshot.docs[0]?.data();
-        setSavingsBudget(budgetData?.savingsGoal || 0);
+        // Fetch Savings Budget for the current user
+        const budgetDoc = await getDoc(doc(db, "budgets", user.uid));
+        const budgetData = budgetDoc.exists()
+          ? budgetDoc.data()
+          : { savingsGoal: 0 };
+        setSavingsBudget(budgetData.savingsGoal || 0); // Assuming savingsGoal is a field; adjust if different
       } catch (err) {
         console.error("Error fetching data:", err);
       } finally {
@@ -103,10 +124,14 @@ const AnalyticsPage = () => {
             <p className="text-center text-gray-500">Loading analytics...</p>
           ) : (
             <>
-              <OverviewCharts transactions={filteredTransactions} />
+              <OverviewCharts
+                transactions={filteredTransactions}
+                currencySymbol={currencySymbol}
+              />
               <DetailedInsights
                 transactions={filteredTransactions}
                 savingsBudget={savingsBudget}
+                currencySymbol={currencySymbol}
               />
             </>
           )}

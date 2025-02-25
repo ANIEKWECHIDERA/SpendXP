@@ -1,8 +1,10 @@
+// src/components/SettingsPageComponents/IncomeCycleSection.jsx
 import React, { useState, useEffect } from "react";
 import { auth, db } from "../../firebase-config";
-import { doc, setDoc, getDoc } from "firebase/firestore";
-import { motion } from "framer-motion";
-import { IoMdAdd } from "react-icons/io";
+import { doc, setDoc, onSnapshot } from "firebase/firestore";
+import { motion, AnimatePresence } from "framer-motion";
+import { IoMdCreate } from "react-icons/io";
+import Swal from "sweetalert2";
 
 const IncomeCycleSection = ({
   loading,
@@ -18,33 +20,42 @@ const IncomeCycleSection = ({
     salary: { amount: 0, dayOfMonth: 1 },
     recurring: [],
   });
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editType, setEditType] = useState(""); // "salary" or "recurring"
+  const [editIndex, setEditIndex] = useState(null);
+  const [editAmount, setEditAmount] = useState("");
+  const [editDayOfMonth, setEditDayOfMonth] = useState("");
+  const [editName, setEditName] = useState(""); // For recurring income name
 
   useEffect(() => {
-    const fetchIncomeCycles = async () => {
-      const user = auth.currentUser;
-      if (user) {
-        const settingsDoc = await getDoc(doc(db, "userSettings", user.uid));
-        if (settingsDoc.exists() && settingsDoc.data().incomeCycles) {
-          setIncomeCycles(settingsDoc.data().incomeCycles);
-        }
-      }
-    };
-    fetchIncomeCycles();
+    const user = auth.currentUser;
+    if (user) {
+      const unsubscribe = onSnapshot(
+        doc(db, "userSettings", user.uid),
+        (docSnapshot) => {
+          if (docSnapshot.exists() && docSnapshot.data().incomeCycles) {
+            setIncomeCycles(docSnapshot.data().incomeCycles);
+          }
+        },
+        (err) => console.error("Error fetching income cycles:", err)
+      );
+      return () => unsubscribe();
+    }
   }, []);
 
   const handleChange = (e, type, index = null) => {
     const { name, value } = e.target;
-    if (type === "salary") {
-      setIncomeCycles((prev) => ({
-        ...prev,
-        salary: {
-          ...prev.salary,
-          [name]:
-            name === "amount" ? parseFloat(value) || 0 : parseInt(value) || 1,
-        },
-      }));
-    } else if (type === "recurring" && index !== null) {
-      setIncomeCycles((prev) => {
+    setIncomeCycles((prev) => {
+      if (type === "salary") {
+        return {
+          ...prev,
+          salary: {
+            ...prev.salary,
+            [name]:
+              name === "amount" ? parseFloat(value) || 0 : parseInt(value) || 1,
+          },
+        };
+      } else if (type === "recurring" && index !== null) {
         const updatedRecurring = [...prev.recurring];
         updatedRecurring[index] = {
           ...updatedRecurring[index],
@@ -56,8 +67,9 @@ const IncomeCycleSection = ({
               : value,
         };
         return { ...prev, recurring: updatedRecurring };
-      });
-    }
+      }
+      return prev;
+    });
   };
 
   const handleAddRecurring = () => {
@@ -78,7 +90,6 @@ const IncomeCycleSection = ({
     e.preventDefault();
     setLoading(true);
     setError("");
-    setSuccess("");
 
     const user = auth.currentUser;
     try {
@@ -88,11 +99,86 @@ const IncomeCycleSection = ({
         { merge: true }
       );
       setSuccess("Income cycles saved successfully!");
+      Swal.fire({
+        icon: "success",
+        title: "Success",
+        text: "Income cycles saved successfully!",
+        confirmButtonColor: "#003F51",
+      });
     } catch (err) {
       setError("Failed to save income cycles: " + err.message);
+      console.error("Error saving income cycles:", err);
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleEditIncome = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+
+    const user = auth.currentUser;
+    if (!user) return;
+
+    try {
+      const updatedIncomeCycles = { ...incomeCycles };
+      if (editType === "salary") {
+        updatedIncomeCycles.salary = {
+          amount: parseFloat(editAmount) || 0,
+          dayOfMonth: parseInt(editDayOfMonth) || 1,
+        };
+      } else if (editType === "recurring" && editIndex !== null) {
+        updatedIncomeCycles.recurring[editIndex] = {
+          name: editName,
+          amount: parseFloat(editAmount) || 0,
+          dayOfMonth: parseInt(editDayOfMonth) || 1,
+        };
+      }
+      await setDoc(
+        doc(db, "userSettings", user.uid),
+        { incomeCycles: updatedIncomeCycles },
+        { merge: true }
+      );
+      setSuccess("Income updated successfully!");
+      Swal.fire({
+        icon: "success",
+        title: "Success",
+        text: "Income updated successfully!",
+        confirmButtonColor: "#003F51",
+      });
+      setIsEditModalOpen(false);
+      setEditType("");
+      setEditIndex(null);
+      setEditAmount("");
+      setEditDayOfMonth("");
+      setEditName("");
+    } catch (err) {
+      setError("Failed to update income: " + err.message);
+      console.error("Error updating income:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const modalVariants = {
+    hidden: { opacity: 0, y: "100%" },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.3, ease: "easeOut" },
+    },
+    exit: {
+      opacity: 0,
+      y: "100%",
+      transition: { duration: 0.2, ease: "easeIn" },
+    },
+  };
+
+  const backdropVariants = {
+    hidden: { opacity: 0 },
+    visible: { opacity: 1, transition: { duration: 0.3 } },
+    exit: { opacity: 0, transition: { duration: 0.2 } },
   };
 
   return (
@@ -124,10 +210,21 @@ const IncomeCycleSection = ({
           className="bg-white p-4 rounded-b-lg shadow-md mt-1"
         >
           <form onSubmit={handleSaveIncomeCycles} className="space-y-6">
-            {/* Salary */}
             <div>
-              <h3 className="text-md font-medium text-[#003F51] mb-2">
+              <h3 className="text-md font-medium text-[#003F51] mb-2 flex items-center justify-between">
                 Salary
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditType("salary");
+                    setEditAmount(incomeCycles.salary.amount);
+                    setEditDayOfMonth(incomeCycles.salary.dayOfMonth);
+                    setIsEditModalOpen(true);
+                  }}
+                  className="text-[#003F51] hover:text-[#FFE379]"
+                >
+                  <IoMdCreate size={20} />
+                </button>
               </h3>
               <div className="space-y-4">
                 <div>
@@ -169,7 +266,6 @@ const IncomeCycleSection = ({
               </div>
             </div>
 
-            {/* Recurring Income */}
             <div>
               <h3 className="text-md font-medium text-[#003F51] mb-2">
                 Recurring Income
@@ -179,6 +275,25 @@ const IncomeCycleSection = ({
                   key={index}
                   className="space-y-4 mb-4 border-b border-gray-200 pb-4"
                 >
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-[#003F51]">
+                      {income.name || "Unnamed"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditType("recurring");
+                        setEditIndex(index);
+                        setEditName(income.name);
+                        setEditAmount(income.amount);
+                        setEditDayOfMonth(income.dayOfMonth);
+                        setIsEditModalOpen(true);
+                      }}
+                      className="text-[#003F51] hover:text-[#FFE379]"
+                    >
+                      <IoMdCreate size={20} />
+                    </button>
+                  </div>
                   <div>
                     <label
                       htmlFor={`recurringName${index}`}
@@ -243,9 +358,9 @@ const IncomeCycleSection = ({
               <button
                 type="button"
                 onClick={handleAddRecurring}
-                className="text-[#003F51] hover:text-[#FFE379] text-sm font-medium flex items-center gap-1"
+                className="text-[#003F51] hover:text-[#FFE379] text-sm font-medium"
               >
-                <IoMdAdd size={16} /> Add Recurring Income
+                + Add Recurring Income
               </button>
             </div>
 
@@ -259,8 +374,109 @@ const IncomeCycleSection = ({
               {loading ? "Saving..." : "Save Income Cycles"}
             </button>
           </form>
+          {error && (
+            <p className="text-red-500 text-sm text-center mt-4">{error}</p>
+          )}
         </motion.div>
       )}
+
+      {/* Edit Income Modal */}
+      <AnimatePresence>
+        {isEditModalOpen && (
+          <>
+            <motion.div
+              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
+              variants={backdropVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              onClick={() => setIsEditModalOpen(false)}
+            />
+            <motion.div
+              className="fixed bottom-0 left-0 right-0 bg-white p-6 rounded-t-lg shadow-lg z-50 max-w-md mx-auto"
+              variants={modalVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+            >
+              <h2 className="text-lg font-semibold text-[#003F51] mb-4">
+                Edit {editType === "salary" ? "Salary" : "Recurring Income"}
+              </h2>
+              <form onSubmit={handleEditIncome} className="space-y-4">
+                {editType === "recurring" && (
+                  <div>
+                    <label
+                      htmlFor="editName"
+                      className="block text-sm font-medium text-[#003F51]"
+                    >
+                      Name
+                    </label>
+                    <input
+                      type="text"
+                      id="editName"
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
+                      required
+                    />
+                  </div>
+                )}
+                <div>
+                  <label
+                    htmlFor="editAmount"
+                    className="block text-sm font-medium text-[#003F51]"
+                  >
+                    Amount
+                  </label>
+                  <input
+                    type="number"
+                    id="editAmount"
+                    value={editAmount}
+                    onChange={(e) => setEditAmount(e.target.value)}
+                    step="0.01"
+                    min="0"
+                    className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
+                    required
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="editDay"
+                    className="block text-sm font-medium text-[#003F51]"
+                  >
+                    Payment Day of Month (1-31)
+                  </label>
+                  <input
+                    type="number"
+                    id="editDay"
+                    value={editDayOfMonth}
+                    onChange={(e) => setEditDayOfMonth(e.target.value)}
+                    min="1"
+                    max="31"
+                    className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
+                    required
+                  />
+                </div>
+                <div className="flex gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditModalOpen(false)}
+                    className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] transition-colors duration-150"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] transition-colors duration-150"
+                  >
+                    Save
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </section>
   );
 };

@@ -1,8 +1,8 @@
+// src/context/SettingsContext.jsx
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { auth, db } from "../firebase-config";
 import { doc, onSnapshot } from "firebase/firestore";
 
-// Currency options with symbols
 const currencies = [
   { code: "USD", symbol: "$" },
   { code: "EUR", symbol: "€" },
@@ -11,47 +11,105 @@ const currencies = [
   { code: "NGN", symbol: "₦" },
 ];
 
-const CurrencyContext = createContext();
+const SettingsContext = createContext();
 
-export const CurrencyProvider = ({ children }) => {
-  const [currency, setCurrency] = useState("NGN"); // Default currency code
-  const [currencySymbol, setCurrencySymbol] = useState("₦"); // Default symbol
+export const SettingsProvider = ({ children }) => {
+  const [currency, setCurrency] = useState("USD");
+  const [currencySymbol, setCurrencySymbol] = useState("$");
+  const [incomeCycles, setIncomeCycles] = useState({
+    salary: { amount: 0, dayOfMonth: 1 },
+    recurring: [],
+  });
+  const [budgetSettings, setBudgetSettings] = useState({
+    monthlySavingsGoal: 0,
+    monthlyExpenseLimit: 0,
+  });
+  const [isInitialized, setIsInitialized] = useState(false); // Track initialization
 
   useEffect(() => {
-    const user = auth.currentUser;
-    if (user) {
-      const settingsRef = doc(db, "userSettings", user.uid);
-      const unsubscribe = onSnapshot(
-        settingsRef,
-        (doc) => {
-          if (doc.exists()) {
-            const userCurrency = doc.data().currency || "NGN";
-            setCurrency(userCurrency);
-            const selectedCurrency = currencies.find(
-              (c) => c.code === userCurrency
-            );
-            setCurrencySymbol(selectedCurrency ? selectedCurrency.symbol : "₦");
+    // Listen to auth state changes to ensure user is available
+    const unsubscribeAuth = auth.onAuthStateChanged((user) => {
+      if (user) {
+        const settingsRef = doc(db, "userSettings", user.uid);
+        const unsubscribeSnapshot = onSnapshot(
+          settingsRef,
+          (docSnapshot) => {
+            if (docSnapshot.exists()) {
+              const data = docSnapshot.data();
+              const userCurrency = data.currency || "USD";
+              setCurrency(userCurrency);
+              const selectedCurrency = currencies.find(
+                (c) => c.code === userCurrency
+              );
+              setCurrencySymbol(
+                selectedCurrency ? selectedCurrency.symbol : "$"
+              );
+              setIncomeCycles(
+                data.incomeCycles || {
+                  salary: { amount: 0, dayOfMonth: 1 },
+                  recurring: [],
+                }
+              );
+              setBudgetSettings({
+                monthlySavingsGoal: data.monthlySavingsGoal || 0,
+                monthlyExpenseLimit: data.monthlyExpenseLimit || 0,
+              });
+            } else {
+              // If document doesn't exist, set defaults but allow updates
+              setCurrency("USD");
+              setCurrencySymbol("$");
+              setIncomeCycles({
+                salary: { amount: 0, dayOfMonth: 1 },
+                recurring: [],
+              });
+              setBudgetSettings({
+                monthlySavingsGoal: 0,
+                monthlyExpenseLimit: 0,
+              });
+            }
+            setIsInitialized(true); // Mark as initialized once data is fetched
+          },
+          (err) => {
+            console.error("Failed to fetch settings:", err);
+            setIsInitialized(true); // Mark initialized even on error to avoid infinite loading
           }
-        },
-        (err) => {
-          console.error("Failed to fetch currency:", err);
-        }
-      );
-      return () => unsubscribe();
-    }
-  }, []);
+        );
+        return () => unsubscribeSnapshot();
+      } else {
+        // Reset to defaults if no user is signed in
+        setCurrency("USD");
+        setCurrencySymbol("$");
+        setIncomeCycles({
+          salary: { amount: 0, dayOfMonth: 1 },
+          recurring: [],
+        });
+        setBudgetSettings({ monthlySavingsGoal: 0, monthlyExpenseLimit: 0 });
+        setIsInitialized(true);
+      }
+    });
+
+    return () => unsubscribeAuth();
+  }, []); // No dependencies; runs once and listens to auth changes
 
   return (
-    <CurrencyContext.Provider value={{ currency, currencySymbol, setCurrency }}>
+    <SettingsContext.Provider
+      value={{
+        currency,
+        currencySymbol,
+        incomeCycles,
+        budgetSettings,
+        isInitialized,
+      }}
+    >
       {children}
-    </CurrencyContext.Provider>
+    </SettingsContext.Provider>
   );
 };
 
-export const useCurrency = () => {
-  const context = useContext(CurrencyContext);
+export const useSettings = () => {
+  const context = useContext(SettingsContext);
   if (!context) {
-    throw new Error("useCurrency must be used within a CurrencyProvider");
+    throw new Error("useSettings must be used within a SettingsProvider");
   }
   return context;
 };

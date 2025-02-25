@@ -1,6 +1,6 @@
 import React from "react";
 
-const OverviewCharts = ({ transactions }) => {
+const OverviewCharts = ({ transactions, currencySymbol }) => {
   const expenses = transactions.filter((t) => t.type === "expense");
   const monthlyExpenses = Array(12).fill(0);
   expenses.forEach((t) => {
@@ -30,7 +30,7 @@ const OverviewCharts = ({ transactions }) => {
           <div className="text-center text-gray-500">
             [Bar Chart:{" "}
             {monthlyExpenses
-              .map((val, i) => `Month ${i + 1}: $${val}`)
+              .map((val, i) => `Month ${i + 1}: ${currencySymbol}${val}`)
               .join(", ")}
             ]
           </div>
@@ -43,7 +43,9 @@ const OverviewCharts = ({ transactions }) => {
         <div className="h-64 flex items-center justify-center">
           <div className="text-center text-gray-500">
             [Line Chart:{" "}
-            {savingsTrend.map((val, i) => `Month ${i + 1}: $${val}`).join(", ")}
+            {savingsTrend
+              .map((val, i) => `Month ${i + 1}: ${currencySymbol}${val}`)
+              .join(", ")}
             ]
           </div>
         </div>

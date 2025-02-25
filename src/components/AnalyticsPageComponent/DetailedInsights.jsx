@@ -1,6 +1,6 @@
 import React from "react";
 
-const DetailedInsights = ({ transactions, savingsBudget }) => {
+const DetailedInsights = ({ transactions, savingsBudget, currencySymbol }) => {
   const expenses = transactions.filter((t) => t.type === "expense");
   const totalExpenses = expenses.reduce((sum, t) => sum + t.amount, 0);
   const totalIncome = transactions
@@ -46,9 +46,11 @@ const DetailedInsights = ({ transactions, savingsBudget }) => {
 
   const recommendations = [
     highestSpendingCategory.amount > totalExpenses * 0.3
-      ? `You can save $${(highestSpendingCategory.amount * 0.2).toFixed(
-          2
-        )} by reducing spending on ${highestSpendingCategory.category}.`
+      ? `You can save ${currencySymbol}${(
+          highestSpendingCategory.amount * 0.2
+        ).toFixed(2)} by reducing spending on ${
+          highestSpendingCategory.category
+        }.`
       : "Your spending is well-balanced. Keep it up!",
     totalExpenses > totalIncome * 0.8
       ? "Consider cutting back on non-essential spending to boost savings."
@@ -57,7 +59,7 @@ const DetailedInsights = ({ transactions, savingsBudget }) => {
       ? "Try reducing daily expenses by 10% to save more each month."
       : "",
     savings < savingsBudget
-      ? `You're $${(savingsBudget - savings).toFixed(
+      ? `You're ${currencySymbol}${(savingsBudget - savings).toFixed(
           2
         )} below your savings goal. Cut back on discretionary spending.`
       : "You’ve exceeded your savings goal—well done!",
@@ -78,31 +80,46 @@ const DetailedInsights = ({ transactions, savingsBudget }) => {
             <span className="font-semibold">
               {highestSpendingCategory.category}
             </span>{" "}
-            ($
+            ({currencySymbol}
             {highestSpendingCategory.amount.toFixed(2)})
           </p>
           <p className="text-sm text-gray-600">
-            Total Income: ${totalIncome.toFixed(2)}
+            Total Income: {currencySymbol}
+            {totalIncome.toFixed(2)}
           </p>
           <p className="text-sm text-gray-600">
-            Spent: ${totalExpenses.toFixed(2)} ({percentSpent}% of income)
+            Spent: {currencySymbol}
+            {totalExpenses.toFixed(2)} ({percentSpent}% of income)
           </p>
           <p className="text-sm text-gray-600">
-            Saved: ${savings.toFixed(2)} ({percentSaved}% of income)
+            Saved: {currencySymbol}
+            {savings.toFixed(2)} ({percentSaved}% of income)
           </p>
           <p className="text-sm text-gray-600">
-            Savings Goal: ${savingsBudget.toFixed(2)} ({savingsVsBudgetPercent}%
-            achieved)
+            Savings Goal: {currencySymbol}
+            {savingsBudget.toFixed(2)} ({savingsVsBudgetPercent}% achieved)
           </p>
         </div>
         <div>
           <h3 className="text-md font-medium text-[#003F51]">
             Spending Over Time
           </h3>
-          <p className="text-sm text-gray-600">Daily: ${dailySpend}</p>
-          <p className="text-sm text-gray-600">Weekly: ${weeklySpend}</p>
-          <p className="text-sm text-gray-600">Monthly: ${monthlySpend}</p>
-          <p className="text-sm text-gray-600">Yearly: ${yearlySpend}</p>
+          <p className="text-sm text-gray-600">
+            Daily: {currencySymbol}
+            {dailySpend}
+          </p>
+          <p className="text-sm text-gray-600">
+            Weekly: {currencySymbol}
+            {weeklySpend}
+          </p>
+          <p className="text-sm text-gray-600">
+            Monthly: {currencySymbol}
+            {monthlySpend}
+          </p>
+          <p className="text-sm text-gray-600">
+            Yearly: {currencySymbol}
+            {yearlySpend}
+          </p>
         </div>
         <div>
           <h3 className="text-md font-medium text-[#003F51]">

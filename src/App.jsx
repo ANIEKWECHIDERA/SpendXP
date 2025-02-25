@@ -18,7 +18,7 @@ import SignUp from "./pages/SignUp";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
 import AboutUs from "./pages/AboutUs";
-import { CurrencyProvider } from "./Context/CurrencyContext";
+import { SettingsProvider } from "./Context/CurrencyContext";
 
 const ProtectedRoute = ({ children }) => {
   const [user, loading] = useAuthState(auth);
@@ -34,7 +34,7 @@ const PublicRoute = ({ children }) => {
 
 const App = () => {
   return (
-    <CurrencyProvider>
+    <SettingsProvider>
       <Router>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -95,7 +95,7 @@ const App = () => {
           />
         </Routes>
       </Router>
-    </CurrencyProvider>
+    </SettingsProvider>
   );
 };
 
