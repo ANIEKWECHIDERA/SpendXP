@@ -18,7 +18,7 @@ import BudgetVsActual from "../components/DashboardComponents/BudgetvsActual";
 import RecentTransactions from "../components/DashboardComponents/RecentTransactions";
 import FilterModal from "../components/DashboardComponents/FilterModal";
 import Header from "../components/Header";
-import { useCurrency } from "../context/CurrencyContext";
+import { useCurrency } from "../Context/CurrencyContext";
 
 const Dashboard = () => {
   const [summary, setSummary] = useState({
