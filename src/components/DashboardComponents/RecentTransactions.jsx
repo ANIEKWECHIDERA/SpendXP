@@ -1,4 +1,3 @@
-// src/components/DashboardComponents/RecentTransactions.jsx
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { db, auth } from "../../firebase-config";
@@ -11,7 +10,12 @@ import {
   updateDoc,
   deleteDoc,
 } from "firebase/firestore";
-import { IoMdMore, IoMdCreate, IoMdTrash } from "react-icons/io";
+import { IoMdMore, IoMdTrash, IoMdCreate } from "react-icons/io";
+import {
+  IoChevronBackCircle,
+  IoChevronForwardCircle,
+  IoClose,
+} from "react-icons/io5";
 
 const RecentTransactions = ({
   recentTransactions,
@@ -19,15 +23,16 @@ const RecentTransactions = ({
   loading,
 }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isActionModalOpen, setIsActionModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [allTransactions, setAllTransactions] = useState([]);
   const [filteredTransactions, setFilteredTransactions] = useState([]);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [dropdownIndex, setDropdownIndex] = useState(null);
-  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [selectedTransaction, setSelectedTransaction] = useState(null);
   const [editTransaction, setEditTransaction] = useState(null);
-  const transactionsPerPage = 10; // Limit per page
+  const transactionsPerPage = 10;
 
   useEffect(() => {
     const user = auth.currentUser;
@@ -43,8 +48,11 @@ const RecentTransactions = ({
             id: doc.id,
             ...doc.data(),
           }));
-          setAllTransactions(transactionsData);
-          setFilteredTransactions(transactionsData); // Initial full set
+          const sortedTransactions = transactionsData.sort(
+            (a, b) => new Date(b.date) - new Date(a.date)
+          );
+          setAllTransactions(sortedTransactions);
+          setFilteredTransactions(sortedTransactions);
         },
         (err) => console.error("Error fetching transactions:", err)
       );
@@ -52,7 +60,6 @@ const RecentTransactions = ({
     }
   }, []);
 
-  // Filter transactions by date range
   useEffect(() => {
     let filtered = allTransactions;
     if (startDate) {
@@ -64,10 +71,13 @@ const RecentTransactions = ({
       filtered = filtered.filter((t) => new Date(t.date) <= new Date(endDate));
     }
     setFilteredTransactions(filtered);
-    setCurrentPage(1); // Reset to first page on filter change
+    setCurrentPage(1);
   }, [startDate, endDate, allTransactions]);
 
-  // Pagination logic
+  const sortedRecentTransactions = [...recentTransactions].sort(
+    (a, b) => new Date(b.date) - new Date(a.date)
+  );
+
   const indexOfLastTransaction = currentPage * transactionsPerPage;
   const indexOfFirstTransaction = indexOfLastTransaction - transactionsPerPage;
   const currentTransactions = filteredTransactions.slice(
@@ -89,26 +99,45 @@ const RecentTransactions = ({
         date: editTransaction.date,
         description: editTransaction.description,
       });
-      setEditModalOpen(false);
-      setDropdownIndex(null);
+      setIsEditModalOpen(false);
     } catch (err) {
       console.error("Failed to update transaction:", err);
     }
   };
 
-  const handleDeleteTransaction = async (id) => {
+  const handleDeleteTransaction = async () => {
+    if (!selectedTransaction) return;
     try {
-      await deleteDoc(doc(db, "transactions", id));
-      setDropdownIndex(null);
+      await deleteDoc(doc(db, "transactions", selectedTransaction.id));
+      setIsActionModalOpen(false);
     } catch (err) {
       console.error("Failed to delete transaction:", err);
     }
   };
 
+  const openActionModal = (transaction) => {
+    setSelectedTransaction(transaction);
+    setIsActionModalOpen(true);
+  };
+
+  const openEditModal = () => {
+    setEditTransaction({ ...selectedTransaction });
+    setIsActionModalOpen(false);
+    setIsEditModalOpen(true);
+  };
+
   const modalVariants = {
-    hidden: { opacity: 0, scale: 0.95 },
-    visible: { opacity: 1, scale: 1, transition: { duration: 0.3 } },
-    exit: { opacity: 0, scale: 0.95, transition: { duration: 0.2 } },
+    hidden: { opacity: 0, y: "100%" },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.3, ease: "easeOut" },
+    },
+    exit: {
+      opacity: 0,
+      y: "100%",
+      transition: { duration: 0.2, ease: "easeIn" },
+    },
   };
 
   const backdropVariants = {
@@ -117,22 +146,16 @@ const RecentTransactions = ({
     exit: { opacity: 0, transition: { duration: 0.2 } },
   };
 
-  const dropdownVariants = {
-    hidden: { opacity: 0, scale: 0.95 },
-    visible: { opacity: 1, scale: 1, transition: { duration: 0.2 } },
-    exit: { opacity: 0, scale: 0.95, transition: { duration: 0.1 } },
-  };
-
   return (
-    <section className="bg-white p-4 rounded-lg shadow-md">
-      <h2 className="text-lg font-semibold text-[#003F51] mb-3">
+    <section className="bg-white p-3 sm:p-4 rounded-lg shadow-md">
+      <h2 className="text-base sm:text-lg font-semibold text-[#003F51] mb-3">
         Recent Transactions
       </h2>
       {loading ? (
         <div role="status" className="mt-1 flex justify-center">
           <svg
             aria-hidden="true"
-            className="inline w-8 h-8 text-gray-200 animate-spin dark:text-gray-600 fill-yellow-400"
+            className="inline w-6 sm:w-8 h-6 sm:h-8 text-gray-200 animate-spin fill-yellow-400"
             viewBox="0 0 100 101"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
@@ -148,14 +171,14 @@ const RecentTransactions = ({
           </svg>
           <span className="sr-only">Loading...</span>
         </div>
-      ) : recentTransactions.length === 0 ? (
-        <p className="text-gray-500 text-center py-4">
+      ) : sortedRecentTransactions.length === 0 ? (
+        <p className="text-gray-500 text-center py-4 text-sm sm:text-base">
           No recent transactions.
         </p>
       ) : (
         <>
           <ul className="space-y-3">
-            {recentTransactions.map((transaction, index) => (
+            {sortedRecentTransactions.map((transaction, index) => (
               <li
                 key={index}
                 className="flex justify-between items-center border-b border-gray-200 pb-2 last:border-b-0"
@@ -164,7 +187,14 @@ const RecentTransactions = ({
                   <p className="text-sm font-medium">{transaction.category}</p>
                   <p className="text-xs text-gray-500">{transaction.date}</p>
                 </div>
-                <p className="text-sm font-semibold text-[#003F51]">
+                <p
+                  className={`text-sm font-semibold ${
+                    transaction.type === "income"
+                      ? "text-green-500"
+                      : "text-red-500"
+                  }`}
+                >
+                  {transaction.type === "income" ? "+" : "-"}
                   {currencySymbol}
                   {transaction.amount.toLocaleString()}
                 </p>
@@ -193,120 +223,109 @@ const RecentTransactions = ({
               onClick={() => setIsModalOpen(false)}
             />
             <motion.div
-              className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white p-3 sm:p-6 rounded-lg shadow-lg z-50 w-full max-w-2xl max-h-[80vh] overflow-y-auto"
+              className="fixed bottom-0 left-0 right-0 bg-white p-3 sm:p-4 rounded-t-lg shadow-lg z-50 max-w-2xl mx-auto max-h-[80vh] flex flex-col"
               variants={modalVariants}
               initial="hidden"
               animate="visible"
               exit="exit"
             >
-              <h2 className="text-lg font-semibold text-[#003F51] mb-4">
-                All Transactions
-              </h2>
-              <div className="flex flex-col sm:flex-row gap-4 mb-4">
-                <div>
-                  <label className="block text-sm font-medium text-[#003F51]">
-                    Start Date
-                  </label>
-                  <input
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-[#003F51]">
-                    End Date
-                  </label>
-                  <input
-                    type="date"
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
-                  />
+              {/* Fixed Header */}
+              <div className="flex-shrink-0 relative">
+                <h2 className="text-base sm:text-lg font-semibold text-[#003F51] mb-3">
+                  All Transactions
+                </h2>
+                <button
+                  onClick={() => setIsModalOpen(false)}
+                  className="absolute top-2 right-2 text-[#003F51] hover:text-[#FFE379] transition-colors duration-200"
+                  aria-label="Close modal"
+                >
+                  <IoClose size={20} />
+                </button>
+                <div className="flex flex-col sm:flex-row gap-3 mb-3">
+                  <div className="flex-1">
+                    <label className="block text-xs sm:text-sm font-medium text-[#003F51]">
+                      Start Date
+                    </label>
+                    <input
+                      type="date"
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                      className="mt-1 w-full p-1 sm:p-2 border border-gray-300 rounded-md text-sm focus:ring-[#003F51] focus:border-[#003F51]"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <label className="block text-xs sm:text-sm font-medium text-[#003F51]">
+                      End Date
+                    </label>
+                    <input
+                      type="date"
+                      value={endDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                      className="mt-1 w-full p-1 sm:p-2 border border-gray-300 rounded-md text-sm focus:ring-[#003F51] focus:border-[#003F51]"
+                    />
+                  </div>
                 </div>
               </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-[#003F51] text-white">
+
+              {/* Scrollable Table */}
+              <div className="flex-1 overflow-y-auto">
+                <table className="w-full text-xs sm:text-sm">
+                  <thead className="sticky top-0 bg-[#003F51] text-white">
+                    <tr>
                       <th className="p-2 text-left rounded-tl-lg">Category</th>
                       <th className="p-2 text-right">Amount</th>
-                      <th className="p-2 text-right">Date</th>
-                      <th className="p-2 text-right rounded-tr-lg">Actions</th>
+                      <th className="p-2 text-right rounded-tr-lg">Date</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {currentTransactions.map((transaction, index) => (
+                    {currentTransactions.map((transaction) => (
                       <tr
                         key={transaction.id}
-                        className="border-b border-gray-200 last:border-b-0 hover:bg-gray-100 relative"
+                        className="border-b border-gray-200 last:border-b-0 hover:bg-gray-100"
                       >
                         <td className="p-2">{transaction.category}</td>
                         <td className="p-2 text-right">
-                          {currencySymbol}
-                          {transaction.amount.toLocaleString()}
+                          <div className="flex items-center justify-end gap-2">
+                            <span
+                              className={`${
+                                transaction.type === "income"
+                                  ? "text-green-500"
+                                  : "text-red-500"
+                              }`}
+                            >
+                              {transaction.type === "income" ? "+" : "-"}
+                              {currencySymbol}
+                              {transaction.amount.toLocaleString()}
+                            </span>
+                            <button
+                              onClick={() => openActionModal(transaction)}
+                              className="text-[#003F51] hover:text-[#FFE379] transition-colors duration-200"
+                              aria-label="More options"
+                            >
+                              <IoMdMore size={16} />
+                            </button>
+                          </div>
                         </td>
                         <td className="p-2 text-right">{transaction.date}</td>
-                        <td className="p-2 text-right relative">
-                          <button
-                            onClick={() =>
-                              setDropdownIndex(
-                                dropdownIndex === index ? null : index
-                              )
-                            }
-                            className="text-[#003F51] hover:text-[#FFE379] transition-colors duration-200"
-                            aria-label="More options"
-                          >
-                            <IoMdMore size={20} />
-                          </button>
-                          <AnimatePresence>
-                            {dropdownIndex === index && (
-                              <motion.div
-                                className="absolute right-0 top-full mt-1 w-32 bg-white border border-gray-200 rounded-md shadow-lg z-10"
-                                variants={dropdownVariants}
-                                initial="hidden"
-                                animate="visible"
-                                exit="exit"
-                              >
-                                <button
-                                  onClick={() => {
-                                    setEditTransaction({ ...transaction });
-                                    setEditModalOpen(true);
-                                    setDropdownIndex(null);
-                                  }}
-                                  className="block w-full text-left px-4 py-2 text-sm text-[#003F51] hover:bg-[#FFE379] hover:text-[#084757] transition-colors duration-200"
-                                >
-                                  Edit
-                                </button>
-                                <button
-                                  onClick={() =>
-                                    handleDeleteTransaction(transaction.id)
-                                  }
-                                  className="block w-full text-left px-4 py-2 text-sm text-[#003F51] hover:bg-red-500 hover:text-white transition-colors duration-200"
-                                >
-                                  Delete
-                                </button>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              <div className="flex justify-between items-center mt-4">
+
+              {/* Fixed Footer */}
+              <div className="flex-shrink-0 flex justify-between items-center mt-3">
                 <button
                   onClick={() =>
                     setCurrentPage((prev) => Math.max(prev - 1, 1))
                   }
                   disabled={currentPage === 1}
-                  className="px-4 py-2 bg-[#003F51] text-white rounded-md hover:bg-[#002F3D] disabled:opacity-50"
+                  className="p-1 sm:p-2 bg-[#003F51] text-white rounded-full hover:bg-[#002F3D] disabled:opacity-50"
+                  aria-label="Previous page"
                 >
-                  Previous
+                  <IoChevronBackCircle size={16} />
                 </button>
-                <span className="text-sm text-[#003F51]">
+                <span className="text-xs sm:text-sm text-[#003F51]">
                   Page {currentPage} of {totalPages}
                 </span>
                 <button
@@ -314,9 +333,59 @@ const RecentTransactions = ({
                     setCurrentPage((prev) => Math.min(prev + 1, totalPages))
                   }
                   disabled={currentPage === totalPages}
-                  className="px-4 py-2 bg-[#003F51] text-white rounded-md hover:bg-[#002F3D] disabled:opacity-50"
+                  className="p-1 sm:p-2 bg-[#003F51] text-white rounded-full hover:bg-[#002F3D] disabled:opacity-50"
+                  aria-label="Next page"
                 >
-                  Next
+                  <IoChevronForwardCircle size={16} />
+                </button>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* Action Choice Modal */}
+      <AnimatePresence>
+        {isActionModalOpen && selectedTransaction && (
+          <>
+            <motion.div
+              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
+              variants={backdropVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              onClick={() => setIsActionModalOpen(false)}
+            />
+            <motion.div
+              className="fixed bottom-0 left-0 right-0 bg-white p-4 sm:p-6 rounded-t-lg shadow-lg z-50 max-w-md mx-auto"
+              variants={modalVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+            >
+              <h2 className="text-base sm:text-lg font-semibold text-[#003F51] mb-4">
+                Transaction Options
+              </h2>
+              <div className="space-y-3">
+                <button
+                  onClick={openEditModal}
+                  className="w-full flex items-center justify-center gap-2 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] transition-colors duration-200 text-sm sm:text-base"
+                >
+                  <IoMdCreate size={16} />
+                  Edit Transaction
+                </button>
+                <button
+                  onClick={handleDeleteTransaction}
+                  className="w-full flex items-center justify-center gap-2 py-2  text-[#002F3D] rounded-md font-medium hover:bg-amber-100  transition-colors duration-200 text-sm sm:text-base"
+                >
+                  <IoMdTrash size={16} />
+                  Delete Transaction
+                </button>
+                <button
+                  onClick={() => setIsActionModalOpen(false)}
+                  className="w-full py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] transition-colors duration-150 text-sm sm:text-base"
+                >
+                  Cancel
                 </button>
               </div>
             </motion.div>
@@ -326,7 +395,7 @@ const RecentTransactions = ({
 
       {/* Edit Transaction Modal */}
       <AnimatePresence>
-        {editModalOpen && editTransaction && (
+        {isEditModalOpen && editTransaction && (
           <>
             <motion.div
               className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
@@ -334,21 +403,21 @@ const RecentTransactions = ({
               initial="hidden"
               animate="visible"
               exit="exit"
-              onClick={() => setEditModalOpen(false)}
+              onClick={() => setIsEditModalOpen(false)}
             />
             <motion.div
-              className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white p-6 rounded-lg shadow-lg z-50 w-full max-w-md"
+              className="fixed bottom-0 left-0 right-0 bg-white p-4 sm:p-6 rounded-t-lg shadow-lg z-50 max-w-md mx-auto"
               variants={modalVariants}
               initial="hidden"
               animate="visible"
               exit="exit"
             >
-              <h2 className="text-lg font-semibold text-[#003F51] mb-4">
+              <h2 className="text-base sm:text-lg font-semibold text-[#003F51] mb-4">
                 Edit Transaction
               </h2>
-              <form onSubmit={handleEditTransaction} className="space-y-4">
+              <form onSubmit={handleEditTransaction} className="space-y-3">
                 <div>
-                  <label className="block text-sm font-medium text-[#003F51]">
+                  <label className="block text-xs sm:text-sm font-medium text-[#003F51]">
                     Category
                   </label>
                   <input
@@ -360,12 +429,12 @@ const RecentTransactions = ({
                         category: e.target.value,
                       })
                     }
-                    className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
+                    className="mt-1 w-full p-1 sm:p-2 border border-gray-300 rounded-md text-sm focus:ring-[#003F51] focus:border-[#003F51]"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#003F51]">
+                  <label className="block text-xs sm:text-sm font-medium text-[#003F51]">
                     Amount ({currencySymbol})
                   </label>
                   <input
@@ -379,12 +448,12 @@ const RecentTransactions = ({
                     }
                     step="0.01"
                     min="0"
-                    className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
+                    className="mt-1 w-full p-1 sm:p-2 border border-gray-300 rounded-md text-sm focus:ring-[#003F51] focus:border-[#003F51]"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#003F51]">
+                  <label className="block text-xs sm:text-sm font-medium text-[#003F51]">
                     Date
                   </label>
                   <input
@@ -396,12 +465,12 @@ const RecentTransactions = ({
                         date: e.target.value,
                       })
                     }
-                    className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
+                    className="mt-1 w-full p-1 sm:p-2 border border-gray-300 rounded-md text-sm focus:ring-[#003F51] focus:border-[#003F51]"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#003F51]">
+                  <label className="block text-xs sm:text-sm font-medium text-[#003F51]">
                     Description
                   </label>
                   <input
@@ -413,20 +482,20 @@ const RecentTransactions = ({
                         description: e.target.value,
                       })
                     }
-                    className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
+                    className="mt-1 w-full p-1 sm:p-2 border border-gray-300 rounded-md text-sm focus:ring-[#003F51] focus:border-[#003F51]"
                   />
                 </div>
-                <div className="flex gap-4">
+                <div className="flex gap-3">
                   <button
                     type="button"
-                    onClick={() => setEditModalOpen(false)}
-                    className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] transition-colors duration-150"
+                    onClick={() => setIsEditModalOpen(false)}
+                    className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] transition-colors duration-150 text-sm sm:text-base"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] transition-colors duration-150"
+                    className="flex-1 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] transition-colors duration-150 text-sm sm:text-base"
                   >
                     Save
                   </button>

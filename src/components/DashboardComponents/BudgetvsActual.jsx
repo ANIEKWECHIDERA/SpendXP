@@ -1,4 +1,3 @@
-// src/components/DashboardComponents/BudgetvsActual.jsx
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { db, auth } from "../../firebase-config";
@@ -11,12 +10,13 @@ const BudgetVsActual = ({
   currencySymbol,
   loading,
 }) => {
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isActionModalOpen, setIsActionModalOpen] = useState(false); // New modal for edit/delete choice
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editIndex, setEditIndex] = useState(null);
   const [newCategory, setNewCategory] = useState("");
   const [newBudget, setNewBudget] = useState("");
-  const [dropdownIndex, setDropdownIndex] = useState(null);
+  const [selectedIndex, setSelectedIndex] = useState(null); // Track which budget is being acted on
   const presetCategories = [
     "Food",
     "Rent",
@@ -46,12 +46,6 @@ const BudgetVsActual = ({
     exit: { opacity: 0, transition: { duration: 0.2 } },
   };
 
-  const dropdownVariants = {
-    hidden: { opacity: 0, scale: 0.95 },
-    visible: { opacity: 1, scale: 1, transition: { duration: 0.2 } },
-    exit: { opacity: 0, scale: 0.95, transition: { duration: 0.1 } },
-  };
-
   const handleAddBudget = async (e) => {
     e.preventDefault();
     const user = auth.currentUser;
@@ -67,7 +61,7 @@ const BudgetVsActual = ({
       setBudgetVsActual(updatedBudgets);
       setNewCategory("");
       setNewBudget("");
-      setIsModalOpen(false);
+      setIsAddModalOpen(false);
     } catch (err) {
       console.error("Failed to add budget:", err);
     }
@@ -105,10 +99,23 @@ const BudgetVsActual = ({
     try {
       await setDoc(doc(db, "budgets", user.uid), { budgets: updatedBudgets });
       setBudgetVsActual(updatedBudgets);
-      setDropdownIndex(null);
+      setIsActionModalOpen(false);
     } catch (err) {
       console.error("Failed to delete budget:", err);
     }
+  };
+
+  const openActionModal = (index) => {
+    setSelectedIndex(index);
+    setIsActionModalOpen(true);
+  };
+
+  const openEditModal = () => {
+    setEditIndex(selectedIndex);
+    setNewCategory(budgetVsActual[selectedIndex].category);
+    setNewBudget(budgetVsActual[selectedIndex].budget);
+    setIsActionModalOpen(false);
+    setIsEditModalOpen(true);
   };
 
   return (
@@ -118,7 +125,7 @@ const BudgetVsActual = ({
           Budget vs. Actual
         </h2>
         <button
-          onClick={() => setIsModalOpen(true)}
+          onClick={() => setIsAddModalOpen(true)}
           className="text-[#003F51] hover:text-[#FFE379] transition-colors duration-200"
           aria-label="Add budget"
         >
@@ -131,7 +138,7 @@ const BudgetVsActual = ({
             No budgets set yet. Add a budget to start tracking your spending!
           </p>
           <button
-            onClick={() => setIsModalOpen(true)}
+            onClick={() => setIsAddModalOpen(true)}
             className="inline-flex items-center gap-2 px-6 py-2 text-sm font-semibold text-[#084757] bg-[#FFE379] rounded-full hover:bg-[#FFD94C] transition-colors duration-200 shadow-md"
           >
             Add Your First Budget
@@ -152,14 +159,14 @@ const BudgetVsActual = ({
               {budgetVsActual.map((item, index) => (
                 <tr
                   key={index}
-                  className="border-b border-gray-200 last:border-b-0 hover:bg-gray-100 relative"
+                  className="border-b border-gray-200 last:border-b-0 hover:bg-gray-100"
                 >
                   <td className="p-2 whitespace-nowrap">{item.category}</td>
                   <td className="p-2 text-right whitespace-nowrap">
                     {currencySymbol}
                     {item.budget.toLocaleString()}
                   </td>
-                  <td className="p-2 text-right whitespace-nowrap relative">
+                  <td className="p-2 text-right whitespace-nowrap">
                     <div className="flex items-center justify-end gap-2">
                       <span
                         className={`${
@@ -172,47 +179,13 @@ const BudgetVsActual = ({
                         {item.actual.toLocaleString()}
                       </span>
                       <button
-                        onClick={() =>
-                          setDropdownIndex(
-                            dropdownIndex === index ? null : index
-                          )
-                        }
+                        onClick={() => openActionModal(index)}
                         className="text-[#003F51] hover:text-[#FFE379] transition-colors duration-200"
                         aria-label="More options"
                       >
                         <IoMdMore size={20} />
                       </button>
                     </div>
-                    <AnimatePresence>
-                      {dropdownIndex === index && (
-                        <motion.div
-                          className="absolute right-0 top-full mt-1 w-32 bg-white border border-gray-200 rounded-md shadow-lg z-10 "
-                          variants={dropdownVariants}
-                          initial="hidden"
-                          animate="visible"
-                          exit="exit"
-                        >
-                          <button
-                            onClick={() => {
-                              setEditIndex(index);
-                              setNewCategory(item.category);
-                              setNewBudget(item.budget);
-                              setIsEditModalOpen(true);
-                              setDropdownIndex(null);
-                            }}
-                            className="block w-full text-left px-4 py-2 text-sm text-[#003F51] hover:bg-[#FFE379] hover:text-[#084757] transition-colors duration-200"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            onClick={() => handleDeleteBudget(index)}
-                            className="block w-full text-left px-4 py-2 text-sm text-[#003F51] hover:bg-red-500 hover:text-white transition-colors duration-200"
-                          >
-                            Delete
-                          </button>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
                   </td>
                 </tr>
               ))}
@@ -223,7 +196,7 @@ const BudgetVsActual = ({
 
       {/* Add Budget Modal */}
       <AnimatePresence>
-        {isModalOpen && (
+        {isAddModalOpen && (
           <>
             <motion.div
               className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
@@ -231,7 +204,7 @@ const BudgetVsActual = ({
               initial="hidden"
               animate="visible"
               exit="exit"
-              onClick={() => setIsModalOpen(false)}
+              onClick={() => setIsAddModalOpen(false)}
             />
             <motion.div
               className="fixed bottom-0 left-0 right-0 bg-white p-6 rounded-t-lg shadow-lg z-50 max-w-md mx-auto"
@@ -287,7 +260,7 @@ const BudgetVsActual = ({
                 <div className="flex gap-4">
                   <button
                     type="button"
-                    onClick={() => setIsModalOpen(false)}
+                    onClick={() => setIsAddModalOpen(false)}
                     className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] transition-colors duration-150"
                   >
                     Cancel
@@ -295,11 +268,64 @@ const BudgetVsActual = ({
                   <button
                     type="submit"
                     className="flex-1 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] transition-colors duration-150"
+                    onClick={() => setIsAddModalOpen(false)}
                   >
                     Add
                   </button>
                 </div>
               </form>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* Action Choice Modal */}
+      <AnimatePresence>
+        {isActionModalOpen && selectedIndex !== null && (
+          <>
+            <motion.div
+              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
+              variants={backdropVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              onClick={() => setIsActionModalOpen(false)}
+            />
+            <motion.div
+              className="fixed bottom-0 left-0 right-0 bg-white p-6 rounded-t-lg shadow-lg z-50 max-w-md mx-auto"
+              variants={modalVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+            >
+              <h2 className="text-lg font-semibold text-[#003F51] mb-4">
+                Budget Options
+              </h2>
+              <div className="space-y-4">
+                <button
+                  onClick={openEditModal}
+                  className="w-full flex items-center justify-center gap-2 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] transition-colors duration-200"
+                >
+                  <IoMdCreate size={20} />
+                  Edit Budget
+                </button>
+                <button
+                  onClick={() => {
+                    handleDeleteBudget(selectedIndex);
+                    setIsActionModalOpen(false);
+                  }}
+                  className="w-full flex items-center justify-center gap-2 py-2 text-[#002F3D] rounded-md font-medium hover:bg-amber-100 transition-colors duration-200"
+                >
+                  <IoMdTrash size={20} />
+                  Delete Budget
+                </button>
+                <button
+                  onClick={() => setIsActionModalOpen(false)}
+                  className="w-full py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] transition-colors duration-150"
+                >
+                  Cancel
+                </button>
+              </div>
             </motion.div>
           </>
         )}

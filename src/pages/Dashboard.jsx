@@ -136,7 +136,7 @@ const Dashboard = () => {
     <>
       <Header />
       <div className="min-h-screen bg-gray-50 text-gray-800 relative">
-        <main className="p-4 pb-20 md:p-6 max-w-4xl mx-auto">
+        <main className="p-4 pb-24 md:p-6 max-w-4xl mx-auto">
           <h1 className="text-2xl font-semibold text-[#003F51] mb-6 text-center">
             Dashboard
           </h1>

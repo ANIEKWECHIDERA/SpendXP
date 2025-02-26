@@ -92,7 +92,7 @@ const AnalyticsPage = () => {
           transition={{ duration: 0.5 }}
           className="mx-auto max-w-full sm:max-w-4xl"
         >
-          <h1 className="text-xl font-semibold text-[#003F51] mb-4 text-center sm:text-2xl sm:mb-6">
+          <h1 className="text-2xl font-semibold text-[#003F51] mb-6 text-center">
             Analytics
           </h1>
           {loading || !isInitialized ? (
@@ -131,17 +131,18 @@ const AnalyticsPage = () => {
             </>
           )}
         </motion.div>
-
-        <motion.button
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.3 }}
-          onClick={() => setIsFilterModalOpen(true)}
-          className="fixed bottom-4 right-4 bg-[#003F51] text-white p-3 rounded-full shadow-lg hover:bg-[#084757] transition-colors duration-200 sm:bottom-6 sm:right-6 sm:p-4"
-          aria-label="Filter analytics data"
-        >
-          <IoFilter size={24} />
-        </motion.button>
+        <div className="items-end gap-4 fixed bottom-6 right-6">
+          <motion.button
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.3 }}
+            onClick={() => setIsFilterModalOpen(true)}
+            className="bg-[#003F51] text-white p-4 rounded-full shadow-lg hover:bg-[#084757] transition-colors duration-200"
+            aria-label="Filter dashboard data"
+          >
+            <IoFilter size={24} />
+          </motion.button>
+        </div>
 
         <FilterModal
           isOpen={isFilterModalOpen}
