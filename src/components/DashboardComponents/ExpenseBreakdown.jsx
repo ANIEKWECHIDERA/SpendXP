@@ -111,11 +111,11 @@ const ExpenseBreakdown = ({ expenseBreakdown, loading, currencySymbol }) => {
     maintainAspectRatio: false,
     scales: {
       x: {
-        ticks: { color: "#003F51", font: { size: 12 } },
+        ticks: { color: "#003F51", font: { size: 10 } },
         grid: { display: false },
       },
       y: {
-        ticks: { color: "#003F51", font: { size: 12 } },
+        ticks: { color: "#003F51", font: { size: 10 } },
         grid: { color: "#e5e7eb" },
         beginAtZero: true,
       },

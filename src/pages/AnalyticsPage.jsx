@@ -1,87 +1,68 @@
 import React, { useState, useEffect } from "react";
 import { db, auth } from "../firebase-config";
-import {
-  collection,
-  getDocs,
-  query,
-  where,
-  doc,
-  getDoc,
-} from "firebase/firestore";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { motion } from "framer-motion";
 import Header from "../components/Header";
 import OverviewCharts from "../components/AnalyticsPageComponent/OverviewCharts";
 import DetailedInsights from "../components/AnalyticsPageComponent/DetailedInsights";
 import FilterModal from "../components/AnalyticsPageComponent/FilterModal";
-import { useSettings } from "../Context/CurrencyContext";
+import { useSettings } from "../Context/CurrencyContext"; // Assuming this is the file path
+import { IoFilter } from "react-icons/io5";
 
 const AnalyticsPage = () => {
   const [transactions, setTransactions] = useState([]);
-  const [savingsBudget, setSavingsBudget] = useState(0);
+  const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({
-    dateRange: "all",
+    startDate: "",
+    endDate: "",
     category: "",
+    type: "all",
     amountMin: "",
     amountMax: "",
   });
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const { currencySymbol, incomeCycles, budgetSettings } = useSettings();
+  const { currencySymbol, budgetSettings, isInitialized } = useSettings();
 
-  // Fetch transactions and savings budget from Firestore
   useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
+    if (!isInitialized) return; // Wait for settings to initialize
+
+    const fetchData = () => {
       const user = auth.currentUser;
-      if (!user) {
-        setLoading(false);
-        return;
-      }
+      if (!user) return;
 
-      try {
-        // Fetch Transactions for the current user
-        const transactionsQuery = query(
-          collection(db, "transactions"),
-          where("userId", "==", user.uid)
-        );
-        const transactionsSnapshot = await getDocs(transactionsQuery);
-        const transactionsData = transactionsSnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-        setTransactions(transactionsData);
-
-        // Fetch Savings Budget for the current user
-        const budgetDoc = await getDoc(doc(db, "budgets", user.uid));
-        const budgetData = budgetDoc.exists()
-          ? budgetDoc.data()
-          : { savingsGoal: 0 };
-        setSavingsBudget(budgetData.savingsGoal || 0); // Assuming savingsGoal is a field; adjust if different
-      } catch (err) {
-        console.error("Error fetching data:", err);
-      } finally {
-        setLoading(false);
-      }
+      setLoading(true);
+      const transactionsQuery = query(
+        collection(db, "transactions"),
+        where("userId", "==", user.uid)
+      );
+      const unsubscribe = onSnapshot(
+        transactionsQuery,
+        (snapshot) => {
+          const transactionsData = snapshot.docs.map((doc) => ({
+            id: doc.id,
+            ...doc.data(),
+          }));
+          setTransactions(transactionsData);
+          setLoading(false);
+        },
+        (err) => {
+          console.error("Error fetching transactions:", err);
+          setLoading(false);
+        }
+      );
+      return () => unsubscribe();
     };
     fetchData();
-  }, []);
+  }, [isInitialized]);
 
-  // Filter transactions
   const filteredTransactions = transactions.filter((t) => {
     const date = new Date(t.date);
-    const now = new Date();
     const amount = t.amount;
 
-    if (filters.dateRange === "month") {
-      return (
-        date.getMonth() === now.getMonth() &&
-        date.getFullYear() === now.getFullYear()
-      );
-    }
-    if (filters.dateRange === "year") {
-      return date.getFullYear() === now.getFullYear();
-    }
+    if (filters.startDate && date < new Date(filters.startDate)) return false;
+    if (filters.endDate && date > new Date(filters.endDate)) return false;
     if (filters.category && t.category !== filters.category) return false;
+    if (filters.type !== "all" && t.type !== filters.type) return false;
     if (filters.amountMin && amount < parseFloat(filters.amountMin))
       return false;
     if (filters.amountMax && amount > parseFloat(filters.amountMax))
@@ -89,17 +70,12 @@ const AnalyticsPage = () => {
     return true;
   });
 
-  // Handle filter changes
-  const handleFilterChange = (e) => {
-    const { name, value } = e.target;
-    setFilters((prev) => ({ ...prev, [name]: value }));
-  };
-
-  // Reset filters
-  const handleResetFilters = () => {
+  const resetFilters = () => {
     setFilters({
-      dateRange: "all",
+      startDate: "",
+      endDate: "",
       category: "",
+      type: "all",
       amountMin: "",
       amountMax: "",
     });
@@ -109,19 +85,37 @@ const AnalyticsPage = () => {
   return (
     <>
       <Header />
-      <div className="bg-gray-50 min-h-screen p-4 relative">
+      <div className="bg-gray-50 min-h-screen p-3 sm:p-4">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.5 }}
-          className="max-w-4xl mx-auto"
+          className="mx-auto max-w-full sm:max-w-4xl"
         >
-          <h1 className="text-2xl font-semibold text-[#003F51] mb-6 text-center">
+          <h1 className="text-xl font-semibold text-[#003F51] mb-4 text-center sm:text-2xl sm:mb-6">
             Analytics
           </h1>
-
-          {loading ? (
-            <p className="text-center text-gray-500">Loading analytics...</p>
+          {loading || !isInitialized ? (
+            <div className="text-center py-6 sm:py-8">
+              <svg
+                className="inline w-6 h-6 text-gray-200 animate-spin fill-[#FFE379] sm:w-8 sm:h-8"
+                viewBox="0 0 100 101"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z"
+                  fill="currentColor"
+                />
+                <path
+                  d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z"
+                  fill="currentFill"
+                />
+              </svg>
+              <p className="text-gray-500 mt-2 text-sm sm:text-base">
+                Loading analytics...
+              </p>
+            </div>
           ) : (
             <>
               <OverviewCharts
@@ -130,45 +124,32 @@ const AnalyticsPage = () => {
               />
               <DetailedInsights
                 transactions={filteredTransactions}
-                savingsBudget={budgetSettings.monthlySavingsGoal}
                 currencySymbol={currencySymbol}
+                monthlySavingsGoal={budgetSettings.monthlySavingsGoal}
                 monthlyExpenseLimit={budgetSettings.monthlyExpenseLimit}
               />
             </>
           )}
         </motion.div>
 
-        {/* Floating Filter Button */}
-        <button
+        <motion.button
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.3 }}
           onClick={() => setIsFilterModalOpen(true)}
-          className="fixed bottom-6 right-6 bg-[#003F51] text-white p-4 rounded-full shadow-lg hover:bg-[#002F3D] transition-colors duration-150"
-          aria-label="Open filters"
+          className="fixed bottom-4 right-4 bg-[#003F51] text-white p-3 rounded-full shadow-lg hover:bg-[#084757] transition-colors duration-200 sm:bottom-6 sm:right-6 sm:p-4"
+          aria-label="Filter analytics data"
         >
-          <svg
-            className="w-6 h-6"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
-            />
-          </svg>
-        </button>
+          <IoFilter size={24} />
+        </motion.button>
 
-        {/* Filter Modal */}
         <FilterModal
           isOpen={isFilterModalOpen}
           setIsOpen={setIsFilterModalOpen}
           filters={filters}
           setFilters={setFilters}
-          categories={[...new Set(transactions.map((t) => t.category))]}
-          onFilterChange={handleFilterChange}
-          onResetFilters={handleResetFilters}
+          transactions={transactions}
+          resetFilters={resetFilters}
         />
       </div>
     </>

@@ -6,9 +6,8 @@ const FilterModal = ({
   setIsOpen,
   filters,
   setFilters,
-  categories,
-  onFilterChange,
-  onResetFilters,
+  transactions,
+  resetFilters,
 }) => {
   const modalVariants = {
     hidden: { opacity: 0, y: "100%" },
@@ -24,12 +23,19 @@ const FilterModal = ({
     },
   };
 
+  const categories = [...new Set(transactions.map((t) => t.category))].sort();
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFilters((prev) => ({ ...prev, [name]: value }));
+  };
+
   return (
     <AnimatePresence>
       {isOpen && (
         <>
           <motion.div
-            className="fixed inset-0 bg-black/50 z-40"
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -43,41 +49,42 @@ const FilterModal = ({
             exit="exit"
           >
             <h2 className="text-lg font-semibold text-[#003F51] mb-4">
-              Adjust Filters
+              Filter Analytics
             </h2>
             <div className="space-y-4">
               <div>
-                <label
-                  htmlFor="dateRange"
-                  className="block text-sm font-medium text-[#003F51]"
-                >
-                  Date Range
+                <label className="block text-sm font-medium text-[#003F51]">
+                  Start Date
                 </label>
-                <select
-                  id="dateRange"
-                  name="dateRange"
-                  value={filters.dateRange}
-                  onChange={onFilterChange}
-                  className="mt-1 w-full p-2 border border-gray-300 rounded-md"
-                >
-                  <option value="all">All Time</option>
-                  <option value="month">This Month</option>
-                  <option value="year">This Year</option>
-                </select>
+                <input
+                  type="date"
+                  name="startDate"
+                  value={filters.startDate}
+                  onChange={handleChange}
+                  className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
+                />
               </div>
               <div>
-                <label
-                  htmlFor="category"
-                  className="block text-sm font-medium text-[#003F51]"
-                >
+                <label className="block text-sm font-medium text-[#003F51]">
+                  End Date
+                </label>
+                <input
+                  type="date"
+                  name="endDate"
+                  value={filters.endDate}
+                  onChange={handleChange}
+                  className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-[#003F51]">
                   Category
                 </label>
                 <select
-                  id="category"
                   name="category"
                   value={filters.category}
-                  onChange={onFilterChange}
-                  className="mt-1 w-full p-2 border border-gray-300 rounded-md"
+                  onChange={handleChange}
+                  className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
                 >
                   <option value="">All Categories</option>
                   {categories.map((cat) => (
@@ -88,43 +95,52 @@ const FilterModal = ({
                 </select>
               </div>
               <div>
-                <label
-                  htmlFor="amountMin"
-                  className="block text-sm font-medium text-[#003F51]"
-                >
-                  Min Amount
+                <label className="block text-sm font-medium text-[#003F51]">
+                  Transaction Type
                 </label>
-                <input
-                  type="number"
-                  id="amountMin"
-                  name="amountMin"
-                  value={filters.amountMin}
-                  onChange={onFilterChange}
-                  placeholder="0"
-                  className="mt-1 w-full p-2 border border-gray-300 rounded-md"
-                />
+                <select
+                  name="type"
+                  value={filters.type}
+                  onChange={handleChange}
+                  className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
+                >
+                  <option value="all">All Types</option>
+                  <option value="income">Income</option>
+                  <option value="expense">Expenses</option>
+                </select>
               </div>
-              <div>
-                <label
-                  htmlFor="amountMax"
-                  className="block text-sm font-medium text-[#003F51]"
-                >
-                  Max Amount
-                </label>
-                <input
-                  type="number"
-                  id="amountMax"
-                  name="amountMax"
-                  value={filters.amountMax}
-                  onChange={onFilterChange}
-                  placeholder="∞"
-                  className="mt-1 w-full p-2 border border-gray-300 rounded-md"
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-[#003F51]">
+                    Min Amount
+                  </label>
+                  <input
+                    type="number"
+                    name="amountMin"
+                    value={filters.amountMin}
+                    onChange={handleChange}
+                    placeholder="0"
+                    className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-[#003F51]">
+                    Max Amount
+                  </label>
+                  <input
+                    type="number"
+                    name="amountMax"
+                    value={filters.amountMax}
+                    onChange={handleChange}
+                    placeholder="∞"
+                    className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
+                  />
+                </div>
               </div>
             </div>
             <div className="flex gap-4 mt-6">
               <button
-                onClick={onResetFilters}
+                onClick={resetFilters}
                 className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] transition-colors duration-150"
               >
                 Reset
