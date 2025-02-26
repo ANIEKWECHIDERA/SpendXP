@@ -18,9 +18,8 @@ const CreateExpense = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const navigate = useNavigate(); // Added for navigation
+  const navigate = useNavigate();
 
-  // Categories based on type
   const expenseCategories = [
     "Transport",
     "Food",
@@ -39,7 +38,6 @@ const CreateExpense = () => {
     "Other",
   ];
 
-  // Currency options
   const currencies = [
     { code: "USD", symbol: "$" },
     { code: "EUR", symbol: "€" },
@@ -48,7 +46,6 @@ const CreateExpense = () => {
     { code: "NGN", symbol: "₦" },
   ];
 
-  // Handle form input changes
   const handleChange = (e) => {
     const { name, value, files } = e.target;
     setFormData((prev) => ({
@@ -58,7 +55,6 @@ const CreateExpense = () => {
     }));
   };
 
-  // Handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -74,17 +70,16 @@ const CreateExpense = () => {
 
     try {
       const transactionData = {
-        userId: user.uid, // Added userId
+        userId: user.uid,
         date: formData.date,
         category: formData.category,
         description: formData.description,
         amount: parseFloat(formData.amount),
         type: formData.type,
         currency: formData.currency,
-        timestamp: new Date().toISOString(),
+        timestamp: new Date().toISOString(), // Add timestamp for time sorting
       };
 
-      // Save to Firestore
       await addDoc(collection(db, "transactions"), transactionData);
       setSuccess("Transaction added successfully!");
       setFormData({
@@ -96,7 +91,7 @@ const CreateExpense = () => {
         currency: "USD",
         receipt: null,
       });
-      navigate("/dashboard"); // Redirect to dashboard on success
+      navigate("/dashboard");
     } catch (err) {
       setError("Failed to save transaction: " + err.message);
       console.error("Firestore error:", err);
@@ -105,7 +100,6 @@ const CreateExpense = () => {
     }
   };
 
-  // Dynamic categories and title based on type
   const currentCategories =
     formData.type === "expense" ? expenseCategories : incomeCategories;
   const formTitle =
@@ -129,7 +123,6 @@ const CreateExpense = () => {
             {formTitle}
           </h1>
 
-          {/* Type Radio Buttons */}
           <div className="flex gap-6 mb-6 justify-center">
             <label className="flex items-center text-sm font-medium text-[#003F51]">
               <input
@@ -156,7 +149,6 @@ const CreateExpense = () => {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Date Selector */}
             <div>
               <label
                 htmlFor="date"
@@ -176,7 +168,6 @@ const CreateExpense = () => {
               />
             </div>
 
-            {/* Category Dropdown */}
             <div>
               <label
                 htmlFor="category"
@@ -203,7 +194,6 @@ const CreateExpense = () => {
               </select>
             </div>
 
-            {/* Description */}
             <div>
               <label
                 htmlFor="description"
@@ -226,7 +216,6 @@ const CreateExpense = () => {
               />
             </div>
 
-            {/* Amount and Currency */}
             <div className="flex gap-2">
               <div className="flex-1">
                 <label
@@ -248,34 +237,11 @@ const CreateExpense = () => {
                   required
                 />
               </div>
-              {/* <div className="w-24">
-                <label
-                  htmlFor="currency"
-                  className="block text-sm font-medium text-[#003F51]"
-                >
-                  Currency
-                </label>
-                <select
-                  id="currency"
-                  name="currency"
-                  value={formData.currency}
-                  onChange={handleChange}
-                  className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
-                >
-                  {currencies.map((curr) => (
-                    <option key={curr.code} value={curr.code}>
-                      {curr.code} ({curr.symbol})
-                    </option>
-                  ))}
-                </select>
-              </div> */}
             </div>
 
-            {/* Feedback Messages */}
             {error && <p className="text-red-500 text-sm">{error}</p>}
             {success && <p className="text-green-500 text-sm">{success}</p>}
 
-            {/* Save Button */}
             <button
               type="submit"
               disabled={loading}

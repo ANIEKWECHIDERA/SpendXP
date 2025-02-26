@@ -48,9 +48,18 @@ const RecentTransactions = ({
             id: doc.id,
             ...doc.data(),
           }));
-          const sortedTransactions = transactionsData.sort(
-            (a, b) => new Date(b.date) - new Date(a.date)
-          );
+          const sortedTransactions = [...transactionsData].sort((a, b) => {
+            const dateA = Date.parse(a.date); // Use Date.parse() to get the timestamp
+            const dateB = Date.parse(b.date);
+
+            // Sort by date first (descending)
+            if (dateB !== dateA) return dateB - dateA;
+
+            // If dates are equal, sort by timestamp (descending)
+            const timeA = a.timestamp ? Date.parse(a.timestamp) : dateA;
+            const timeB = b.timestamp ? Date.parse(b.timestamp) : dateB;
+            return timeB - timeA;
+          });
           setAllTransactions(sortedTransactions);
           setFilteredTransactions(sortedTransactions);
         },
@@ -74,9 +83,19 @@ const RecentTransactions = ({
     setCurrentPage(1);
   }, [startDate, endDate, allTransactions]);
 
-  const sortedRecentTransactions = [...recentTransactions].sort(
-    (a, b) => new Date(b.date) - new Date(a.date)
-  );
+  // Sort recentTransactions by date then timestamp, limit to top 4
+  const sortedRecentTransactions = [...recentTransactions]
+    .sort((a, b) => {
+      const dateA = new Date(a.date);
+      const dateB = new Date(b.date);
+      // Sort by date first (descending)
+      if (dateB - dateA !== 0) return dateB - dateA;
+      // If dates are equal, sort by timestamp (descending)
+      const timeA = a.timestamp ? new Date(a.timestamp) : dateA;
+      const timeB = b.timestamp ? new Date(b.timestamp) : dateB;
+      return timeB - timeA;
+    })
+    .slice(0, 4); // Limit to top 4
 
   const indexOfLastTransaction = currentPage * transactionsPerPage;
   const indexOfFirstTransaction = indexOfLastTransaction - transactionsPerPage;
@@ -98,6 +117,7 @@ const RecentTransactions = ({
         amount: parseFloat(editTransaction.amount),
         date: editTransaction.date,
         description: editTransaction.description,
+        timestamp: new Date().toISOString(), // Update timestamp on edit
       });
       setIsEditModalOpen(false);
     } catch (err) {
@@ -171,14 +191,14 @@ const RecentTransactions = ({
           </svg>
           <span className="sr-only">Loading...</span>
         </div>
-      ) : sortedRecentTransactions.length === 0 ? (
+      ) : currentTransactions.slice(0, 4).length === 0 ? (
         <p className="text-gray-500 text-center py-4 text-sm sm:text-base">
           No recent transactions.
         </p>
       ) : (
         <>
           <ul className="space-y-3">
-            {sortedRecentTransactions.map((transaction, index) => (
+            {currentTransactions.slice(0, 4).map((transaction, index) => (
               <li
                 key={index}
                 className="flex justify-between items-center border-b border-gray-200 pb-2 last:border-b-0"
@@ -314,7 +334,7 @@ const RecentTransactions = ({
               </div>
 
               {/* Fixed Footer */}
-              <div className="flex-shrink-0 flex justify-between items-center mt-3">
+              <div className="flex-shrink-0 flex justify-between items-center mt-3 pb-9">
                 <button
                   onClick={() =>
                     setCurrentPage((prev) => Math.max(prev - 1, 1))
@@ -323,7 +343,7 @@ const RecentTransactions = ({
                   className="p-1 sm:p-2 bg-[#003F51] text-white rounded-full hover:bg-[#002F3D] disabled:opacity-50"
                   aria-label="Previous page"
                 >
-                  <IoChevronBackCircle size={16} />
+                  <IoChevronBackCircle size={20} />
                 </button>
                 <span className="text-xs sm:text-sm text-[#003F51]">
                   Page {currentPage} of {totalPages}
@@ -336,7 +356,7 @@ const RecentTransactions = ({
                   className="p-1 sm:p-2 bg-[#003F51] text-white rounded-full hover:bg-[#002F3D] disabled:opacity-50"
                   aria-label="Next page"
                 >
-                  <IoChevronForwardCircle size={16} />
+                  <IoChevronForwardCircle size={20} />
                 </button>
               </div>
             </motion.div>
