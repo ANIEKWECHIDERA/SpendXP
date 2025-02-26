@@ -74,20 +74,40 @@ const OverviewCharts = ({ transactions, currencySymbol }) => {
   }, [transactions]);
 
   const savingsTrend = useMemo(() => {
-    const trend = Array(12).fill(0);
+    const trend = {};
     const startDate = new Date(now);
-    startDate.setMonth(now.getMonth() - 11);
+    startDate.setMonth(now.getMonth() - 11); // 11 months ago + current = 12 months
 
     transactions.forEach((t) => {
-      const date = new Date(t.date);
-      if (date >= startDate) {
-        const monthDiff =
-          (now.getFullYear() - date.getFullYear()) * 12 +
-          (now.getMonth() - date.getMonth());
-        trend[11 - monthDiff] += t.type === "income" ? t.amount : -t.amount;
+      const transDate = new Date(t.date);
+      if (transDate >= startDate) {
+        const yearMonthKey = `${transDate.getFullYear()}-${String(
+          transDate.getMonth() + 1
+        ).padStart(2, "0")}`; // e.g., "2025-02"
+        trend[yearMonthKey] =
+          (trend[yearMonthKey] || 0) +
+          (t.type === "income" ? t.amount : -t.amount);
       }
     });
-    return trend;
+
+    // Create arrays for data and labels, only including months with data
+    const data = [];
+    const labels = [];
+    let current = new Date(startDate);
+    for (let i = 0; i < 12; i++) {
+      const key = `${current.getFullYear()}-${String(
+        current.getMonth() + 1
+      ).padStart(2, "0")}`;
+      const value = trend[key] || 0;
+      if (value !== 0) {
+        // Only include months with non-zero data
+        data.push(value);
+        labels.push(months[current.getMonth()]);
+      }
+      current.setMonth(current.getMonth() + 1);
+    }
+
+    return { data, labels };
   }, [transactions]);
 
   const monthlyExpensesData = {
@@ -117,11 +137,11 @@ const OverviewCharts = ({ transactions, currencySymbol }) => {
   };
 
   const savingsTrendData = {
-    labels: months,
+    labels: savingsTrend.labels, // Dynamic labels with only active months
     datasets: [
       {
         label: "Savings Trend",
-        data: savingsTrend,
+        data: savingsTrend.data, // Filtered data with only active months
         borderColor: "#003F51",
         backgroundColor: "rgba(0, 63, 81, 0.1)",
         fill: true,
@@ -209,7 +229,7 @@ const OverviewCharts = ({ transactions, currencySymbol }) => {
           Savings Trend (12 Months)
         </h2>
         <div className="h-60 sm:h-72 md:h-80">
-          {hasData(savingsTrend) ? (
+          {hasData(savingsTrend.data) ? (
             <Line data={savingsTrendData} options={chartOptions} />
           ) : (
             <p className="text-gray-500 text-sm text-center h-full flex items-center justify-center sm:text-base">
