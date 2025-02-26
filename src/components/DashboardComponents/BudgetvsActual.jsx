@@ -112,7 +112,7 @@ const BudgetVsActual = ({
   };
 
   return (
-    <section className="bg-white p-4 rounded-lg shadow-md mb-6 relative">
+    <section className="bg-white p-3 sm:p-4 rounded-lg shadow-md mb-6 relative">
       <div className="flex justify-between items-center mb-3">
         <h2 className="text-lg font-semibold text-[#003F51]">
           Budget vs. Actual
@@ -186,7 +186,7 @@ const BudgetVsActual = ({
                     <AnimatePresence>
                       {dropdownIndex === index && (
                         <motion.div
-                          className="absolute right-0 top-full mt-1 w-32 bg-white border border-gray-200 rounded-md shadow-lg z-10"
+                          className="absolute right-0 top-full mt-1 w-32 bg-white border border-gray-200 rounded-md shadow-lg z-10 "
                           variants={dropdownVariants}
                           initial="hidden"
                           animate="visible"

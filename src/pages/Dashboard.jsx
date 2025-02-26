@@ -1,8 +1,9 @@
+// src/components/Dashboard.jsx
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
 import { db, auth } from "../firebase-config";
-import { collection, onSnapshot, query, where, doc } from "firebase/firestore"; // Updated imports
+import { collection, onSnapshot, query, where, doc } from "firebase/firestore";
 import { IoMdAdd } from "react-icons/io";
 import { IoFilter } from "react-icons/io5";
 import SummaryCards from "../components/DashboardComponents/SummaryCard";
@@ -21,13 +22,13 @@ const Dashboard = () => {
   });
   const [expenseBreakdown, setExpenseBreakdown] = useState({
     categories: [],
-    weeklyExpenses: [],
+    transactions: [], // Changed from weeklyExpenses
   });
   const [budgetVsActual, setBudgetVsActual] = useState([]);
   const [recentTransactions, setRecentTransactions] = useState([]);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [filterMonth, setFilterMonth] = useState("");
-  const [loading, setLoading] = useState(true); // Added for loading state
+  const [loading, setLoading] = useState(true);
   const { currencySymbol, incomeCycles, budgetSettings } = useSettings();
 
   useEffect(() => {
@@ -37,7 +38,6 @@ const Dashboard = () => {
 
       setLoading(true);
 
-      // Real-time listener for transactions
       const transactionsQuery = query(
         collection(db, "transactions"),
         where("userId", "==", user.uid)
@@ -50,16 +50,28 @@ const Dashboard = () => {
             ...doc.data(),
           }));
 
-          const totalIncome = transactionsData
+          // Apply filterMonth if set
+          const filteredTransactions = filterMonth
+            ? transactionsData.filter((t) => {
+                const date = new Date(t.date);
+                const [year, month] = filterMonth.split("-"); // e.g., "2025-02"
+                return (
+                  date.getFullYear() === parseInt(year) &&
+                  date.getMonth() === parseInt(month) - 1
+                );
+              })
+            : transactionsData;
+
+          const totalIncome = filteredTransactions
             .filter((t) => t.type === "income")
             .reduce((sum, t) => sum + t.amount, 0);
-          const totalExpenses = transactionsData
+          const totalExpenses = filteredTransactions
             .filter((t) => t.type === "expense")
             .reduce((sum, t) => sum + t.amount, 0);
           const monthlySavings = totalIncome - totalExpenses;
 
           const categories = {};
-          transactionsData
+          filteredTransactions
             .filter((t) => t.type === "expense")
             .forEach((t) => {
               categories[t.category] = (categories[t.category] || 0) + t.amount;
@@ -70,16 +82,17 @@ const Dashboard = () => {
               value,
             })
           );
-          const weeklyExpenses = [500, 600, 700, 800, 600]; // Mock; replace with real logic
 
           setSummary({ totalIncome, totalExpenses, monthlySavings });
-          setExpenseBreakdown({ categories: categoryArray, weeklyExpenses });
-          setRecentTransactions(transactionsData.slice(0, 4));
+          setExpenseBreakdown({
+            categories: categoryArray,
+            transactions: filteredTransactions,
+          }); // Pass transactions
+          setRecentTransactions(filteredTransactions.slice(0, 4));
         },
         (err) => console.error("Error fetching transactions:", err)
       );
 
-      // Real-time listener for budgets
       const unsubscribeBudgets = onSnapshot(
         doc(db, "budgets", user.uid),
         (docSnapshot) => {
@@ -93,11 +106,11 @@ const Dashboard = () => {
                 ?.value || 0,
           }));
           setBudgetVsActual(updatedBudgets);
-          setLoading(false); // Set loading false after both fetches complete
+          setLoading(false);
         },
         (err) => {
           console.error("Error fetching budgets:", err);
-          setLoading(false); // Ensure loading stops even on error
+          setLoading(false);
         }
       );
 
@@ -108,29 +121,25 @@ const Dashboard = () => {
     };
 
     fetchData();
-  }, []); // Dependency ensures budgets update with categories
+  }, [filterMonth]); // Added filterMonth as dependency
 
   const applyFilter = () => {
     setIsFilterOpen(false);
+    // Filter logic now handled in useEffect via filterMonth
   };
 
   const resetFilter = () => {
     setFilterMonth("");
-    applyFilter();
+    setIsFilterOpen(false);
   };
 
   return (
     <>
       <Header />
-      {/* SummaryCards.jsx snippet */}
-      {budgetSettings.monthlyExpenseLimit > 0 &&
-        summary.totalExpenses > budgetSettings.monthlyExpenseLimit && (
-          <p className="text-red-500 text-sm mt-1">Expenses exceed limit!</p>
-        )}
       <div className="min-h-screen bg-gray-50 text-gray-800 relative">
         <main className="p-4 pb-20 md:p-6 max-w-4xl mx-auto">
           <h1 className="text-2xl font-semibold text-[#003F51] mb-6 text-center">
-            DashBoard
+            Dashboard
           </h1>
           <SummaryCards
             summary={summary}

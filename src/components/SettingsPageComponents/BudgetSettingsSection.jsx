@@ -1,7 +1,9 @@
+// src/components/SettingsPageComponents/BudgetSettingsSection.jsx
 import React from "react";
 import { auth, db } from "../../firebase-config";
 import { doc, setDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
+import Swal from "sweetalert2";
 
 const BudgetSettingsSection = ({
   budgetSettings,
@@ -15,23 +17,11 @@ const BudgetSettingsSection = ({
   expanded,
   toggleSection,
 }) => {
-  // Currency options
-  const currencies = [
-    { code: "USD", symbol: "$" },
-    { code: "EUR", symbol: "€" },
-    { code: "GBP", symbol: "£" },
-    { code: "JPY", symbol: "¥" },
-    { code: "NGN", symbol: "₦" },
-  ];
-
   const handleChange = (e) => {
     const { name, value } = e.target;
     setBudgetSettings((prev) => ({
       ...prev,
-      [name]:
-        name === "monthlySavingsGoal" || name === "monthlyExpenseLimit"
-          ? parseFloat(value) || 0
-          : value,
+      [name]: value === "" ? "" : parseFloat(value) || 0, // Allow empty string for full edit
     }));
   };
 
@@ -39,18 +29,46 @@ const BudgetSettingsSection = ({
     e.preventDefault();
     setLoading(true);
     setError("");
-    setSuccess("");
+
     const user = auth.currentUser;
+    if (!user) {
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: "No authenticated user found.",
+        confirmButtonColor: "#003F51",
+      });
+      setLoading(false);
+      return;
+    }
 
     try {
-      await setDoc(
-        doc(db, "userSettings", user.uid),
-        { ...budgetSettings },
-        { merge: true }
-      );
-      setSuccess("Budget settings saved successfully!");
+      const updatedSettings = {
+        monthlySavingsGoal:
+          budgetSettings.monthlySavingsGoal === ""
+            ? 0
+            : parseFloat(budgetSettings.monthlySavingsGoal) || 0,
+        monthlyExpenseLimit:
+          budgetSettings.monthlyExpenseLimit === ""
+            ? 0
+            : parseFloat(budgetSettings.monthlyExpenseLimit) || 0,
+      };
+      await setDoc(doc(db, "userSettings", user.uid), updatedSettings, {
+        merge: true,
+      });
+      Swal.fire({
+        icon: "success",
+        title: "Success",
+        text: "Budget settings saved successfully!",
+        confirmButtonColor: "#003F51",
+      });
     } catch (err) {
-      setError("Failed to save budget settings: " + err.message);
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: "Failed to save budget settings: " + err.message,
+        confirmButtonColor: "#003F51",
+      });
     } finally {
       setLoading(false);
     }
@@ -121,27 +139,6 @@ const BudgetSettingsSection = ({
                 className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
               />
             </div>
-            {/* <div>
-              <label
-                htmlFor="currency"
-                className="block text-sm font-medium text-[#003F51]"
-              >
-                Currency
-              </label>
-              <select
-                id="currency"
-                name="currency"
-                value={budgetSettings.currency}
-                onChange={handleChange}
-                className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
-              >
-                {currencies.map((curr) => (
-                  <option key={curr.code} value={curr.code}>
-                    {curr.code} ({curr.symbol})
-                  </option>
-                ))}
-              </select>
-            </div> */}
             <button
               type="submit"
               disabled={loading}

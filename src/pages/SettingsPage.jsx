@@ -1,3 +1,4 @@
+// src/pages/SettingsPage.jsx
 import React, { useState, useEffect } from "react";
 import { auth, db } from "../firebase-config";
 import { doc, getDoc, deleteDoc } from "firebase/firestore";
@@ -9,7 +10,7 @@ import CurrencySection from "../components/SettingsPageComponents/CurrencySectio
 import IncomeCycleSection from "../components/SettingsPageComponents/IncomeCycleSection";
 import NotificationSettingsSection from "../components/SettingsPageComponents/NotificationSettingsSection";
 import { useNavigate } from "react-router-dom";
-import Swal from "sweetalert2"; // Import SweetAlert2
+import Swal from "sweetalert2";
 
 const Settings = () => {
   const [userProfile, setUserProfile] = useState({
@@ -18,8 +19,8 @@ const Settings = () => {
     password: "",
   });
   const [budgetSettings, setBudgetSettings] = useState({
-    monthlySavingsGoal: 0,
-    monthlyExpenseLimit: 0,
+    monthlySavingsGoal: "",
+    monthlyExpenseLimit: "",
   });
   const [notifications, setNotifications] = useState({
     email: false,
@@ -28,7 +29,6 @@ const Settings = () => {
   const [expandedSection, setExpandedSection] = useState(null);
   const navigate = useNavigate();
 
-  // Separate loading and feedback states per section
   const [sectionStates, setSectionStates] = useState({
     profile: { loading: false, error: "", success: "" },
     budget: { loading: false, error: "", success: "" },
@@ -51,8 +51,14 @@ const Settings = () => {
         if (settingsDoc.exists()) {
           const data = settingsDoc.data();
           setBudgetSettings({
-            monthlySavingsGoal: data.monthlySavingsGoal || 0,
-            monthlyExpenseLimit: data.monthlyExpenseLimit || 0,
+            monthlySavingsGoal:
+              data.monthlySavingsGoal !== undefined
+                ? data.monthlySavingsGoal
+                : "",
+            monthlyExpenseLimit:
+              data.monthlyExpenseLimit !== undefined
+                ? data.monthlyExpenseLimit
+                : "",
           });
           setNotifications({
             email: data.notifications?.email || false,
@@ -77,13 +83,28 @@ const Settings = () => {
 
   const handleDeleteProfile = async () => {
     const user = auth.currentUser;
-    if (!user) return;
+    if (!user) {
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: "No authenticated user found.",
+        confirmButtonColor: "#003F51",
+      });
+      return;
+    }
 
-    if (
-      window.confirm(
-        "Are you sure you want to delete your profile? This action cannot be undone."
-      )
-    ) {
+    const result = await Swal.fire({
+      title: "Are you sure?",
+      text: "Deleting your profile is permanent and cannot be undone.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#003F51",
+      cancelButtonColor: "#FFE379",
+      confirmButtonText: "Yes, delete it",
+      cancelButtonText: "No, cancel",
+    });
+
+    if (result.isConfirmed) {
       updateSectionState("deleteProfile", {
         loading: true,
         error: "",
@@ -101,6 +122,12 @@ const Settings = () => {
         });
         navigate("/");
       } catch (err) {
+        Swal.fire({
+          icon: "error",
+          title: "Error",
+          text: "Failed to delete profile: " + err.message,
+          confirmButtonColor: "#003F51",
+        });
         updateSectionState("deleteProfile", {
           error: "Failed to delete profile: " + err.message,
         });
@@ -220,11 +247,6 @@ const Settings = () => {
                 : "Delete Profile"}
             </button>
           </div>
-          {sectionStates.deleteProfile.error && (
-            <p className="text-red-500 text-sm text-center mt-4">
-              {sectionStates.deleteProfile.error}
-            </p>
-          )}
         </motion.div>
       </div>
     </>

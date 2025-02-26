@@ -130,8 +130,9 @@ const AnalyticsPage = () => {
               />
               <DetailedInsights
                 transactions={filteredTransactions}
-                savingsBudget={savingsBudget}
+                savingsBudget={budgetSettings.monthlySavingsGoal}
                 currencySymbol={currencySymbol}
+                monthlyExpenseLimit={budgetSettings.monthlyExpenseLimit}
               />
             </>
           )}

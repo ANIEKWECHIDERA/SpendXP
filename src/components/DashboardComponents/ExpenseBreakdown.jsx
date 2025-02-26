@@ -1,5 +1,5 @@
-// ExpenseBreakdown.jsx
-import React from "react";
+// src/components/DashboardComponents/ExpenseBreakdown.jsx
+import React, { useMemo } from "react";
 import { Pie, Bar } from "react-chartjs-2";
 import {
   Chart as ChartJS,
@@ -21,21 +21,39 @@ ChartJS.register(
   LinearScale
 );
 
-const ExpenseBreakdown = ({ expenseBreakdown, loading }) => {
-  // if (loading) {
-  //   return (
-  //     <section className="space-y-6 mb-6">
-  //       {[...Array(2)].map((_, index) => (
-  //         <div
-  //           key={index}
-  //           className="bg-white p-4 rounded-lg shadow-md flex items-center justify-center h-64"
-  //         >
-  //           <div className="w-6 h-6 border-4 border-t-4 border-[#FFE379] border-opacity-50 rounded-full animate-spin"></div>
-  //         </div>
-  //       ))}
-  //     </section>
-  //   );
-  // }
+const ExpenseBreakdown = ({ expenseBreakdown, loading, currencySymbol }) => {
+  // Calculate weekly expenses from transactions
+  const weeklyExpenses = useMemo(() => {
+    if (
+      !expenseBreakdown.transactions ||
+      expenseBreakdown.transactions.length === 0
+    ) {
+      return [0, 0, 0, 0]; // Default if no transactions
+    }
+
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    const daysInMonth = endOfMonth.getDate();
+    const weekLength = Math.ceil(daysInMonth / 4); // Divide month into 4 roughly equal weeks
+
+    const weeks = [0, 0, 0, 0]; // Four weeks
+    expenseBreakdown.transactions
+      .filter((t) => t.type === "expense")
+      .forEach((transaction) => {
+        const date = new Date(transaction.date);
+        if (date >= startOfMonth && date <= endOfMonth) {
+          const dayOfMonth = date.getDate();
+          const weekIndex = Math.min(
+            Math.floor((dayOfMonth - 1) / weekLength),
+            3
+          ); // 0-3
+          weeks[weekIndex] = (weeks[weekIndex] || 0) + transaction.amount;
+        }
+      });
+
+    return weeks;
+  }, [expenseBreakdown.transactions]);
 
   // Data for Pie Chart (Spending by Category)
   const pieData = {
@@ -44,11 +62,11 @@ const ExpenseBreakdown = ({ expenseBreakdown, loading }) => {
       {
         data: expenseBreakdown.categories.map((c) => c.value),
         backgroundColor: [
-          "#003F51", // Primary teal
-          "#FFE379", // Accent yellow
-          "#084757", // Darker teal
-          "#FFD94C", // Lighter yellow
-          "#072A40", // Darkest teal
+          "#003F51",
+          "#FFE379",
+          "#084757",
+          "#FFD94C",
+          "#072A40",
         ],
         borderColor: "#ffffff",
         borderWidth: 2,
@@ -56,17 +74,13 @@ const ExpenseBreakdown = ({ expenseBreakdown, loading }) => {
     ],
   };
 
-  // Options for Pie Chart
   const pieOptions = {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
       legend: {
         position: "bottom",
-        labels: {
-          color: "#003F51",
-          font: { size: 14, weight: "bold" },
-        },
+        labels: { color: "#003F51", font: { size: 14, weight: "bold" } },
       },
       tooltip: {
         backgroundColor: "#003F51",
@@ -84,7 +98,7 @@ const ExpenseBreakdown = ({ expenseBreakdown, loading }) => {
     datasets: [
       {
         label: "Weekly Expenses",
-        data: expenseBreakdown.weeklyExpenses,
+        data: weeklyExpenses,
         backgroundColor: "#003F51",
         borderColor: "#FFE379",
         borderWidth: 1,
@@ -92,7 +106,6 @@ const ExpenseBreakdown = ({ expenseBreakdown, loading }) => {
     ],
   };
 
-  // Options for Bar Chart
   const barOptions = {
     responsive: true,
     maintainAspectRatio: false,
@@ -108,31 +121,32 @@ const ExpenseBreakdown = ({ expenseBreakdown, loading }) => {
       },
     },
     plugins: {
-      legend: {
-        display: false, // Hide legend for single dataset
-      },
+      legend: { display: false },
       tooltip: {
         backgroundColor: "#003F51",
         titleColor: "#ffffff",
         bodyColor: "#ffffff",
         borderColor: "#FFE379",
         borderWidth: 1,
+        callbacks: {
+          label: (context) =>
+            `${currencySymbol}${context.parsed.y.toLocaleString()}`,
+        },
       },
     },
   };
 
   return (
     <section className="space-y-6 mb-6">
-      {/* Pie Chart */}
       <div className="bg-white p-4 rounded-lg shadow-md">
         <h2 className="text-lg font-semibold text-[#003F51] mb-3">
           Spending by Category
         </h2>
         {loading ? (
-          <div role="status" className=" mt-1">
+          <div role="status" className="mt-1 flex justify-center">
             <svg
               aria-hidden="true"
-              class="inline w-8 h-8 text-gray-200 animate-spin dark:text-gray-600 fill-yellow-400"
+              className="inline w-8 h-8 text-gray-200 animate-spin dark:text-gray-600 fill-yellow-400"
               viewBox="0 0 100 101"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
@@ -146,8 +160,12 @@ const ExpenseBreakdown = ({ expenseBreakdown, loading }) => {
                 fill="currentFill"
               />
             </svg>
-            <span class="sr-only">Loading...</span>
+            <span className="sr-only">Loading...</span>
           </div>
+        ) : expenseBreakdown.categories.length === 0 ? (
+          <p className="text-gray-500 text-center py-4">
+            No expense data available yet.
+          </p>
         ) : (
           <div className="h-64">
             <Pie data={pieData} options={pieOptions} />
@@ -155,16 +173,15 @@ const ExpenseBreakdown = ({ expenseBreakdown, loading }) => {
         )}
       </div>
 
-      {/* Bar Graph */}
       <div className="bg-white p-4 rounded-lg shadow-md">
         <h2 className="text-lg font-semibold text-[#003F51] mb-3">
           Weekly Expenses
         </h2>
         {loading ? (
-          <div role="status" className=" mt-1">
+          <div role="status" className="mt-1 flex justify-center">
             <svg
               aria-hidden="true"
-              class="inline w-8 h-8 text-gray-200 animate-spin dark:text-gray-600 fill-yellow-400"
+              className="inline w-8 h-8 text-gray-200 animate-spin dark:text-gray-600 fill-yellow-400"
               viewBox="0 0 100 101"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
@@ -178,8 +195,12 @@ const ExpenseBreakdown = ({ expenseBreakdown, loading }) => {
                 fill="currentFill"
               />
             </svg>
-            <span class="sr-only">Loading...</span>
+            <span className="sr-only">Loading...</span>
           </div>
+        ) : weeklyExpenses.every((w) => w === 0) ? (
+          <p className="text-gray-500 text-center py-4">
+            No weekly expense data available yet.
+          </p>
         ) : (
           <div className="h-64">
             <Bar data={barData} options={barOptions} />

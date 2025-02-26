@@ -1,7 +1,15 @@
-import React from "react";
-import { updateEmail, updatePassword, updateProfile } from "firebase/auth";
+// src/components/SettingsPageComponents/UserProfileSection.jsx
+import React, { useState } from "react";
+import {
+  updateEmail,
+  updatePassword,
+  updateProfile,
+  reauthenticateWithCredential,
+  EmailAuthProvider,
+} from "firebase/auth";
 import { auth } from "../../firebase-config";
 import { motion } from "framer-motion";
+import Swal from "sweetalert2";
 
 const UserProfileSection = ({
   userProfile,
@@ -15,6 +23,10 @@ const UserProfileSection = ({
   expanded,
   toggleSection,
 }) => {
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setUserProfile((prev) => ({ ...prev, [name]: value }));
@@ -28,20 +40,52 @@ const UserProfileSection = ({
     const user = auth.currentUser;
 
     try {
+      if (!user) throw new Error("No authenticated user found.");
+
+      // Handle name update
       if (userProfile.name && userProfile.name !== user.displayName) {
         await updateProfile(user, { displayName: userProfile.name });
       }
+
+      // Handle email update
       if (userProfile.email && userProfile.email !== user.email) {
         await updateEmail(user, userProfile.email);
       }
-      if (userProfile.password) {
-        await updatePassword(user, userProfile.password);
+
+      // Handle password update
+      if (newPassword) {
+        if (!oldPassword)
+          throw new Error("Please enter your current password.");
+        if (newPassword !== confirmPassword)
+          throw new Error("New passwords do not match.");
+
+        // Reauthenticate user before password change
+        const credential = EmailAuthProvider.credential(
+          user.email,
+          oldPassword
+        );
+        await reauthenticateWithCredential(user, credential);
+        await updatePassword(user, newPassword);
       }
-      setSuccess("Profile updated successfully!");
+
+      Swal.fire({
+        icon: "success",
+        title: "Success",
+        text: "Profile updated successfully!",
+        confirmButtonColor: "#003F51",
+      });
     } catch (err) {
-      setError("Failed to update profile: " + err.message);
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: "Failed to update profile: " + err.message,
+        confirmButtonColor: "#003F51",
+      });
     } finally {
       setLoading(false);
+      setOldPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
     }
   };
 
@@ -108,22 +152,49 @@ const UserProfileSection = ({
             </div>
             <div>
               <label
-                htmlFor="password"
+                htmlFor="oldPassword"
                 className="block text-sm font-medium text-[#003F51]"
               >
-                New Password (leave blank to keep current)
+                Current Password (required for password change)
               </label>
               <input
                 type="password"
-                id="password"
-                name="password"
-                value={userProfile.password}
-                onChange={handleChange}
+                id="oldPassword"
+                value={oldPassword}
+                onChange={(e) => setOldPassword(e.target.value)}
                 className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
               />
             </div>
-            {error && <p className="text-red-500 text-sm">{error}</p>}
-            {success && <p className="text-green-500 text-sm">{success}</p>}
+            <div>
+              <label
+                htmlFor="newPassword"
+                className="block text-sm font-medium text-[#003F51]"
+              >
+                New Password
+              </label>
+              <input
+                type="password"
+                id="newPassword"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="confirmPassword"
+                className="block text-sm font-medium text-[#003F51]"
+              >
+                Confirm New Password
+              </label>
+              <input
+                type="password"
+                id="confirmPassword"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
+              />
+            </div>
             <button
               type="submit"
               disabled={loading}

@@ -17,15 +17,15 @@ const IncomeCycleSection = ({
   toggleSection,
 }) => {
   const [incomeCycles, setIncomeCycles] = useState({
-    salary: { amount: 0, dayOfMonth: 1 },
+    salary: { amount: "", dayOfMonth: "" }, // Changed to empty strings
     recurring: [],
   });
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [editType, setEditType] = useState(""); // "salary" or "recurring"
+  const [editType, setEditType] = useState("");
   const [editIndex, setEditIndex] = useState(null);
   const [editAmount, setEditAmount] = useState("");
   const [editDayOfMonth, setEditDayOfMonth] = useState("");
-  const [editName, setEditName] = useState(""); // For recurring income name
+  const [editName, setEditName] = useState("");
 
   useEffect(() => {
     const user = auth.currentUser;
@@ -37,7 +37,14 @@ const IncomeCycleSection = ({
             setIncomeCycles(docSnapshot.data().incomeCycles);
           }
         },
-        (err) => console.error("Error fetching income cycles:", err)
+        (err) => {
+          Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: "Failed to fetch income cycles: " + err.message,
+            confirmButtonColor: "#003F51",
+          });
+        }
       );
       return () => unsubscribe();
     }
@@ -49,22 +56,13 @@ const IncomeCycleSection = ({
       if (type === "salary") {
         return {
           ...prev,
-          salary: {
-            ...prev.salary,
-            [name]:
-              name === "amount" ? parseFloat(value) || 0 : parseInt(value) || 1,
-          },
+          salary: { ...prev.salary, [name]: value }, // Allow empty strings
         };
       } else if (type === "recurring" && index !== null) {
         const updatedRecurring = [...prev.recurring];
         updatedRecurring[index] = {
           ...updatedRecurring[index],
-          [name]:
-            name === "amount"
-              ? parseFloat(value) || 0
-              : name === "dayOfMonth"
-              ? parseInt(value) || 1
-              : value,
+          [name]: value, // Allow empty strings
         };
         return { ...prev, recurring: updatedRecurring };
       }
@@ -75,7 +73,7 @@ const IncomeCycleSection = ({
   const handleAddRecurring = () => {
     setIncomeCycles((prev) => ({
       ...prev,
-      recurring: [...prev.recurring, { name: "", amount: 0, dayOfMonth: 1 }],
+      recurring: [...prev.recurring, { name: "", amount: "", dayOfMonth: "" }],
     }));
   };
 
@@ -92,13 +90,41 @@ const IncomeCycleSection = ({
     setError("");
 
     const user = auth.currentUser;
+    if (!user) {
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: "No authenticated user found.",
+        confirmButtonColor: "#003F51",
+      });
+      setLoading(false);
+      return;
+    }
+
     try {
+      const updatedIncomeCycles = {
+        salary: {
+          amount:
+            incomeCycles.salary.amount === ""
+              ? 0
+              : parseFloat(incomeCycles.salary.amount) || 0,
+          dayOfMonth:
+            incomeCycles.salary.dayOfMonth === ""
+              ? null
+              : parseInt(incomeCycles.salary.dayOfMonth) || 1,
+        },
+        recurring: incomeCycles.recurring.map((income) => ({
+          name: income.name,
+          amount: income.amount === "" ? 0 : parseFloat(income.amount) || 0,
+          dayOfMonth:
+            income.dayOfMonth === "" ? null : parseInt(income.dayOfMonth) || 1,
+        })),
+      };
       await setDoc(
         doc(db, "userSettings", user.uid),
-        { incomeCycles },
+        { incomeCycles: updatedIncomeCycles },
         { merge: true }
       );
-      setSuccess("Income cycles saved successfully!");
       Swal.fire({
         icon: "success",
         title: "Success",
@@ -106,8 +132,12 @@ const IncomeCycleSection = ({
         confirmButtonColor: "#003F51",
       });
     } catch (err) {
-      setError("Failed to save income cycles: " + err.message);
-      console.error("Error saving income cycles:", err);
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: "Failed to save income cycles: " + err.message,
+        confirmButtonColor: "#003F51",
+      });
     } finally {
       setLoading(false);
     }
@@ -119,20 +149,31 @@ const IncomeCycleSection = ({
     setError("");
 
     const user = auth.currentUser;
-    if (!user) return;
+    if (!user) {
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: "No authenticated user found.",
+        confirmButtonColor: "#003F51",
+      });
+      setLoading(false);
+      return;
+    }
 
     try {
       const updatedIncomeCycles = { ...incomeCycles };
       if (editType === "salary") {
         updatedIncomeCycles.salary = {
-          amount: parseFloat(editAmount) || 0,
-          dayOfMonth: parseInt(editDayOfMonth) || 1,
+          amount: editAmount === "" ? 0 : parseFloat(editAmount) || 0,
+          dayOfMonth:
+            editDayOfMonth === "" ? null : parseInt(editDayOfMonth) || 1,
         };
       } else if (editType === "recurring" && editIndex !== null) {
         updatedIncomeCycles.recurring[editIndex] = {
           name: editName,
-          amount: parseFloat(editAmount) || 0,
-          dayOfMonth: parseInt(editDayOfMonth) || 1,
+          amount: editAmount === "" ? 0 : parseFloat(editAmount) || 0,
+          dayOfMonth:
+            editDayOfMonth === "" ? null : parseInt(editDayOfMonth) || 1,
         };
       }
       await setDoc(
@@ -140,7 +181,6 @@ const IncomeCycleSection = ({
         { incomeCycles: updatedIncomeCycles },
         { merge: true }
       );
-      setSuccess("Income updated successfully!");
       Swal.fire({
         icon: "success",
         title: "Success",
@@ -154,8 +194,12 @@ const IncomeCycleSection = ({
       setEditDayOfMonth("");
       setEditName("");
     } catch (err) {
-      setError("Failed to update income: " + err.message);
-      console.error("Error updating income:", err);
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: "Failed to update income: " + err.message,
+        confirmButtonColor: "#003F51",
+      });
     } finally {
       setLoading(false);
     }
@@ -250,7 +294,7 @@ const IncomeCycleSection = ({
                     htmlFor="salaryDay"
                     className="block text-sm font-medium text-[#003F51]"
                   >
-                    Payment Day of Month (1-31)
+                    Payment Day of Month (1-31, optional)
                   </label>
                   <input
                     type="number"
@@ -333,7 +377,7 @@ const IncomeCycleSection = ({
                       htmlFor={`recurringDay${index}`}
                       className="block text-sm font-medium text-[#003F51]"
                     >
-                      Payment Day of Month (1-31)
+                      Payment Day of Month (1-31, optional)
                     </label>
                     <input
                       type="number"
@@ -374,13 +418,9 @@ const IncomeCycleSection = ({
               {loading ? "Saving..." : "Save Income Cycles"}
             </button>
           </form>
-          {error && (
-            <p className="text-red-500 text-sm text-center mt-4">{error}</p>
-          )}
         </motion.div>
       )}
 
-      {/* Edit Income Modal */}
       <AnimatePresence>
         {isEditModalOpen && (
           <>
@@ -436,7 +476,6 @@ const IncomeCycleSection = ({
                     step="0.01"
                     min="0"
                     className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
-                    required
                   />
                 </div>
                 <div>
@@ -444,7 +483,7 @@ const IncomeCycleSection = ({
                     htmlFor="editDay"
                     className="block text-sm font-medium text-[#003F51]"
                   >
-                    Payment Day of Month (1-31)
+                    Payment Day of Month (1-31, optional)
                   </label>
                   <input
                     type="number"
@@ -454,7 +493,6 @@ const IncomeCycleSection = ({
                     min="1"
                     max="31"
                     className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
-                    required
                   />
                 </div>
                 <div className="flex gap-4">

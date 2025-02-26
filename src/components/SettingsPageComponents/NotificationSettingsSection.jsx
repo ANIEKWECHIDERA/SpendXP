@@ -1,8 +1,9 @@
-
+// src/components/SettingsPageComponents/NotificationSettingsSection.jsx
 import React from "react";
-import { db } from "../../firebase-config";
+import { auth, db } from "../../firebase-config";
 import { doc, setDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
+import Swal from "sweetalert2";
 
 const NotificationSettingsSection = ({
   notifications,
@@ -25,8 +26,18 @@ const NotificationSettingsSection = ({
     e.preventDefault();
     setLoading(true);
     setError("");
-    setSuccess("");
+
     const user = auth.currentUser;
+    if (!user) {
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: "No authenticated user found.",
+        confirmButtonColor: "#003F51",
+      });
+      setLoading(false);
+      return;
+    }
 
     try {
       await setDoc(
@@ -34,9 +45,19 @@ const NotificationSettingsSection = ({
         { notifications },
         { merge: true }
       );
-      setSuccess("Notification settings saved successfully!");
+      Swal.fire({
+        icon: "success",
+        title: "Success",
+        text: "Notification settings saved successfully!",
+        confirmButtonColor: "#003F51",
+      });
     } catch (err) {
-      setError("Failed to save notification settings: " + err.message);
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: "Failed to save notification settings: " + err.message,
+        confirmButtonColor: "#003F51",
+      });
     } finally {
       setLoading(false);
     }
