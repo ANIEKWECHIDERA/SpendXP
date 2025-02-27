@@ -74,7 +74,7 @@ const TestimonialsSection = () => {
         <div className="overflow-hidden">
           <motion.div
             initial={{ x: 0 }}
-            animate={{ x: "-1500%" }} // Adjusted to match doubled array length
+            animate={{ x: "-100%" }} // Adjusted to match doubled array length
             transition={{
               duration: speed, // Use dynamic speed based on screen size
               repeat: Infinity, // Repeat infinitely
