@@ -1,4 +1,3 @@
-// src/components/SettingsPageComponents/NotificationSettingsSection.jsx
 import React from "react";
 import { auth, db } from "../../firebase-config";
 import { doc, setDoc } from "firebase/firestore";

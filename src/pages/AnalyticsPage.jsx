@@ -6,7 +6,7 @@ import Header from "../components/Header";
 import OverviewCharts from "../components/AnalyticsPageComponent/OverviewCharts";
 import DetailedInsights from "../components/AnalyticsPageComponent/DetailedInsights";
 import FilterModal from "../components/AnalyticsPageComponent/FilterModal";
-import { useSettings } from "../Context/CurrencyContext"; // Assuming this is the file path
+import { useSettings } from "../Context/CurrencyContext";
 import { IoFilter } from "react-icons/io5";
 
 const AnalyticsPage = () => {

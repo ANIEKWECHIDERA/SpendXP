@@ -132,7 +132,7 @@ const RecentTransactions = ({
         amount: parseFloat(editTransaction.amount),
         date: editTransaction.date,
         description: editTransaction.description,
-        timestamp: new Date().toISOString(), // Update timestamp on edit
+        // timestamp: new Date().toISOString(),
       });
       setIsEditModalOpen(false);
     } catch (err) {

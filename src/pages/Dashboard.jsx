@@ -138,7 +138,6 @@ const Dashboard = () => {
       const now = new Date();
       const transactionsCol = collection(db, "transactions");
 
-      // Flatten incomeCycles into an array of cycles
       const cycles = [
         { ...incomeCycles.salary, id: "salary", name: "Salary" },
         ...(incomeCycles.recurring || []).map((cycle, index) => ({
@@ -155,25 +154,33 @@ const Dashboard = () => {
 
         if (frequency === "monthly") {
           targetDate = new Date(now.getFullYear(), now.getMonth(), day);
-          // If today is before the target day this month, use this month's date
-          // If today is on or after the target day, use next month's date
-          if (now.getDate() >= day) {
-            targetDate.setMonth(targetDate.getMonth() + 1);
+          if (now.getDate() > day) {
+            targetDate.setMonth(targetDate.getMonth() + 1); // Move to next month if day has passed
           }
         } else if (frequency === "weekly") {
           targetDate = new Date(now);
-          const currentDay = now.getDay(); // 0 = Sunday, 6 = Saturday
+          const currentDay = now.getDay();
           const daysToTarget = (day - currentDay + 7) % 7 || 7; // Days until next occurrence
           targetDate.setDate(now.getDate() + daysToTarget);
+          if (now.getDay() > day) {
+            targetDate.setDate(targetDate.getDate() - 7); // Adjust if today is past the target day
+            if (now.getDate() <= day) {
+              targetDate.setDate(now.getDate() + daysToTarget); // Ensure it’s the next occurrence
+            }
+          }
         } else {
-          continue; // Skip unsupported frequencies
+          continue;
         }
 
         const dateString = targetDate.toISOString().split("T")[0];
         const cycleIdentifier = `${cycleId}-${dateString}`;
 
-        // Only add if today is on or after the target date
-        if (now >= targetDate) {
+        // Only add if today matches the target date
+        if (
+          now.getFullYear() === targetDate.getFullYear() &&
+          now.getMonth() === targetDate.getMonth() &&
+          now.getDate() === targetDate.getDate()
+        ) {
           const existingQuery = query(
             transactionsCol,
             where("userId", "==", user.uid),
@@ -198,11 +205,22 @@ const Dashboard = () => {
       }
     };
 
-    // Run initially and every minute
-    addIncomeCycleTransactions();
-    const interval = setInterval(addIncomeCycleTransactions, 60000);
+    // Calculate time until next midnight
+    const now = new Date();
+    const tomorrow = new Date(now);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(0, 0, 0, 0); // Set to midnight
+    const timeToMidnight = tomorrow - now;
 
-    return () => clearInterval(interval);
+    // Run initially and schedule daily at midnight
+    addIncomeCycleTransactions();
+    const timeout = setTimeout(() => {
+      addIncomeCycleTransactions();
+      const interval = setInterval(addIncomeCycleTransactions, 86400000); // 24 hours
+      return () => clearInterval(interval); // Cleanup interval on unmount
+    }, timeToMidnight);
+
+    return () => clearTimeout(timeout); // Cleanup timeout on unmount
   }, [incomeCycles]);
 
   const applyFilter = () => {

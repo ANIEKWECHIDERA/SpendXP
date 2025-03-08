@@ -74,11 +74,14 @@ const ExpenseBreakdown = ({
       {
         data: expenseBreakdown.categories.map((c) => c.value),
         backgroundColor: [
-          "#003F51",
+          "#f9c3d3",
           "#FFE379",
           "#084757",
-          "#FFD94C",
-          "#072A40",
+          "#4d4e8e",
+          "#00ca63",
+          "#329cff",
+          "#329cff",
+          "#ff9f43",
         ],
         borderColor: "#ffffff",
         borderWidth: 2,

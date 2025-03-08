@@ -1,8 +1,8 @@
 // src/pages/SignUp.jsx
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
-import { auth } from "../firebase-config"; // Adjust path to your Firebase config
+import { auth } from "../firebase-config";
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
@@ -71,7 +71,7 @@ const SignUp = () => {
       setError(
         err.message || "Failed to sign up with Google. Please try again."
       );
-      console.error("Google sign-up error:", err); // Log for debugging
+      // console.error("Google sign-up error:", err);
     } finally {
       setLoading(false);
     }
@@ -162,9 +162,11 @@ const SignUp = () => {
               <div className="mt-6">
                 <Button
                   onClick={handleGoogleSignUp}
-                  disabled={loading}
+                  disabled={loading || !agreeToTerms}
                   className={`w-full py-3 text-lg font-semibold text-gray-800 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors duration-200 shadow-md flex items-center justify-center gap-2 ${
-                    loading ? "opacity-50 cursor-not-allowed" : ""
+                    loading || !agreeToTerms
+                      ? "opacity-50 cursor-not-allowed"
+                      : ""
                   }`}
                 >
                   <FcGoogle size={24} />

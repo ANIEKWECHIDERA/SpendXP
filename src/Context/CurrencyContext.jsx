@@ -14,8 +14,8 @@ const currencies = [
 const SettingsContext = createContext();
 
 export const SettingsProvider = ({ children }) => {
-  const [currency, setCurrency] = useState("USD");
-  const [currencySymbol, setCurrencySymbol] = useState("$");
+  const [currency, setCurrency] = useState("NGN");
+  const [currencySymbol, setCurrencySymbol] = useState("₦");
   const [incomeCycles, setIncomeCycles] = useState({
     salary: { amount: 0, dayOfMonth: 1 },
     recurring: [],
@@ -36,13 +36,13 @@ export const SettingsProvider = ({ children }) => {
           (docSnapshot) => {
             if (docSnapshot.exists()) {
               const data = docSnapshot.data();
-              const userCurrency = data.currency || "USD";
+              const userCurrency = data.currency || "NGN";
               setCurrency(userCurrency);
               const selectedCurrency = currencies.find(
                 (c) => c.code === userCurrency
               );
               setCurrencySymbol(
-                selectedCurrency ? selectedCurrency.symbol : "$"
+                selectedCurrency ? selectedCurrency.symbol : "₦"
               );
               setIncomeCycles(
                 data.incomeCycles || {
@@ -56,8 +56,8 @@ export const SettingsProvider = ({ children }) => {
               });
             } else {
               // If document doesn't exist, set defaults but allow updates
-              setCurrency("USD");
-              setCurrencySymbol("$");
+              setCurrency("NGN");
+              setCurrencySymbol("₦");
               setIncomeCycles({
                 salary: { amount: 0, dayOfMonth: 1 },
                 recurring: [],
@@ -77,8 +77,8 @@ export const SettingsProvider = ({ children }) => {
         return () => unsubscribeSnapshot();
       } else {
         // Reset to defaults if no user is signed in
-        setCurrency("USD");
-        setCurrencySymbol("$");
+        setCurrency("NGN");
+        setCurrencySymbol("₦");
         setIncomeCycles({
           salary: { amount: 0, dayOfMonth: 1 },
           recurring: [],

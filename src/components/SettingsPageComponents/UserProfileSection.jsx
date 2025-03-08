@@ -1,4 +1,3 @@
-// src/components/SettingsPageComponents/UserProfileSection.jsx
 import React, { useState } from "react";
 import {
   updateEmail,

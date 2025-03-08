@@ -11,7 +11,7 @@ const BudgetVsActual = ({
   loading,
 }) => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [isActionModalOpen, setIsActionModalOpen] = useState(false); // New modal for edit/delete choice
+  const [isActionModalOpen, setIsActionModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editIndex, setEditIndex] = useState(null);
   const [newCategory, setNewCategory] = useState("");

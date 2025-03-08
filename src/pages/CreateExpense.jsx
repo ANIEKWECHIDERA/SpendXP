@@ -38,13 +38,13 @@ const CreateExpense = () => {
     "Other",
   ];
 
-  const currencies = [
-    { code: "USD", symbol: "$" },
-    { code: "EUR", symbol: "€" },
-    { code: "GBP", symbol: "£" },
-    { code: "JPY", symbol: "¥" },
-    { code: "NGN", symbol: "₦" },
-  ];
+  // const currencies = [
+  //   { code: "USD", symbol: "$" },
+  //   { code: "EUR", symbol: "€" },
+  //   { code: "GBP", symbol: "£" },
+  //   { code: "JPY", symbol: "¥" },
+  //   { code: "NGN", symbol: "₦" },
+  // ];
 
   const handleChange = (e) => {
     const { name, value, files } = e.target;
