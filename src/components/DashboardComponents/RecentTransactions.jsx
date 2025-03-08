@@ -21,6 +21,7 @@ const RecentTransactions = ({
   recentTransactions,
   currencySymbol,
   loading,
+  filterMonth = "",
 }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isActionModalOpen, setIsActionModalOpen] = useState(false);
@@ -48,9 +49,18 @@ const RecentTransactions = ({
             id: doc.id,
             ...doc.data(),
           }));
-          const sortedTransactions = transactionsData.sort(
-            (a, b) => new Date(b.date) - new Date(a.date)
-          );
+
+          // Sort by timestamp (descending), falling back to date if timestamp is missing
+          const sortedTransactions = [...transactionsData].sort((a, b) => {
+            const timeA = a.timestamp
+              ? new Date(a.timestamp).getTime()
+              : new Date(a.date).getTime();
+            const timeB = b.timestamp
+              ? new Date(b.timestamp).getTime()
+              : new Date(b.date).getTime();
+            return timeB - timeA; // Most recent first
+          });
+
           setAllTransactions(sortedTransactions);
           setFilteredTransactions(sortedTransactions);
         },
@@ -60,23 +70,47 @@ const RecentTransactions = ({
     }
   }, []);
 
+  // Apply filterMonth from Dashboard or modal filters
   useEffect(() => {
     let filtered = allTransactions;
+
     if (startDate) {
       filtered = filtered.filter(
         (t) => new Date(t.date) >= new Date(startDate)
       );
+    } else if (filterMonth) {
+      const [year, month] = filterMonth.split("-");
+      filtered = filtered.filter((t) => {
+        const date = new Date(t.date);
+        return (
+          date.getFullYear() === parseInt(year) &&
+          date.getMonth() === parseInt(month) - 1
+        );
+      });
     }
+
     if (endDate) {
       filtered = filtered.filter((t) => new Date(t.date) <= new Date(endDate));
+    } else if (filterMonth && !startDate) {
+      const [year, month] = filterMonth.split("-");
+      const endOfMonth = new Date(parseInt(year), parseInt(month), 0);
+      filtered = filtered.filter((t) => new Date(t.date) <= endOfMonth);
     }
+
+    // Re-sort filtered transactions to ensure datetime order
+    filtered.sort((a, b) => {
+      const timeA = a.timestamp
+        ? new Date(a.timestamp).getTime()
+        : new Date(a.date).getTime();
+      const timeB = b.timestamp
+        ? new Date(b.timestamp).getTime()
+        : new Date(b.date).getTime();
+      return timeB - timeA; // Most recent first
+    });
+
     setFilteredTransactions(filtered);
     setCurrentPage(1);
-  }, [startDate, endDate, allTransactions]);
-
-  const sortedRecentTransactions = [...recentTransactions].sort(
-    (a, b) => new Date(b.date) - new Date(a.date)
-  );
+  }, [startDate, endDate, filterMonth, allTransactions]);
 
   const indexOfLastTransaction = currentPage * transactionsPerPage;
   const indexOfFirstTransaction = indexOfLastTransaction - transactionsPerPage;
@@ -98,6 +132,7 @@ const RecentTransactions = ({
         amount: parseFloat(editTransaction.amount),
         date: editTransaction.date,
         description: editTransaction.description,
+        timestamp: new Date().toISOString(), // Update timestamp on edit
       });
       setIsEditModalOpen(false);
     } catch (err) {
@@ -171,16 +206,16 @@ const RecentTransactions = ({
           </svg>
           <span className="sr-only">Loading...</span>
         </div>
-      ) : sortedRecentTransactions.length === 0 ? (
+      ) : filteredTransactions.slice(0, 4).length === 0 ? (
         <p className="text-gray-500 text-center py-4 text-sm sm:text-base">
           No recent transactions.
         </p>
       ) : (
         <>
           <ul className="space-y-3">
-            {sortedRecentTransactions.map((transaction, index) => (
+            {filteredTransactions.slice(0, 4).map((transaction, index) => (
               <li
-                key={index}
+                key={transaction.id} // Use transaction.id for uniqueness
                 className="flex justify-between items-center border-b border-gray-200 pb-2 last:border-b-0"
               >
                 <div>
@@ -314,7 +349,7 @@ const RecentTransactions = ({
               </div>
 
               {/* Fixed Footer */}
-              <div className="flex-shrink-0 flex justify-between items-center mt-3">
+              <div className="flex-shrink-0 flex justify-between items-center mt-3 pb-9">
                 <button
                   onClick={() =>
                     setCurrentPage((prev) => Math.max(prev - 1, 1))
@@ -323,7 +358,7 @@ const RecentTransactions = ({
                   className="p-1 sm:p-2 bg-[#003F51] text-white rounded-full hover:bg-[#002F3D] disabled:opacity-50"
                   aria-label="Previous page"
                 >
-                  <IoChevronBackCircle size={16} />
+                  <IoChevronBackCircle size={20} />
                 </button>
                 <span className="text-xs sm:text-sm text-[#003F51]">
                   Page {currentPage} of {totalPages}
@@ -336,7 +371,7 @@ const RecentTransactions = ({
                   className="p-1 sm:p-2 bg-[#003F51] text-white rounded-full hover:bg-[#002F3D] disabled:opacity-50"
                   aria-label="Next page"
                 >
-                  <IoChevronForwardCircle size={16} />
+                  <IoChevronForwardCircle size={20} />
                 </button>
               </div>
             </motion.div>
@@ -376,7 +411,7 @@ const RecentTransactions = ({
                 </button>
                 <button
                   onClick={handleDeleteTransaction}
-                  className="w-full flex items-center justify-center gap-2 py-2  text-[#002F3D] rounded-md font-medium hover:bg-amber-100  transition-colors duration-200 text-sm sm:text-base"
+                  className="w-full flex items-center justify-center gap-2 py-2 text-[#002F3D] rounded-md font-medium hover:bg-amber-100 transition-colors duration-200 text-sm sm:text-base"
                 >
                   <IoMdTrash size={16} />
                   Delete Transaction
