@@ -1,4 +1,3 @@
-// src/components/SettingsPageComponents/IncomeCycleSection.jsx
 import React, { useState, useEffect } from "react";
 import { auth, db } from "../../firebase-config";
 import { doc, setDoc, onSnapshot } from "firebase/firestore";
@@ -17,14 +16,15 @@ const IncomeCycleSection = ({
   toggleSection,
 }) => {
   const [incomeCycles, setIncomeCycles] = useState({
-    salary: { amount: "", dayOfMonth: "" }, // Changed to empty strings
+    salary: { amount: "", frequency: "monthly", day: "" }, // Added frequency
     recurring: [],
   });
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editType, setEditType] = useState("");
   const [editIndex, setEditIndex] = useState(null);
   const [editAmount, setEditAmount] = useState("");
-  const [editDayOfMonth, setEditDayOfMonth] = useState("");
+  const [editFrequency, setEditFrequency] = useState("monthly"); // New state for frequency
+  const [editDay, setEditDay] = useState("");
   const [editName, setEditName] = useState("");
 
   useEffect(() => {
@@ -56,13 +56,13 @@ const IncomeCycleSection = ({
       if (type === "salary") {
         return {
           ...prev,
-          salary: { ...prev.salary, [name]: value }, // Allow empty strings
+          salary: { ...prev.salary, [name]: value },
         };
       } else if (type === "recurring" && index !== null) {
         const updatedRecurring = [...prev.recurring];
         updatedRecurring[index] = {
           ...updatedRecurring[index],
-          [name]: value, // Allow empty strings
+          [name]: value,
         };
         return { ...prev, recurring: updatedRecurring };
       }
@@ -73,7 +73,10 @@ const IncomeCycleSection = ({
   const handleAddRecurring = () => {
     setIncomeCycles((prev) => ({
       ...prev,
-      recurring: [...prev.recurring, { name: "", amount: "", dayOfMonth: "" }],
+      recurring: [
+        ...prev.recurring,
+        { name: "", amount: "", frequency: "monthly", day: "" }, // Added frequency
+      ],
     }));
   };
 
@@ -108,16 +111,22 @@ const IncomeCycleSection = ({
             incomeCycles.salary.amount === ""
               ? 0
               : parseFloat(incomeCycles.salary.amount) || 0,
-          dayOfMonth:
-            incomeCycles.salary.dayOfMonth === ""
+          frequency: incomeCycles.salary.frequency || "monthly",
+          day:
+            incomeCycles.salary.day === ""
               ? null
-              : parseInt(incomeCycles.salary.dayOfMonth) || 1,
+              : parseInt(incomeCycles.salary.day) ||
+                (incomeCycles.salary.frequency === "monthly" ? 1 : 0),
         },
-        recurring: incomeCycles.recurring.map((income) => ({
-          name: income.name,
+        recurring: incomeCycles.recurring.map((income, index) => ({
+          name: income.name || `Recurring Income ${index + 1}`,
           amount: income.amount === "" ? 0 : parseFloat(income.amount) || 0,
-          dayOfMonth:
-            income.dayOfMonth === "" ? null : parseInt(income.dayOfMonth) || 1,
+          frequency: income.frequency || "monthly",
+          day:
+            income.day === ""
+              ? null
+              : parseInt(income.day) ||
+                (income.frequency === "monthly" ? 1 : 0),
         })),
       };
       await setDoc(
@@ -165,15 +174,21 @@ const IncomeCycleSection = ({
       if (editType === "salary") {
         updatedIncomeCycles.salary = {
           amount: editAmount === "" ? 0 : parseFloat(editAmount) || 0,
-          dayOfMonth:
-            editDayOfMonth === "" ? null : parseInt(editDayOfMonth) || 1,
+          frequency: editFrequency,
+          day:
+            editDay === ""
+              ? null
+              : parseInt(editDay) || (editFrequency === "monthly" ? 1 : 0),
         };
       } else if (editType === "recurring" && editIndex !== null) {
         updatedIncomeCycles.recurring[editIndex] = {
           name: editName,
           amount: editAmount === "" ? 0 : parseFloat(editAmount) || 0,
-          dayOfMonth:
-            editDayOfMonth === "" ? null : parseInt(editDayOfMonth) || 1,
+          frequency: editFrequency,
+          day:
+            editDay === ""
+              ? null
+              : parseInt(editDay) || (editFrequency === "monthly" ? 1 : 0),
         };
       }
       await setDoc(
@@ -191,7 +206,8 @@ const IncomeCycleSection = ({
       setEditType("");
       setEditIndex(null);
       setEditAmount("");
-      setEditDayOfMonth("");
+      setEditFrequency("monthly");
+      setEditDay("");
       setEditName("");
     } catch (err) {
       Swal.fire({
@@ -262,7 +278,8 @@ const IncomeCycleSection = ({
                   onClick={() => {
                     setEditType("salary");
                     setEditAmount(incomeCycles.salary.amount);
-                    setEditDayOfMonth(incomeCycles.salary.dayOfMonth);
+                    setEditFrequency(incomeCycles.salary.frequency);
+                    setEditDay(incomeCycles.salary.day);
                     setIsEditModalOpen(true);
                   }}
                   className="text-[#003F51] hover:text-[#FFE379]"
@@ -291,19 +308,39 @@ const IncomeCycleSection = ({
                 </div>
                 <div>
                   <label
+                    htmlFor="salaryFrequency"
+                    className="block text-sm font-medium text-[#003F51]"
+                  >
+                    Frequency
+                  </label>
+                  <select
+                    id="salaryFrequency"
+                    name="frequency"
+                    value={incomeCycles.salary.frequency}
+                    onChange={(e) => handleChange(e, "salary")}
+                    className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
+                  >
+                    <option value="monthly">Monthly</option>
+                    <option value="weekly">Weekly</option>
+                  </select>
+                </div>
+                <div>
+                  <label
                     htmlFor="salaryDay"
                     className="block text-sm font-medium text-[#003F51]"
                   >
-                    Payment Day of Month (1-31, optional)
+                    {incomeCycles.salary.frequency === "monthly"
+                      ? "Payment Day of Month (1-31, optional)"
+                      : "Payment Day of Week (0-6, 0=Sunday, optional)"}
                   </label>
                   <input
                     type="number"
                     id="salaryDay"
-                    name="dayOfMonth"
-                    value={incomeCycles.salary.dayOfMonth}
+                    name="day"
+                    value={incomeCycles.salary.day}
                     onChange={(e) => handleChange(e, "salary")}
-                    min="1"
-                    max="31"
+                    min={incomeCycles.salary.frequency === "monthly" ? 1 : 0}
+                    max={incomeCycles.salary.frequency === "monthly" ? 31 : 6}
                     className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
                   />
                 </div>
@@ -330,7 +367,8 @@ const IncomeCycleSection = ({
                         setEditIndex(index);
                         setEditName(income.name);
                         setEditAmount(income.amount);
-                        setEditDayOfMonth(income.dayOfMonth);
+                        setEditFrequency(income.frequency);
+                        setEditDay(income.day);
                         setIsEditModalOpen(true);
                       }}
                       className="text-[#003F51] hover:text-[#FFE379]"
@@ -374,19 +412,39 @@ const IncomeCycleSection = ({
                   </div>
                   <div>
                     <label
+                      htmlFor={`recurringFrequency${index}`}
+                      className="block text-sm font-medium text-[#003F51]"
+                    >
+                      Frequency
+                    </label>
+                    <select
+                      id={`recurringFrequency${index}`}
+                      name="frequency"
+                      value={income.frequency}
+                      onChange={(e) => handleChange(e, "recurring", index)}
+                      className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
+                    >
+                      <option value="monthly">Monthly</option>
+                      <option value="weekly">Weekly</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label
                       htmlFor={`recurringDay${index}`}
                       className="block text-sm font-medium text-[#003F51]"
                     >
-                      Payment Day of Month (1-31, optional)
+                      {income.frequency === "monthly"
+                        ? "Payment Day of Month (1-31, optional)"
+                        : "Payment Day of Week (0-6, 0=Sunday, optional)"}
                     </label>
                     <input
                       type="number"
                       id={`recurringDay${index}`}
-                      name="dayOfMonth"
-                      value={income.dayOfMonth}
+                      name="day"
+                      value={income.day}
                       onChange={(e) => handleChange(e, "recurring", index)}
-                      min="1"
-                      max="31"
+                      min={income.frequency === "monthly" ? 1 : 0}
+                      max={income.frequency === "monthly" ? 31 : 6}
                       className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
                     />
                   </div>
@@ -480,18 +538,37 @@ const IncomeCycleSection = ({
                 </div>
                 <div>
                   <label
+                    htmlFor="editFrequency"
+                    className="block text-sm font-medium text-[#003F51]"
+                  >
+                    Frequency
+                  </label>
+                  <select
+                    id="editFrequency"
+                    value={editFrequency}
+                    onChange={(e) => setEditFrequency(e.target.value)}
+                    className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
+                  >
+                    <option value="monthly">Monthly</option>
+                    <option value="weekly">Weekly</option>
+                  </select>
+                </div>
+                <div>
+                  <label
                     htmlFor="editDay"
                     className="block text-sm font-medium text-[#003F51]"
                   >
-                    Payment Day of Month (1-31, optional)
+                    {editFrequency === "monthly"
+                      ? "Payment Day of Month (1-31, optional)"
+                      : "Payment Day of Week (0-6, 0=Sunday, optional)"}
                   </label>
                   <input
                     type="number"
                     id="editDay"
-                    value={editDayOfMonth}
-                    onChange={(e) => setEditDayOfMonth(e.target.value)}
-                    min="1"
-                    max="31"
+                    value={editDay}
+                    onChange={(e) => setEditDay(e.target.value)}
+                    min={editFrequency === "monthly" ? 1 : 0}
+                    max={editFrequency === "monthly" ? 31 : 6}
                     className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
                   />
                 </div>
