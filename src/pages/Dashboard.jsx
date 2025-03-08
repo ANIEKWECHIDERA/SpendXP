@@ -2,7 +2,15 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
 import { db, auth } from "../firebase-config";
-import { collection, onSnapshot, query, where, doc } from "firebase/firestore";
+import {
+  collection,
+  onSnapshot,
+  query,
+  where,
+  doc,
+  addDoc,
+  getDocs,
+} from "firebase/firestore";
 import { IoMdAdd } from "react-icons/io";
 import { IoFilter } from "react-icons/io5";
 import SummaryCards from "../components/DashboardComponents/SummaryCard";
@@ -121,6 +129,82 @@ const Dashboard = () => {
     fetchData();
   }, [filterMonth]);
 
+  // Function to handle income cycle transactions
+  useEffect(() => {
+    const addIncomeCycleTransactions = async () => {
+      const user = auth.currentUser;
+      if (!user || !incomeCycles) return;
+
+      const now = new Date();
+      const transactionsCol = collection(db, "transactions");
+
+      // Flatten incomeCycles into an array of cycles
+      const cycles = [
+        { ...incomeCycles.salary, id: "salary", name: "Salary" },
+        ...(incomeCycles.recurring || []).map((cycle, index) => ({
+          ...cycle,
+          id: `recurring-${index}`,
+        })),
+      ];
+
+      for (const cycle of cycles) {
+        const { amount, frequency, day, name, id: cycleId } = cycle;
+        if (!amount || day === null || day === undefined) continue;
+
+        let targetDate;
+
+        if (frequency === "monthly") {
+          targetDate = new Date(now.getFullYear(), now.getMonth(), day);
+          // If today is before the target day this month, use this month's date
+          // If today is on or after the target day, use next month's date
+          if (now.getDate() >= day) {
+            targetDate.setMonth(targetDate.getMonth() + 1);
+          }
+        } else if (frequency === "weekly") {
+          targetDate = new Date(now);
+          const currentDay = now.getDay(); // 0 = Sunday, 6 = Saturday
+          const daysToTarget = (day - currentDay + 7) % 7 || 7; // Days until next occurrence
+          targetDate.setDate(now.getDate() + daysToTarget);
+        } else {
+          continue; // Skip unsupported frequencies
+        }
+
+        const dateString = targetDate.toISOString().split("T")[0];
+        const cycleIdentifier = `${cycleId}-${dateString}`;
+
+        // Only add if today is on or after the target date
+        if (now >= targetDate) {
+          const existingQuery = query(
+            transactionsCol,
+            where("userId", "==", user.uid),
+            where("cycleIdentifier", "==", cycleIdentifier)
+          );
+          const existingDocs = await getDocs(existingQuery);
+
+          if (existingDocs.empty) {
+            await addDoc(transactionsCol, {
+              userId: user.uid,
+              type: "income",
+              amount: parseFloat(amount),
+              category: name || "Income",
+              date: dateString,
+              timestamp: new Date().toISOString(),
+              cycleIdentifier,
+              description: `${frequency} income cycle`,
+            });
+            console.log(`Added income transaction for ${dateString}`);
+          }
+        }
+      }
+    };
+
+    // Run initially and every minute
+    addIncomeCycleTransactions();
+    const interval = setInterval(addIncomeCycleTransactions, 60000);
+
+    return () => clearInterval(interval);
+  }, [incomeCycles]);
+
   const applyFilter = () => {
     setIsFilterOpen(false);
   };
@@ -147,7 +231,7 @@ const Dashboard = () => {
             expenseBreakdown={expenseBreakdown}
             currencySymbol={currencySymbol}
             loading={loading}
-            filterMonth={filterMonth} // Pass filterMonth here
+            filterMonth={filterMonth}
           />
           <BudgetVsActual
             budgetVsActual={budgetVsActual}
