@@ -21,7 +21,7 @@ const Dashboard = () => {
   });
   const [expenseBreakdown, setExpenseBreakdown] = useState({
     categories: [],
-    transactions: [], // Changed from weeklyExpenses
+    transactions: [],
   });
   const [budgetVsActual, setBudgetVsActual] = useState([]);
   const [recentTransactions, setRecentTransactions] = useState([]);
@@ -49,11 +49,10 @@ const Dashboard = () => {
             ...doc.data(),
           }));
 
-          // Apply filterMonth if set
           const filteredTransactions = filterMonth
             ? transactionsData.filter((t) => {
                 const date = new Date(t.date);
-                const [year, month] = filterMonth.split("-"); // e.g., "2025-02"
+                const [year, month] = filterMonth.split("-");
                 return (
                   date.getFullYear() === parseInt(year) &&
                   date.getMonth() === parseInt(month) - 1
@@ -86,7 +85,7 @@ const Dashboard = () => {
           setExpenseBreakdown({
             categories: categoryArray,
             transactions: filteredTransactions,
-          }); // Pass transactions
+          });
           setRecentTransactions(filteredTransactions.slice(0, 4));
         },
         (err) => console.error("Error fetching transactions:", err)
@@ -120,11 +119,10 @@ const Dashboard = () => {
     };
 
     fetchData();
-  }, [filterMonth]); // Added filterMonth as dependency
+  }, [filterMonth]);
 
   const applyFilter = () => {
     setIsFilterOpen(false);
-    // Filter logic now handled in useEffect via filterMonth
   };
 
   const resetFilter = () => {
@@ -149,6 +147,7 @@ const Dashboard = () => {
             expenseBreakdown={expenseBreakdown}
             currencySymbol={currencySymbol}
             loading={loading}
+            filterMonth={filterMonth} // Pass filterMonth here
           />
           <BudgetVsActual
             budgetVsActual={budgetVsActual}
@@ -160,6 +159,7 @@ const Dashboard = () => {
             recentTransactions={recentTransactions}
             currencySymbol={currencySymbol}
             loading={loading}
+            filterMonth={filterMonth}
           />
         </main>
         <div className="flex flex-col-reverse items-end gap-4 fixed bottom-6 right-6">

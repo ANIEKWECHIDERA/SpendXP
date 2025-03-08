@@ -20,8 +20,13 @@ ChartJS.register(
   LinearScale
 );
 
-const ExpenseBreakdown = ({ expenseBreakdown, loading, currencySymbol }) => {
-  // Calculate weekly expenses from transactions
+const ExpenseBreakdown = ({
+  expenseBreakdown,
+  loading,
+  currencySymbol,
+  filterMonth = "",
+}) => {
+  // Calculate weekly expenses from transactions based on filterMonth
   const weeklyExpenses = useMemo(() => {
     if (
       !expenseBreakdown.transactions ||
@@ -30,9 +35,17 @@ const ExpenseBreakdown = ({ expenseBreakdown, loading, currencySymbol }) => {
       return [0, 0, 0, 0]; // Default if no transactions
     }
 
-    const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    let startOfMonth, endOfMonth;
+    if (filterMonth) {
+      const [year, month] = filterMonth.split("-"); // e.g., "2025-01"
+      startOfMonth = new Date(parseInt(year), parseInt(month) - 1, 1); // First day of filtered month
+      endOfMonth = new Date(parseInt(year), parseInt(month), 0); // Last day of filtered month
+    } else {
+      const now = new Date();
+      startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1); // Current month if no filter
+      endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    }
+
     const daysInMonth = endOfMonth.getDate();
     const weekLength = Math.ceil(daysInMonth / 4); // Divide month into 4 roughly equal weeks
 
@@ -52,7 +65,7 @@ const ExpenseBreakdown = ({ expenseBreakdown, loading, currencySymbol }) => {
       });
 
     return weeks;
-  }, [expenseBreakdown.transactions]);
+  }, [expenseBreakdown.transactions, filterMonth]); // Added filterMonth as dependency
 
   // Data for Pie Chart (Spending by Category)
   const pieData = {
