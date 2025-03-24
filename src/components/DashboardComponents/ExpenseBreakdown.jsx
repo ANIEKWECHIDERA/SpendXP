@@ -10,7 +10,7 @@ import {
   LinearScale,
 } from "chart.js";
 
-// Register Chart.js components
+// Register Chart.js components for pie and bar charts
 ChartJS.register(
   ArcElement,
   Tooltip,
@@ -26,46 +26,95 @@ const ExpenseBreakdown = ({
   currencySymbol,
   filterMonth = "",
 }) => {
-  // Calculate weekly expenses from transactions based on filterMonth
+  // Calculate weekly expenses with Sunday starts, dynamic labels, and edge case handling
   const weeklyExpenses = useMemo(() => {
+    // Return default if no transactions exist
     if (
       !expenseBreakdown.transactions ||
       expenseBreakdown.transactions.length === 0
     ) {
-      return [0, 0, 0, 0]; // Default if no transactions
+      return {
+        amounts: [0, 0, 0, 0],
+        labels: ["Week 1", "Week 2", "Week 3", "Week 4"],
+      };
     }
 
+    // Determine the month’s start and end dates
     let startOfMonth, endOfMonth;
+    const monthNames = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sept",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
     if (filterMonth) {
-      const [year, month] = filterMonth.split("-"); // e.g., "2025-01"
-      startOfMonth = new Date(parseInt(year), parseInt(month) - 1, 1); // First day of filtered month
-      endOfMonth = new Date(parseInt(year), parseInt(month), 0); // Last day of filtered month
+      const [year, month] = filterMonth.split("-"); // e.g., "2025-03"
+      startOfMonth = new Date(parseInt(year), parseInt(month) - 1, 1);
+      endOfMonth = new Date(parseInt(year), parseInt(month), 0);
     } else {
       const now = new Date();
-      startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1); // Current month if no filter
+      startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
       endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
     }
 
+    const firstDayOfMonth = startOfMonth.getDay(); // 0 = Sunday, 6 = Saturday
     const daysInMonth = endOfMonth.getDate();
-    const weekLength = Math.ceil(daysInMonth / 4); // Divide month into 4 roughly equal weeks
+    const monthName = monthNames[startOfMonth.getMonth()];
 
-    const weeks = [0, 0, 0, 0]; // Four weeks
+    // Calculate week ranges (Sunday to Saturday, with last week extending to month end)
+    const weekRanges = [];
+    let currentDay = 1 - firstDayOfMonth; // Start at first Sunday (or before if partial)
+    while (currentDay <= daysInMonth && weekRanges.length < 6) {
+      // Cap at 5 weeks
+      const weekStart = Math.max(currentDay, 1); // No negative or zero days
+      // Extend the last week to the end of the month if it’s the final range
+      const isLastWeek =
+        currentDay + 6 >= daysInMonth || weekRanges.length === 4;
+      const weekEnd = isLastWeek
+        ? daysInMonth
+        : Math.min(currentDay + 6, daysInMonth);
+      weekRanges.push({
+        start: weekStart,
+        end: weekEnd,
+        label: `${monthName} ${weekStart}-${weekEnd}`,
+      });
+      currentDay += 7; // Move to next Sunday
+    }
+
+    // Initialize amounts for each week
+    const amounts = Array(weekRanges.length).fill(0);
+
+    // Assign transactions to weeks
     expenseBreakdown.transactions
       .filter((t) => t.type === "expense")
       .forEach((transaction) => {
         const date = new Date(transaction.date);
         if (date >= startOfMonth && date <= endOfMonth) {
           const dayOfMonth = date.getDate();
-          const weekIndex = Math.min(
-            Math.floor((dayOfMonth - 1) / weekLength),
-            3
-          ); // 0-3
-          weeks[weekIndex] = (weeks[weekIndex] || 0) + transaction.amount;
+          // Find which week this day belongs to
+          const weekIndex = weekRanges.findIndex(
+            (range) => dayOfMonth >= range.start && dayOfMonth <= range.end
+          );
+          if (weekIndex !== -1) {
+            amounts[weekIndex] = (amounts[weekIndex] || 0) + transaction.amount;
+          }
         }
       });
 
-    return weeks;
-  }, [expenseBreakdown.transactions, filterMonth]); // Added filterMonth as dependency
+    // Return amounts and dynamic labels
+    return {
+      amounts,
+      labels: weekRanges.map((range) => range.label),
+    };
+  }, [expenseBreakdown.transactions, filterMonth]);
 
   // Data for Pie Chart (Spending by Category)
   const pieData = {
@@ -109,11 +158,11 @@ const ExpenseBreakdown = ({
 
   // Data for Bar Chart (Weekly Expenses)
   const barData = {
-    labels: ["Week 1", "Week 2", "Week 3", "Week 4"],
+    labels: weeklyExpenses.labels,
     datasets: [
       {
         label: "Weekly Expenses",
-        data: weeklyExpenses,
+        data: weeklyExpenses.amounts,
         backgroundColor: "#003F51",
         borderColor: "#FFE379",
         borderWidth: 1,
@@ -212,7 +261,7 @@ const ExpenseBreakdown = ({
             </svg>
             <span className="sr-only">Loading...</span>
           </div>
-        ) : weeklyExpenses.every((w) => w === 0) ? (
+        ) : weeklyExpenses.amounts.every((w) => w === 0) ? (
           <p className="text-gray-500 text-center py-4">
             No weekly expense data available yet.
           </p>
