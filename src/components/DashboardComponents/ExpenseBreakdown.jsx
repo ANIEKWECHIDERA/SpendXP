@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pie, Bar } from "react-chartjs-2";
 import {
   Chart as ChartJS,
@@ -9,8 +9,9 @@ import {
   CategoryScale,
   LinearScale,
 } from "chart.js";
+import { formatDateForInput } from "../../utils/settingsDefaults";
+import { useSettings } from "../../Context/CurrencyContext";
 
-// Register Chart.js components for pie and bar charts
 ChartJS.register(
   ArcElement,
   Tooltip,
@@ -20,103 +21,164 @@ ChartJS.register(
   LinearScale
 );
 
+const MAX_WEEKS_PER_PAGE = 10;
+
+const getWeekStart = (date) => {
+  const weekStart = new Date(date);
+  weekStart.setHours(0, 0, 0, 0);
+  weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+  return weekStart;
+};
+
+const formatShortDate = (date) => {
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
+};
+
+const formatLongDate = (date) => {
+  return date.toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+};
+
 const ExpenseBreakdown = ({
   expenseBreakdown,
   loading,
-  currencySymbol,
-  filterMonth = "",
+  startDate = "",
+  endDate = "",
 }) => {
-  // Calculate weekly expenses with Sunday starts, dynamic labels, and edge case handling
-  const weeklyExpenses = useMemo(() => {
-    // Return default if no transactions exist
-    if (
-      !expenseBreakdown.transactions ||
-      expenseBreakdown.transactions.length === 0
-    ) {
+  const { formatDisplayAmount } = useSettings();
+  const [selectedWeekKey, setSelectedWeekKey] = useState(null);
+  const [currentWeekPage, setCurrentWeekPage] = useState(0);
+
+  const weeklyExpenseData = useMemo(() => {
+    const expenseTransactions = (expenseBreakdown.transactions || []).filter(
+      (transaction) => transaction.type === "expense"
+    );
+
+    if (expenseTransactions.length === 0) {
       return {
-        amounts: [0, 0, 0, 0],
-        labels: ["Week 1", "Week 2", "Week 3", "Week 4"],
+        weekBuckets: [],
+        visibleWeeks: [],
+        totalPages: 0,
+        dailyBuckets: [],
       };
     }
 
-    // Determine the month’s start and end dates
-    let startOfMonth, endOfMonth;
-    const monthNames = [
-      "Jan",
-      "Feb",
-      "Mar",
-      "Apr",
-      "May",
-      "Jun",
-      "Jul",
-      "Aug",
-      "Sept",
-      "Oct",
-      "Nov",
-      "Dec",
-    ];
-    if (filterMonth) {
-      const [year, month] = filterMonth.split("-"); // e.g., "2025-03"
-      startOfMonth = new Date(parseInt(year), parseInt(month) - 1, 1);
-      endOfMonth = new Date(parseInt(year), parseInt(month), 0);
-    } else {
-      const now = new Date();
-      startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-      endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    }
+    const parsedDates = expenseTransactions
+      .map((transaction) => new Date(transaction.date))
+      .filter((date) => !Number.isNaN(date.getTime()));
 
-    const firstDayOfMonth = startOfMonth.getDay(); // 0 = Sunday, 6 = Saturday
-    const daysInMonth = endOfMonth.getDate();
-    const monthName = monthNames[startOfMonth.getMonth()];
+    const fallbackStart = parsedDates.reduce(
+      (earliest, current) => (current < earliest ? current : earliest),
+      parsedDates[0]
+    );
+    const fallbackEnd = parsedDates.reduce(
+      (latest, current) => (current > latest ? current : latest),
+      parsedDates[0]
+    );
 
-    // Calculate week ranges (Sunday to Saturday, with last week extending to month end)
-    const weekRanges = [];
-    let currentDay = 1 - firstDayOfMonth; // Start at first Sunday (or before if partial)
-    while (currentDay <= daysInMonth && weekRanges.length < 6) {
-      // Cap at 5 weeks
-      const weekStart = Math.max(currentDay, 1); // No negative or zero days
-      // Extend the last week to the end of the month if it’s the final range
-      const isLastWeek =
-        currentDay + 6 >= daysInMonth || weekRanges.length === 4;
-      const weekEnd = isLastWeek
-        ? daysInMonth
-        : Math.min(currentDay + 6, daysInMonth);
-      weekRanges.push({
-        start: weekStart,
-        end: weekEnd,
-        label: `${monthName} ${weekStart}-${weekEnd}`,
-      });
-      currentDay += 7; // Move to next Sunday
-    }
+    const rangeStart = startDate ? new Date(startDate) : fallbackStart;
+    const rangeEnd = endDate ? new Date(endDate) : fallbackEnd;
 
-    // Initialize amounts for each week
-    const amounts = Array(weekRanges.length).fill(0);
+    const weekTotals = new Map();
+    expenseTransactions.forEach((transaction) => {
+      const transactionDate = new Date(transaction.date);
+      if (Number.isNaN(transactionDate.getTime())) return;
 
-    // Assign transactions to weeks
-    expenseBreakdown.transactions
-      .filter((t) => t.type === "expense")
-      .forEach((transaction) => {
-        const date = new Date(transaction.date);
-        if (date >= startOfMonth && date <= endOfMonth) {
-          const dayOfMonth = date.getDate();
-          // Find which week this day belongs to
-          const weekIndex = weekRanges.findIndex(
-            (range) => dayOfMonth >= range.start && dayOfMonth <= range.end
-          );
-          if (weekIndex !== -1) {
-            amounts[weekIndex] = (amounts[weekIndex] || 0) + transaction.amount;
-          }
+      const weekStart = getWeekStart(transactionDate);
+      const weekKey = formatDateForInput(weekStart);
+      const existing = weekTotals.get(weekKey) || {
+        key: weekKey,
+        weekStart,
+        weekEnd: new Date(weekStart),
+        total: 0,
+        transactions: [],
+      };
+
+      existing.weekEnd = new Date(weekStart);
+      existing.weekEnd.setDate(existing.weekEnd.getDate() + 6);
+      existing.total += transaction.amount;
+      existing.transactions.push(transaction);
+      weekTotals.set(weekKey, existing);
+    });
+
+    const weekBuckets = [];
+    const cursor = getWeekStart(rangeStart);
+    const finalWeek = getWeekStart(rangeEnd);
+
+    while (cursor <= finalWeek) {
+      const key = formatDateForInput(cursor);
+      const fromMap = weekTotals.get(key);
+      weekBuckets.push(
+        fromMap || {
+          key,
+          weekStart: new Date(cursor),
+          weekEnd: new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 6),
+          total: 0,
+          transactions: [],
         }
-      });
+      );
+      cursor.setDate(cursor.getDate() + 7);
+    }
 
-    // Return amounts and dynamic labels
+    const totalPages = Math.max(
+      1,
+      Math.ceil(weekBuckets.length / MAX_WEEKS_PER_PAGE)
+    );
+    const safePage = Math.min(currentWeekPage, totalPages - 1);
+    const startIndex = safePage * MAX_WEEKS_PER_PAGE;
+    const visibleWeeks = weekBuckets.slice(
+      startIndex,
+      startIndex + MAX_WEEKS_PER_PAGE
+    );
+
+    const selectedWeek = selectedWeekKey
+      ? weekBuckets.find((week) => week.key === selectedWeekKey)
+      : null;
+
+    const dailyBuckets = selectedWeek
+      ? Array.from({ length: 7 }, (_, index) => {
+          const day = new Date(selectedWeek.weekStart);
+          day.setDate(day.getDate() + index);
+          const dayKey = formatDateForInput(day);
+          const total = selectedWeek.transactions
+            .filter((transaction) => transaction.date === dayKey)
+            .reduce((sum, transaction) => sum + transaction.amount, 0);
+
+          return {
+            key: dayKey,
+            label: formatLongDate(day),
+            total,
+          };
+        })
+      : [];
+
     return {
-      amounts,
-      labels: weekRanges.map((range) => range.label),
+      weekBuckets,
+      visibleWeeks,
+      totalPages,
+      safePage,
+      selectedWeek,
+      dailyBuckets,
     };
-  }, [expenseBreakdown.transactions, filterMonth]);
+  }, [
+    currentWeekPage,
+    endDate,
+    expenseBreakdown.transactions,
+    selectedWeekKey,
+    startDate,
+  ]);
 
-  // Data for Pie Chart (Spending by Category)
+  useEffect(() => {
+    setSelectedWeekKey(null);
+    setCurrentWeekPage(0);
+  }, [startDate, endDate]);
+
   const pieData = {
     labels: expenseBreakdown.categories.map((c) => c.name),
     datasets: [
@@ -142,27 +204,33 @@ const ExpenseBreakdown = ({
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
-      legend: {
-        position: "bottom",
-        labels: { color: "#003F51", font: { size: 14, weight: "bold" } },
-      },
       tooltip: {
-        backgroundColor: "#003F51",
-        titleColor: "#ffffff",
-        bodyColor: "#ffffff",
-        borderColor: "#FFE379",
-        borderWidth: 1,
+        callbacks: {
+          label: (context) => {
+            const label = context.label || "Category";
+            return `${label}: ${formatDisplayAmount(context.parsed)}`;
+          },
+        },
       },
     },
   };
 
-  // Data for Bar Chart (Weekly Expenses)
+  const chartRows = selectedWeekKey
+    ? weeklyExpenseData.dailyBuckets
+    : weeklyExpenseData.visibleWeeks.map((week) => ({
+        key: week.key,
+        label: `${formatShortDate(week.weekStart)} - ${formatShortDate(
+          week.weekEnd
+        )}`,
+        total: week.total,
+      }));
+
   const barData = {
-    labels: weeklyExpenses.labels,
+    labels: chartRows.map((row) => row.label),
     datasets: [
       {
-        label: "Weekly Expenses",
-        data: weeklyExpenses.amounts,
+        label: selectedWeekKey ? "Daily Expenses" : "Weekly Expenses",
+        data: chartRows.map((row) => row.total),
         backgroundColor: "#003F51",
         borderColor: "#FFE379",
         borderWidth: 1,
@@ -173,13 +241,30 @@ const ExpenseBreakdown = ({
   const barOptions = {
     responsive: true,
     maintainAspectRatio: false,
+    onClick: (_event, elements) => {
+      if (selectedWeekKey || elements.length === 0) return;
+      const clickedIndex = elements[0].index;
+      const clickedWeek = weeklyExpenseData.visibleWeeks[clickedIndex];
+      if (clickedWeek) {
+        setSelectedWeekKey(clickedWeek.key);
+      }
+    },
     scales: {
       x: {
-        ticks: { color: "#003F51", font: { size: 10 } },
+        ticks: {
+          color: "#003F51",
+          font: { size: chartRows.length > 8 ? 9 : 10 },
+          maxRotation: selectedWeekKey ? 0 : 35,
+          minRotation: selectedWeekKey ? 0 : 20,
+        },
         grid: { display: false },
       },
       y: {
-        ticks: { color: "#003F51", font: { size: 10 } },
+        ticks: {
+          color: "#003F51",
+          font: { size: 10 },
+          callback: (value) => formatDisplayAmount(value),
+        },
         grid: { color: "#e5e7eb" },
         beginAtZero: true,
       },
@@ -193,12 +278,14 @@ const ExpenseBreakdown = ({
         borderColor: "#FFE379",
         borderWidth: 1,
         callbacks: {
-          label: (context) =>
-            `${currencySymbol}${context.parsed.y.toLocaleString()}`,
+          label: (context) => formatDisplayAmount(context.parsed.y),
         },
       },
     },
   };
+
+  const showPagination =
+    !selectedWeekKey && weeklyExpenseData.totalPages > 1;
 
   return (
     <section className="space-y-6 mb-6">
@@ -238,9 +325,27 @@ const ExpenseBreakdown = ({
       </div>
 
       <div className="bg-white p-4 rounded-lg shadow-md">
-        <h2 className="text-lg font-semibold text-[#003F51] mb-3">
-          Weekly Expenses
-        </h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-[#003F51]">
+              {selectedWeekKey ? "Daily Expenses" : "Weekly Expenses"}
+            </h2>
+            <p className="text-xs text-gray-500">
+              {selectedWeekKey
+                ? "Viewing a single week. Use the button to return to weekly totals."
+                : "Tap a week bar to drill into its daily breakdown."}
+            </p>
+          </div>
+          {selectedWeekKey ? (
+            <button
+              type="button"
+              onClick={() => setSelectedWeekKey(null)}
+              className="px-3 py-2 rounded-md bg-[#FFE379] text-[#003F51] text-sm font-medium hover:bg-[#FFD94C] transition-colors duration-150"
+            >
+              Back to Weeks
+            </button>
+          ) : null}
+        </div>
         {loading ? (
           <div role="status" className="mt-1 flex justify-center">
             <svg
@@ -261,14 +366,48 @@ const ExpenseBreakdown = ({
             </svg>
             <span className="sr-only">Loading...</span>
           </div>
-        ) : weeklyExpenses.amounts.every((w) => w === 0) ? (
+        ) : chartRows.length === 0 || chartRows.every((row) => row.total === 0) ? (
           <p className="text-gray-500 text-center py-4">
             No weekly expense data available yet.
           </p>
         ) : (
-          <div className="h-64">
-            <Bar data={barData} options={barOptions} />
-          </div>
+          <>
+            <div className="h-72">
+              <Bar data={barData} options={barOptions} />
+            </div>
+            {showPagination ? (
+              <div className="mt-4 flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCurrentWeekPage((prev) => Math.max(prev - 1, 0))
+                  }
+                  disabled={weeklyExpenseData.safePage === 0}
+                  className="px-3 py-2 rounded-md bg-gray-100 text-[#003F51] text-sm font-medium hover:bg-gray-200 disabled:opacity-50"
+                >
+                  Newer Weeks
+                </button>
+                <p className="text-xs text-gray-500 text-center">
+                  Page {weeklyExpenseData.safePage + 1} of{" "}
+                  {weeklyExpenseData.totalPages}
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCurrentWeekPage((prev) =>
+                      Math.min(prev + 1, weeklyExpenseData.totalPages - 1)
+                    )
+                  }
+                  disabled={
+                    weeklyExpenseData.safePage >= weeklyExpenseData.totalPages - 1
+                  }
+                  className="px-3 py-2 rounded-md bg-gray-100 text-[#003F51] text-sm font-medium hover:bg-gray-200 disabled:opacity-50"
+                >
+                  Older Weeks
+                </button>
+              </div>
+            ) : null}
+          </>
         )}
       </div>
     </section>

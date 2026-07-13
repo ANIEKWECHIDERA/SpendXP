@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { db, auth } from "../../firebase-config";
 import {
@@ -16,13 +16,15 @@ import {
   IoChevronForwardCircle,
   IoClose,
 } from "react-icons/io5";
+import { useSettings } from "../../Context/CurrencyContext";
 
 const RecentTransactions = ({
-  recentTransactions,
-  currencySymbol,
   loading,
-  filterMonth = "",
+  defaultStartDate = "",
+  defaultEndDate = "",
 }) => {
+  const { currencySymbol, formatDisplayAmount, convertToBaseCurrency, convertFromBaseCurrency } =
+    useSettings();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isActionModalOpen, setIsActionModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -70,31 +72,19 @@ const RecentTransactions = ({
     }
   }, []);
 
-  // Apply filterMonth from Dashboard or modal filters
   useEffect(() => {
     let filtered = allTransactions;
+    const effectiveStartDate = startDate || defaultStartDate;
+    const effectiveEndDate = endDate || defaultEndDate;
 
-    if (startDate) {
+    if (effectiveStartDate) {
       filtered = filtered.filter(
-        (t) => new Date(t.date) >= new Date(startDate)
+        (t) => t.date >= effectiveStartDate
       );
-    } else if (filterMonth) {
-      const [year, month] = filterMonth.split("-");
-      filtered = filtered.filter((t) => {
-        const date = new Date(t.date);
-        return (
-          date.getFullYear() === parseInt(year) &&
-          date.getMonth() === parseInt(month) - 1
-        );
-      });
     }
 
-    if (endDate) {
-      filtered = filtered.filter((t) => new Date(t.date) <= new Date(endDate));
-    } else if (filterMonth && !startDate) {
-      const [year, month] = filterMonth.split("-");
-      const endOfMonth = new Date(parseInt(year), parseInt(month), 0);
-      filtered = filtered.filter((t) => new Date(t.date) <= endOfMonth);
+    if (effectiveEndDate) {
+      filtered = filtered.filter((t) => t.date <= effectiveEndDate);
     }
 
     // Re-sort filtered transactions to ensure datetime order
@@ -110,7 +100,7 @@ const RecentTransactions = ({
 
     setFilteredTransactions(filtered);
     setCurrentPage(1);
-  }, [startDate, endDate, filterMonth, allTransactions]);
+  }, [allTransactions, defaultEndDate, defaultStartDate, endDate, startDate]);
 
   const indexOfLastTransaction = currentPage * transactionsPerPage;
   const indexOfFirstTransaction = indexOfLastTransaction - transactionsPerPage;
@@ -129,9 +119,11 @@ const RecentTransactions = ({
     try {
       await updateDoc(doc(db, "transactions", editTransaction.id), {
         category: editTransaction.category,
-        amount: parseFloat(editTransaction.amount),
+        amount: convertToBaseCurrency(parseFloat(editTransaction.amount)),
         date: editTransaction.date,
         description: editTransaction.description,
+        displayCurrency: null,
+        displayAmount: null,
         // timestamp: new Date().toISOString(),
       });
       setIsEditModalOpen(false);
@@ -156,7 +148,10 @@ const RecentTransactions = ({
   };
 
   const openEditModal = () => {
-    setEditTransaction({ ...selectedTransaction });
+    setEditTransaction({
+      ...selectedTransaction,
+      amount: convertFromBaseCurrency(selectedTransaction.amount).toFixed(2),
+    });
     setIsActionModalOpen(false);
     setIsEditModalOpen(true);
   };
@@ -213,13 +208,18 @@ const RecentTransactions = ({
       ) : (
         <>
           <ul className="space-y-3">
-            {filteredTransactions.slice(0, 4).map((transaction, index) => (
+            {filteredTransactions.slice(0, 4).map((transaction) => (
               <li
                 key={transaction.id} // Use transaction.id for uniqueness
                 className="flex justify-between items-center border-b border-gray-200 pb-2 last:border-b-0"
               >
                 <div>
                   <p className="text-sm font-medium">{transaction.category}</p>
+                  {transaction.description ? (
+                    <p className="text-xs text-gray-600">
+                      {transaction.description}
+                    </p>
+                  ) : null}
                   <p className="text-xs text-gray-500">{transaction.date}</p>
                 </div>
                 <p
@@ -230,8 +230,7 @@ const RecentTransactions = ({
                   }`}
                 >
                   {transaction.type === "income" ? "+" : "-"}
-                  {currencySymbol}
-                  {transaction.amount.toLocaleString()}
+                  {formatDisplayAmount(transaction.amount)}
                 </p>
               </li>
             ))}
@@ -283,7 +282,7 @@ const RecentTransactions = ({
                     </label>
                     <input
                       type="date"
-                      value={startDate}
+                      value={startDate || defaultStartDate}
                       onChange={(e) => setStartDate(e.target.value)}
                       className="mt-1 w-full p-1 sm:p-2 border border-gray-300 rounded-md text-sm focus:ring-[#003F51] focus:border-[#003F51]"
                     />
@@ -294,7 +293,7 @@ const RecentTransactions = ({
                     </label>
                     <input
                       type="date"
-                      value={endDate}
+                      value={endDate || defaultEndDate}
                       onChange={(e) => setEndDate(e.target.value)}
                       className="mt-1 w-full p-1 sm:p-2 border border-gray-300 rounded-md text-sm focus:ring-[#003F51] focus:border-[#003F51]"
                     />
@@ -308,6 +307,7 @@ const RecentTransactions = ({
                   <thead className="sticky top-0 bg-[#003F51] text-white">
                     <tr>
                       <th className="p-2 text-left rounded-tl-lg">Category</th>
+                      <th className="p-2 text-left">Description</th>
                       <th className="p-2 text-right">Amount</th>
                       <th className="p-2 text-right rounded-tr-lg">Date</th>
                     </tr>
@@ -319,6 +319,9 @@ const RecentTransactions = ({
                         className="border-b border-gray-200 last:border-b-0 hover:bg-gray-100"
                       >
                         <td className="p-2">{transaction.category}</td>
+                        <td className="p-2 text-gray-600">
+                          {transaction.description || "-"}
+                        </td>
                         <td className="p-2 text-right">
                           <div className="flex items-center justify-end gap-2">
                             <span
@@ -329,8 +332,7 @@ const RecentTransactions = ({
                               }`}
                             >
                               {transaction.type === "income" ? "+" : "-"}
-                              {currencySymbol}
-                              {transaction.amount.toLocaleString()}
+                              {formatDisplayAmount(transaction.amount)}
                             </span>
                             <button
                               onClick={() => openActionModal(transaction)}

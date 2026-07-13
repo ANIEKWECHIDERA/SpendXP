@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -12,6 +12,7 @@ import {
   Filler,
 } from "chart.js";
 import { Line, Bar } from "react-chartjs-2";
+import { useSettings } from "../../Context/CurrencyContext";
 
 ChartJS.register(
   CategoryScale,
@@ -25,7 +26,8 @@ ChartJS.register(
   Filler
 );
 
-const OverviewCharts = ({ transactions, currencySymbol }) => {
+const OverviewCharts = ({ transactions }) => {
+  const { formatDisplayAmount } = useSettings();
   const now = new Date();
   const months = [
     "Jan",
@@ -43,15 +45,18 @@ const OverviewCharts = ({ transactions, currencySymbol }) => {
   ];
 
   const monthlyExpenses = useMemo(() => {
+    const currentYear = new Date().getFullYear();
     const expenses = Array(12).fill(0);
+
     transactions
-      .filter((t) => t.type === "expense")
-      .forEach((t) => {
-        const month = new Date(t.date).getMonth();
-        if (new Date(t.date).getFullYear() === now.getFullYear()) {
-          expenses[month] += t.amount;
+      .filter((transaction) => transaction.type === "expense")
+      .forEach((transaction) => {
+        const transactionDate = new Date(transaction.date);
+        if (transactionDate.getFullYear() === currentYear) {
+          expenses[transactionDate.getMonth()] += transaction.amount;
         }
       });
+
     return expenses;
   }, [transactions]);
 
@@ -62,53 +67,58 @@ const OverviewCharts = ({ transactions, currencySymbol }) => {
     fourWeeksAgo.setDate(today.getDate() - 28);
 
     transactions
-      .filter((t) => t.type === "expense" && new Date(t.date) >= fourWeeksAgo)
-      .forEach((t) => {
+      .filter(
+        (transaction) =>
+          transaction.type === "expense" &&
+          new Date(transaction.date) >= fourWeeksAgo
+      )
+      .forEach((transaction) => {
         const daysDiff = Math.floor(
-          (today - new Date(t.date)) / (1000 * 60 * 60 * 24)
+          (today - new Date(transaction.date)) / (1000 * 60 * 60 * 24)
         );
         const weekIndex = Math.min(Math.floor(daysDiff / 7), 3);
-        weeks[weekIndex] += t.amount;
+        weeks[weekIndex] += transaction.amount;
       });
+
     return weeks.reverse();
   }, [transactions]);
 
   const savingsTrend = useMemo(() => {
     const trend = {};
-    const startDate = new Date(now);
-    startDate.setMonth(now.getMonth() - 11); // 11 months ago + current = 12 months
+    const startDate = new Date();
+    startDate.setMonth(now.getMonth() - 11);
 
-    transactions.forEach((t) => {
-      const transDate = new Date(t.date);
-      if (transDate >= startDate) {
-        const yearMonthKey = `${transDate.getFullYear()}-${String(
-          transDate.getMonth() + 1
-        ).padStart(2, "0")}`; // e.g., "2025-02"
+    transactions.forEach((transaction) => {
+      const transactionDate = new Date(transaction.date);
+      if (transactionDate >= startDate) {
+        const yearMonthKey = `${transactionDate.getFullYear()}-${String(
+          transactionDate.getMonth() + 1
+        ).padStart(2, "0")}`;
+
         trend[yearMonthKey] =
           (trend[yearMonthKey] || 0) +
-          (t.type === "income" ? t.amount : -t.amount);
+          (transaction.type === "income"
+            ? transaction.amount
+            : -transaction.amount);
       }
     });
 
-    // Create arrays for data and labels, only including months with data
     const data = [];
     const labels = [];
-    let current = new Date(startDate);
-    for (let i = 0; i < 12; i++) {
+    const current = new Date(startDate);
+
+    for (let i = 0; i < 12; i += 1) {
       const key = `${current.getFullYear()}-${String(
         current.getMonth() + 1
       ).padStart(2, "0")}`;
-      const value = trend[key] || 0;
-      if (value !== 0) {
-        // Only include months with non-zero data
-        data.push(value);
-        labels.push(months[current.getMonth()]);
-      }
+
+      data.push(trend[key] || 0);
+      labels.push(months[current.getMonth()]);
       current.setMonth(current.getMonth() + 1);
     }
 
     return { data, labels };
-  }, [transactions]);
+  }, [months, now, transactions]);
 
   const monthlyExpensesData = {
     labels: months,
@@ -137,11 +147,11 @@ const OverviewCharts = ({ transactions, currencySymbol }) => {
   };
 
   const savingsTrendData = {
-    labels: savingsTrend.labels, // Dynamic labels with only active months
+    labels: savingsTrend.labels,
     datasets: [
       {
         label: "Savings Trend",
-        data: savingsTrend.data, // Filtered data with only active months
+        data: savingsTrend.data,
         borderColor: "#003F51",
         backgroundColor: "rgba(0, 63, 81, 0.1)",
         fill: true,
@@ -156,7 +166,11 @@ const OverviewCharts = ({ transactions, currencySymbol }) => {
     plugins: {
       legend: {
         position: "top",
-        labels: { color: "#003F51", font: { size: 12 } },
+        labels: {
+          color: "#003F51",
+          boxWidth: 12,
+          font: { size: 10 },
+        },
       },
       tooltip: {
         backgroundColor: "#003F51",
@@ -165,8 +179,7 @@ const OverviewCharts = ({ transactions, currencySymbol }) => {
         borderColor: "#FFE379",
         borderWidth: 1,
         callbacks: {
-          label: (context) =>
-            `${currencySymbol}${context.parsed.y.toLocaleString()}`,
+          label: (context) => formatDisplayAmount(context.parsed.y),
         },
       },
     },
@@ -174,15 +187,17 @@ const OverviewCharts = ({ transactions, currencySymbol }) => {
       x: {
         ticks: {
           color: "#003F51",
-          font: { size: 10 },
+          maxRotation: 0,
+          minRotation: 0,
+          font: { size: 9 },
         },
         grid: { display: false },
       },
       y: {
         ticks: {
           color: "#003F51",
-          font: { size: 10 },
-          callback: (value) => `${currencySymbol}${value.toLocaleString()}`,
+          font: { size: 9 },
+          callback: (value) => formatDisplayAmount(value),
         },
         grid: { color: "#E5E7EB" },
         beginAtZero: true,
@@ -190,15 +205,15 @@ const OverviewCharts = ({ transactions, currencySymbol }) => {
     },
   };
 
-  const hasData = (data) => data.some((val) => val !== 0);
+  const hasData = (data) => data.some((value) => value !== 0);
 
   return (
     <section className="space-y-4 mb-6 sm:space-y-6">
       <div className="bg-white p-3 rounded-lg shadow-sm sm:p-4">
-        <h2 className="text-base font-semibold text-[#003F51] mb-2 sm:text-lg">
+        <h2 className="text-sm font-semibold text-[#003F51] mb-2 sm:text-lg">
           Monthly Expenses
         </h2>
-        <div className="h-60 sm:h-72 md:h-80">
+        <div className="h-56 sm:h-72 md:h-80">
           {hasData(monthlyExpenses) ? (
             <Bar data={monthlyExpensesData} options={chartOptions} />
           ) : (
@@ -210,10 +225,10 @@ const OverviewCharts = ({ transactions, currencySymbol }) => {
       </div>
 
       <div className="bg-white p-3 rounded-lg shadow-sm sm:p-4">
-        <h2 className="text-base font-semibold text-[#003F51] mb-2 sm:text-lg">
+        <h2 className="text-sm font-semibold text-[#003F51] mb-2 sm:text-lg">
           Weekly Expenses (Last 4 Weeks)
         </h2>
-        <div className="h-60 sm:h-72 md:h-80">
+        <div className="h-56 sm:h-72 md:h-80">
           {hasData(weeklyExpenses) ? (
             <Bar data={weeklyExpensesData} options={chartOptions} />
           ) : (
@@ -225,10 +240,10 @@ const OverviewCharts = ({ transactions, currencySymbol }) => {
       </div>
 
       <div className="bg-white p-3 rounded-lg shadow-sm sm:p-4">
-        <h2 className="text-base font-semibold text-[#003F51] mb-2 sm:text-lg">
+        <h2 className="text-sm font-semibold text-[#003F51] mb-2 sm:text-lg">
           Savings Trend (12 Months)
         </h2>
-        <div className="h-60 sm:h-72 md:h-80">
+        <div className="h-56 sm:h-72 md:h-80">
           {hasData(savingsTrend.data) ? (
             <Line data={savingsTrendData} options={chartOptions} />
           ) : (

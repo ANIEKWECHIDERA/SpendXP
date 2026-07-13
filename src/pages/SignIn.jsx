@@ -18,8 +18,9 @@ const SignIn = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loadingAction, setLoadingAction] = useState("");
   const navigate = useNavigate();
+  const isLoading = loadingAction !== "";
 
   // Animation variants
   const formVariants = {
@@ -30,7 +31,7 @@ const SignIn = () => {
   // Email/Password Sign-In
   const handleSignIn = async (e) => {
     e.preventDefault();
-    setLoading(true);
+    setLoadingAction("email");
     setError("");
 
     try {
@@ -42,13 +43,13 @@ const SignIn = () => {
       );
       console.error("Sign-in error:", err); // Log for debugging
     } finally {
-      setLoading(false);
+      setLoadingAction("");
     }
   };
 
   // Google Sign-In
   const handleGoogleSignIn = async () => {
-    setLoading(true);
+    setLoadingAction("google");
     setError("");
     const provider = new GoogleAuthProvider();
 
@@ -61,7 +62,7 @@ const SignIn = () => {
       );
       console.error("Google sign-in error:", err); // Log for debugging
     } finally {
-      setLoading(false);
+      setLoadingAction("");
     }
   };
 
@@ -107,26 +108,35 @@ const SignIn = () => {
                   )}
                   <Button
                     type="submit"
-                    disabled={loading}
+                    disabled={isLoading}
                     className={`w-full py-3 text-lg font-semibold text-white bg-[#003F51] rounded-lg hover:bg-[#084757] transition-colors duration-200 shadow-md ${
-                      loading ? "opacity-50 cursor-not-allowed" : ""
+                      isLoading ? "opacity-50 cursor-not-allowed" : ""
                     }`}
                   >
-                    {loading ? "Signing In..." : "Sign In"}
+                    {loadingAction === "email" ? "Signing In..." : "Sign In"}
                   </Button>
                 </form>
 
-                {/* Google Sign-In Button */}
+                <div className="mt-6 flex items-center gap-3">
+                  <div className="h-px flex-1 bg-gray-200" />
+                  <span className="text-xs font-medium uppercase tracking-[0.2em] text-gray-400">
+                    or
+                  </span>
+                  <div className="h-px flex-1 bg-gray-200" />
+                </div>
+
                 <div className="mt-6">
                   <Button
                     onClick={handleGoogleSignIn}
-                    disabled={loading}
+                    disabled={isLoading}
                     className={`w-full py-3 text-lg font-semibold text-gray-800 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors duration-200 shadow-md flex items-center justify-center gap-2 ${
-                      loading ? "opacity-50 cursor-not-allowed" : ""
+                      isLoading ? "opacity-50 cursor-not-allowed" : ""
                     }`}
                   >
                     <FcGoogle size={24} />
-                    {loading ? "Processing..." : "Sign In with Google"}
+                    {loadingAction === "google"
+                      ? "Connecting to Google..."
+                      : "Continue with Google"}
                   </Button>
                 </div>
 

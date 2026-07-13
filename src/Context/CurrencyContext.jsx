@@ -1,33 +1,68 @@
-// src/context/SettingsContext.jsx
-import React, { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useMemo, useState, useEffect } from "react";
 import { auth, db } from "../firebase-config";
 import { doc, onSnapshot } from "firebase/firestore";
-
-const currencies = [
-  { code: "USD", symbol: "$" },
-  { code: "EUR", symbol: "€" },
-  { code: "GBP", symbol: "£" },
-  { code: "JPY", symbol: "¥" },
-  { code: "NGN", symbol: "₦" },
-];
+import {
+  defaultBudgetSettings,
+  defaultNotifications,
+  defaultAnalyticsPreferences,
+  normalizeNotifications,
+  normalizeAnalyticsPreferences,
+} from "../utils/settingsDefaults";
+import {
+  BASE_CURRENCY,
+  DEFAULT_CURRENCY_RATES,
+  DEFAULT_RATES_UPDATED_AT,
+  getCurrencySymbol,
+  getSupportedRates,
+  convertFromBaseCurrency as convertFromBase,
+  convertToBaseCurrency as convertToBase,
+  formatDisplayAmount as formatBaseDisplayAmount,
+  fetchLatestCurrencyRates,
+} from "../utils/currencyUtils";
 
 const SettingsContext = createContext();
 
 export const SettingsProvider = ({ children }) => {
-  const [currency, setCurrency] = useState("NGN");
-  const [currencySymbol, setCurrencySymbol] = useState("₦");
+  const [currency, setCurrency] = useState(BASE_CURRENCY);
+  const [currencySymbol, setCurrencySymbol] = useState("\u20A6");
   const [incomeCycles, setIncomeCycles] = useState({
-    salary: { amount: 0, dayOfMonth: 1 },
+    salary: { amount: 0, day: null, frequency: "monthly" },
     recurring: [],
   });
-  const [budgetSettings, setBudgetSettings] = useState({
-    monthlySavingsGoal: 0,
-    monthlyExpenseLimit: 0,
-  });
-  const [isInitialized, setIsInitialized] = useState(false); // Track initialization
+  const [budgetSettings, setBudgetSettings] = useState(defaultBudgetSettings);
+  const [notifications, setNotifications] = useState(defaultNotifications);
+  const [analyticsPreferences, setAnalyticsPreferences] = useState(
+    defaultAnalyticsPreferences
+  );
+  const [exchangeRates, setExchangeRates] = useState(DEFAULT_CURRENCY_RATES);
+  const [exchangeRatesUpdatedAt, setExchangeRatesUpdatedAt] = useState(
+    DEFAULT_RATES_UPDATED_AT
+  );
+  const [isInitialized, setIsInitialized] = useState(false);
 
   useEffect(() => {
-    // Listen to auth state changes to ensure user is available
+    let isMounted = true;
+
+    const loadRates = async () => {
+      try {
+        const latestRates = await fetchLatestCurrencyRates();
+        if (!isMounted) return;
+
+        setExchangeRates(latestRates.rates);
+        setExchangeRatesUpdatedAt(latestRates.updatedAt);
+      } catch (err) {
+        console.error("Failed to load exchange rates:", err);
+      }
+    };
+
+    loadRates();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
     const unsubscribeAuth = auth.onAuthStateChanged((user) => {
       if (user) {
         const settingsRef = doc(db, "userSettings", user.uid);
@@ -36,17 +71,12 @@ export const SettingsProvider = ({ children }) => {
           (docSnapshot) => {
             if (docSnapshot.exists()) {
               const data = docSnapshot.data();
-              const userCurrency = data.currency || "NGN";
+              const userCurrency = data.currency || BASE_CURRENCY;
               setCurrency(userCurrency);
-              const selectedCurrency = currencies.find(
-                (c) => c.code === userCurrency
-              );
-              setCurrencySymbol(
-                selectedCurrency ? selectedCurrency.symbol : "₦"
-              );
+              setCurrencySymbol(getCurrencySymbol(userCurrency));
               setIncomeCycles(
                 data.incomeCycles || {
-                  salary: { amount: 0, dayOfMonth: 1 },
+                  salary: { amount: 0, day: null, frequency: "monthly" },
                   recurring: [],
                 }
               );
@@ -54,55 +84,82 @@ export const SettingsProvider = ({ children }) => {
                 monthlySavingsGoal: data.monthlySavingsGoal || 0,
                 monthlyExpenseLimit: data.monthlyExpenseLimit || 0,
               });
+              setNotifications(normalizeNotifications(data.notifications));
+              setAnalyticsPreferences(
+                normalizeAnalyticsPreferences(data.analyticsPreferences)
+              );
             } else {
-              // If document doesn't exist, set defaults but allow updates
-              setCurrency("NGN");
-              setCurrencySymbol("₦");
+              setCurrency(BASE_CURRENCY);
+              setCurrencySymbol(getCurrencySymbol(BASE_CURRENCY));
               setIncomeCycles({
-                salary: { amount: 0, dayOfMonth: 1 },
+                salary: { amount: 0, day: null, frequency: "monthly" },
                 recurring: [],
               });
-              setBudgetSettings({
-                monthlySavingsGoal: 0,
-                monthlyExpenseLimit: 0,
-              });
+              setBudgetSettings(defaultBudgetSettings);
+              setNotifications(defaultNotifications);
+              setAnalyticsPreferences(defaultAnalyticsPreferences);
             }
-            setIsInitialized(true); // Mark as initialized once data is fetched
+            setIsInitialized(true);
           },
           (err) => {
             console.error("Failed to fetch settings:", err);
-            setIsInitialized(true); // Mark initialized even on error to avoid infinite loading
+            setIsInitialized(true);
           }
         );
+
         return () => unsubscribeSnapshot();
-      } else {
-        // Reset to defaults if no user is signed in
-        setCurrency("NGN");
-        setCurrencySymbol("₦");
-        setIncomeCycles({
-          salary: { amount: 0, dayOfMonth: 1 },
-          recurring: [],
-        });
-        setBudgetSettings({ monthlySavingsGoal: 0, monthlyExpenseLimit: 0 });
-        setIsInitialized(true);
       }
+
+      setCurrency(BASE_CURRENCY);
+      setCurrencySymbol(getCurrencySymbol(BASE_CURRENCY));
+      setIncomeCycles({
+        salary: { amount: 0, day: null, frequency: "monthly" },
+        recurring: [],
+      });
+      setBudgetSettings(defaultBudgetSettings);
+      setNotifications(defaultNotifications);
+      setAnalyticsPreferences(defaultAnalyticsPreferences);
+      setIsInitialized(true);
     });
 
     return () => unsubscribeAuth();
-  }, []); // No dependencies; runs once and listens to auth changes
+  }, []);
+
+  const value = useMemo(() => {
+    const supportedRates = getSupportedRates(exchangeRates);
+
+    return {
+      currency,
+      currencyCode: currency,
+      currencySymbol,
+      incomeCycles,
+      budgetSettings,
+      notifications,
+      analyticsPreferences,
+      exchangeRates: supportedRates,
+      exchangeRatesUpdatedAt,
+      isInitialized,
+      convertFromBaseCurrency: (amountInNgn, currencyCode = currency) =>
+        convertFromBase(amountInNgn, currencyCode, supportedRates),
+      convertToBaseCurrency: (amountInSelectedCurrency, currencyCode = currency) =>
+        convertToBase(amountInSelectedCurrency, currencyCode, supportedRates),
+      formatDisplayAmount: (amountInNgn, options = {}, currencyCode = currency) =>
+        formatBaseDisplayAmount(amountInNgn, currencyCode, supportedRates, options),
+    };
+  }, [
+    analyticsPreferences,
+    budgetSettings,
+    currency,
+    currencySymbol,
+    exchangeRates,
+    exchangeRatesUpdatedAt,
+    incomeCycles,
+    isInitialized,
+    notifications,
+  ]);
 
   return (
-    <SettingsContext.Provider
-      value={{
-        currency,
-        currencySymbol,
-        incomeCycles,
-        budgetSettings,
-        isInitialized,
-      }}
-    >
-      {children}
-    </SettingsContext.Provider>
+    <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>
   );
 };
 

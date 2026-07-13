@@ -1,70 +1,23 @@
-import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { db, auth } from "../../firebase-config";
-import { collection, addDoc } from "firebase/firestore";
-import { IoMdCreate, IoMdEye, IoMdEyeOff } from "react-icons/io";
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { IoMdEye, IoMdEyeOff } from "react-icons/io";
+import { useSettings } from "../../Context/CurrencyContext";
 
-const SummaryCards = ({ summary, currencySymbol, loading }) => {
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [editIncome, setEditIncome] = useState(summary.totalIncome);
+const SummaryCards = ({ summary, loading }) => {
+  const { formatDisplayAmount } = useSettings();
   const [hideFigures, setHideFigures] = useState(() => {
-    // Load initial state from localStorage, default to false if not set
     return localStorage.getItem("hideFigures") === "true" || false;
   });
 
-  // Persist hideFigures to localStorage whenever it changes
   useEffect(() => {
     localStorage.setItem("hideFigures", hideFigures.toString());
   }, [hideFigures]);
 
-  const modalVariants = {
-    hidden: { opacity: 0, y: "100%" },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.3, ease: "easeOut" },
-    },
-    exit: {
-      opacity: 0,
-      y: "100%",
-      transition: { duration: 0.2, ease: "easeIn" },
-    },
-  };
-
-  const backdropVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { duration: 0.3 } },
-    exit: { opacity: 0, transition: { duration: 0.2 } },
-  };
-
-  const handleSaveIncome = async (e) => {
-    e.preventDefault();
-    const user = auth.currentUser;
-    if (!user) return;
-
-    try {
-      const transactionData = {
-        userId: user.uid,
-        type: "income",
-        amount: parseFloat(editIncome) - summary.totalIncome,
-        category: "Manual Adjustment",
-        date: new Date().toISOString().split("T")[0],
-        description: "Edited Total Income",
-        timestamp: new Date().toISOString(),
-      };
-      await addDoc(collection(db, "transactions"), transactionData);
-      setIsEditModalOpen(false);
-    } catch (err) {
-      console.error("Failed to update income:", err);
-    }
-  };
-
   const formatValue = (value) =>
-    hideFigures ? "****" : `${currencySymbol}${value.toLocaleString()}`;
+    hideFigures ? "****" : formatDisplayAmount(value);
 
   return (
     <section className="space-y-4 mb-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:space-y-0">
-      {/* Total Income Card */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -93,43 +46,21 @@ const SummaryCards = ({ summary, currencySymbol, loading }) => {
             <span className="sr-only">Loading...</span>
           </div>
         ) : (
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <p className="text-xl font-bold mt-1 sm:text-2xl">
               {formatValue(summary.totalIncome)}
             </p>
-            {summary.totalIncome === 0 ? (
-              <>{hideFigures && setHideFigures(false)} </>
-            ) : (
-              <div className="flex flex-col gap-3.5">
-                {/* Toggle Button */}
-                <button
-                  onClick={() => setHideFigures(!hideFigures)}
-                  className="text-white hover:text-[#FFE379] transition-colors duration-200"
-                  aria-label={hideFigures ? "Show figures" : "Hide figures"}
-                >
-                  {hideFigures ? (
-                    <IoMdEye size={20} />
-                  ) : (
-                    <IoMdEyeOff size={20} />
-                  )}
-                </button>
-                <button
-                  onClick={() => {
-                    setEditIncome(summary.totalIncome);
-                    setIsEditModalOpen(true);
-                  }}
-                  className="text-white hover:text-[#FFE379] transition-colors duration-200"
-                  aria-label="Edit total income"
-                >
-                  <IoMdCreate size={20} />
-                </button>
-              </div>
-            )}
+            <button
+              onClick={() => setHideFigures(!hideFigures)}
+              className="text-white hover:text-[#FFE379] transition-colors duration-200"
+              aria-label={hideFigures ? "Show figures" : "Hide figures"}
+            >
+              {hideFigures ? <IoMdEye size={20} /> : <IoMdEyeOff size={20} />}
+            </button>
           </div>
         )}
       </motion.div>
 
-      {/* Total Expenses Card */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -164,14 +95,13 @@ const SummaryCards = ({ summary, currencySymbol, loading }) => {
         )}
       </motion.div>
 
-      {/* Monthly Savings Card */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.2 }}
         className="bg-[#FFE379] text-[#003F51] p-4 rounded-lg shadow-md"
       >
-        <h3 className="text-sm font-medium">Monthly Savings</h3>
+        <h3 className="text-sm font-medium">Net Savings</h3>
         {loading ? (
           <div role="status" className="mt-1">
             <svg
@@ -198,68 +128,6 @@ const SummaryCards = ({ summary, currencySymbol, loading }) => {
           </p>
         )}
       </motion.div>
-
-      {/* Edit Income Modal */}
-      <AnimatePresence>
-        {isEditModalOpen && (
-          <>
-            <motion.div
-              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
-              variants={backdropVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              onClick={() => setIsEditModalOpen(false)}
-            />
-            <motion.div
-              className="fixed bottom-0 left-0 right-0 bg-white p-6 rounded-t-lg shadow-lg z-50 max-w-md mx-auto"
-              variants={modalVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-            >
-              <h2 className="text-lg font-semibold text-[#003F51] mb-4">
-                Edit Total Income
-              </h2>
-              <form onSubmit={handleSaveIncome} className="space-y-4">
-                <div>
-                  <label
-                    htmlFor="editIncome"
-                    className="block text-sm font-medium text-[#003F51]"
-                  >
-                    Total Income ({currencySymbol})
-                  </label>
-                  <input
-                    type="number"
-                    id="editIncome"
-                    value={editIncome}
-                    onChange={(e) => setEditIncome(e.target.value)}
-                    step="0.01"
-                    min="0"
-                    className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
-                    required
-                  />
-                </div>
-                <div className="flex gap-4">
-                  <button
-                    type="button"
-                    onClick={() => setIsEditModalOpen(false)}
-                    className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] transition-colors duration-150"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="flex-1 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] transition-colors duration-150"
-                  >
-                    Save
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
     </section>
   );
 };

@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { db, auth } from "../firebase-config";
 import {
@@ -20,6 +20,27 @@ import RecentTransactions from "../components/DashboardComponents/RecentTransact
 import FilterModal from "../components/DashboardComponents/FilterModal";
 import Header from "../components/Header";
 import { useSettings } from "../Context/CurrencyContext";
+import {
+  getAnalysisDateRangeFromPreferences,
+  getAnalysisPresetLabel,
+  isDateWithinRange,
+} from "../utils/settingsDefaults";
+
+const isCycleDueToday = (cycle, now) => {
+  if (cycle.day === null || cycle.day === undefined || cycle.day === "") {
+    return false;
+  }
+
+  if (cycle.frequency === "monthly") {
+    return now.getDate() === Number(cycle.day);
+  }
+
+  if (cycle.frequency === "weekly") {
+    return now.getDay() === Number(cycle.day);
+  }
+
+  return false;
+};
 
 const Dashboard = () => {
   const [summary, setSummary] = useState({
@@ -31,14 +52,41 @@ const Dashboard = () => {
     categories: [],
     transactions: [],
   });
+  const [budgets, setBudgets] = useState([]);
   const [budgetVsActual, setBudgetVsActual] = useState([]);
-  const [recentTransactions, setRecentTransactions] = useState([]);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [filterMonth, setFilterMonth] = useState("");
+  const [filters, setFilters] = useState({
+    preset: "default",
+    startDate: "",
+    endDate: "",
+    customStartDate: "",
+    customEndDate: "",
+  });
+  const [hasAppliedDefaultPeriod, setHasAppliedDefaultPeriod] = useState(false);
   const [loading, setLoading] = useState(true);
-  const { currencySymbol, incomeCycles, budgetSettings } = useSettings();
+  const { currencySymbol, incomeCycles, analyticsPreferences, isInitialized } =
+    useSettings();
 
   useEffect(() => {
+    if (!isInitialized || hasAppliedDefaultPeriod) return;
+
+    const defaultRange =
+      getAnalysisDateRangeFromPreferences(analyticsPreferences);
+
+    setFilters((prev) => ({
+      ...prev,
+      preset: "default",
+      startDate: defaultRange.startDate,
+      endDate: defaultRange.endDate,
+      customStartDate: analyticsPreferences?.customStartDate || "",
+      customEndDate: analyticsPreferences?.customEndDate || "",
+    }));
+    setHasAppliedDefaultPeriod(true);
+  }, [analyticsPreferences, hasAppliedDefaultPeriod, isInitialized]);
+
+  useEffect(() => {
+    if (!isInitialized) return;
+
     const fetchData = () => {
       const user = auth.currentUser;
       if (!user) return;
@@ -52,35 +100,33 @@ const Dashboard = () => {
       const unsubscribeTransactions = onSnapshot(
         transactionsQuery,
         (snapshot) => {
-          const transactionsData = snapshot.docs.map((doc) => ({
-            id: doc.id,
-            ...doc.data(),
+          const transactionsData = snapshot.docs.map((docSnapshot) => ({
+            id: docSnapshot.id,
+            ...docSnapshot.data(),
           }));
 
-          const filteredTransactions = filterMonth
-            ? transactionsData.filter((t) => {
-                const date = new Date(t.date);
-                const [year, month] = filterMonth.split("-");
-                return (
-                  date.getFullYear() === parseInt(year) &&
-                  date.getMonth() === parseInt(month) - 1
-                );
-              })
-            : transactionsData;
+          const filteredTransactions = transactionsData.filter((transaction) =>
+            isDateWithinRange(
+              transaction.date,
+              filters.startDate,
+              filters.endDate
+            )
+          );
 
           const totalIncome = filteredTransactions
-            .filter((t) => t.type === "income")
-            .reduce((sum, t) => sum + t.amount, 0);
+            .filter((transaction) => transaction.type === "income")
+            .reduce((sum, transaction) => sum + transaction.amount, 0);
           const totalExpenses = filteredTransactions
-            .filter((t) => t.type === "expense")
-            .reduce((sum, t) => sum + t.amount, 0);
+            .filter((transaction) => transaction.type === "expense")
+            .reduce((sum, transaction) => sum + transaction.amount, 0);
           const monthlySavings = totalIncome - totalExpenses;
 
           const categories = {};
           filteredTransactions
-            .filter((t) => t.type === "expense")
-            .forEach((t) => {
-              categories[t.category] = (categories[t.category] || 0) + t.amount;
+            .filter((transaction) => transaction.type === "expense")
+            .forEach((transaction) => {
+              categories[transaction.category] =
+                (categories[transaction.category] || 0) + transaction.amount;
             });
           const categoryArray = Object.entries(categories).map(
             ([name, value]) => ({
@@ -94,7 +140,6 @@ const Dashboard = () => {
             categories: categoryArray,
             transactions: filteredTransactions,
           });
-          setRecentTransactions(filteredTransactions.slice(0, 4));
         },
         (err) => console.error("Error fetching transactions:", err)
       );
@@ -102,16 +147,10 @@ const Dashboard = () => {
       const unsubscribeBudgets = onSnapshot(
         doc(db, "budgets", user.uid),
         (docSnapshot) => {
-          const budgets = docSnapshot.exists()
+          const budgetData = docSnapshot.exists()
             ? docSnapshot.data().budgets
             : [];
-          const updatedBudgets = budgets.map((b) => ({
-            ...b,
-            actual:
-              expenseBreakdown.categories.find((c) => c.name === b.category)
-                ?.value || 0,
-          }));
-          setBudgetVsActual(updatedBudgets);
+          setBudgets(budgetData);
           setLoading(false);
         },
         (err) => {
@@ -126,10 +165,21 @@ const Dashboard = () => {
       };
     };
 
-    fetchData();
-  }, [filterMonth]);
+    return fetchData();
+  }, [filters.endDate, filters.startDate, isInitialized]);
 
-  // Function to handle income cycle transactions
+  useEffect(() => {
+    const updatedBudgets = budgets.map((budget) => ({
+      ...budget,
+      actual:
+        expenseBreakdown.categories.find((category) => {
+          return category.name === budget.category;
+        })?.value || 0,
+    }));
+
+    setBudgetVsActual(updatedBudgets);
+  }, [budgets, expenseBreakdown.categories]);
+
   useEffect(() => {
     const addIncomeCycleTransactions = async () => {
       const user = auth.currentUser;
@@ -137,6 +187,7 @@ const Dashboard = () => {
 
       const now = new Date();
       const transactionsCol = collection(db, "transactions");
+      const todayKey = now.toISOString().split("T")[0];
 
       const cycles = [
         { ...incomeCycles.salary, id: "salary", name: "Salary" },
@@ -147,80 +198,49 @@ const Dashboard = () => {
       ];
 
       for (const cycle of cycles) {
-        const { amount, frequency, day, name, id: cycleId } = cycle;
-        if (!amount || day === null || day === undefined) continue;
+        const { amount, frequency, name, id: cycleId } = cycle;
+        if (!amount || !isCycleDueToday(cycle, now)) continue;
 
-        let targetDate;
+        const cycleIdentifier = `${cycleId}-${todayKey}`;
+        const existingQuery = query(
+          transactionsCol,
+          where("userId", "==", user.uid),
+          where("cycleIdentifier", "==", cycleIdentifier)
+        );
+        const existingDocs = await getDocs(existingQuery);
 
-        if (frequency === "monthly") {
-          targetDate = new Date(now.getFullYear(), now.getMonth(), day);
-          if (now.getDate() > day) {
-            targetDate.setMonth(targetDate.getMonth() + 1); // Move to next month if day has passed
-          }
-        } else if (frequency === "weekly") {
-          targetDate = new Date(now);
-          const currentDay = now.getDay();
-          const daysToTarget = (day - currentDay + 7) % 7 || 7; // Days until next occurrence
-          targetDate.setDate(now.getDate() + daysToTarget);
-          if (now.getDay() > day) {
-            targetDate.setDate(targetDate.getDate() - 7); // Adjust if today is past the target day
-            if (now.getDate() <= day) {
-              targetDate.setDate(now.getDate() + daysToTarget); // Ensure it’s the next occurrence
-            }
-          }
-        } else {
-          continue;
-        }
-
-        const dateString = targetDate.toISOString().split("T")[0];
-        const cycleIdentifier = `${cycleId}-${dateString}`;
-
-        // Only add if today matches the target date
-        if (
-          now.getFullYear() === targetDate.getFullYear() &&
-          now.getMonth() === targetDate.getMonth() &&
-          now.getDate() === targetDate.getDate()
-        ) {
-          const existingQuery = query(
-            transactionsCol,
-            where("userId", "==", user.uid),
-            where("cycleIdentifier", "==", cycleIdentifier)
-          );
-          const existingDocs = await getDocs(existingQuery);
-
-          if (existingDocs.empty) {
-            await addDoc(transactionsCol, {
-              userId: user.uid,
-              type: "income",
-              amount: parseFloat(amount),
-              category: name || "Income",
-              date: dateString,
-              timestamp: new Date().toISOString(),
-              cycleIdentifier,
-              description: `${frequency} income cycle`,
-            });
-            console.log(`Added income transaction for ${dateString}`);
-          }
+        if (existingDocs.empty) {
+          await addDoc(transactionsCol, {
+            userId: user.uid,
+            type: "income",
+            amount: parseFloat(amount),
+            category: name || "Income",
+            date: todayKey,
+            timestamp: new Date().toISOString(),
+            cycleIdentifier,
+            description: `${frequency} income cycle`,
+          });
         }
       }
     };
 
-    // Calculate time until next midnight
     const now = new Date();
-    const tomorrow = new Date(now);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    tomorrow.setHours(0, 0, 0, 0); // Set to midnight
-    const timeToMidnight = tomorrow - now;
+    const nextMidnight = new Date(now);
+    nextMidnight.setHours(24, 0, 0, 0);
+    const timeToMidnight = nextMidnight - now;
 
-    // Run initially and schedule daily at midnight
     addIncomeCycleTransactions();
-    const timeout = setTimeout(() => {
+
+    let intervalId;
+    const timeoutId = setTimeout(() => {
       addIncomeCycleTransactions();
-      const interval = setInterval(addIncomeCycleTransactions, 86400000); // 24 hours
-      return () => clearInterval(interval); // Cleanup interval on unmount
+      intervalId = setInterval(addIncomeCycleTransactions, 86400000);
     }, timeToMidnight);
 
-    return () => clearTimeout(timeout); // Cleanup timeout on unmount
+    return () => {
+      clearTimeout(timeoutId);
+      if (intervalId) clearInterval(intervalId);
+    };
   }, [incomeCycles]);
 
   const applyFilter = () => {
@@ -228,7 +248,16 @@ const Dashboard = () => {
   };
 
   const resetFilter = () => {
-    setFilterMonth("");
+    const defaultRange = getAnalysisDateRangeFromPreferences(
+      analyticsPreferences
+    );
+    setFilters({
+      preset: "default",
+      startDate: defaultRange.startDate,
+      endDate: defaultRange.endDate,
+      customStartDate: analyticsPreferences?.customStartDate || "",
+      customEndDate: analyticsPreferences?.customEndDate || "",
+    });
     setIsFilterOpen(false);
   };
 
@@ -249,7 +278,8 @@ const Dashboard = () => {
             expenseBreakdown={expenseBreakdown}
             currencySymbol={currencySymbol}
             loading={loading}
-            filterMonth={filterMonth}
+            startDate={filters.startDate}
+            endDate={filters.endDate}
           />
           <BudgetVsActual
             budgetVsActual={budgetVsActual}
@@ -258,10 +288,10 @@ const Dashboard = () => {
             loading={loading}
           />
           <RecentTransactions
-            recentTransactions={recentTransactions}
             currencySymbol={currencySymbol}
             loading={loading}
-            filterMonth={filterMonth}
+            defaultStartDate={filters.startDate}
+            defaultEndDate={filters.endDate}
           />
         </main>
         <div className="flex flex-col-reverse items-end gap-4 fixed bottom-6 right-6">
@@ -290,10 +320,14 @@ const Dashboard = () => {
         <FilterModal
           isOpen={isFilterOpen}
           setIsOpen={setIsFilterOpen}
-          filterMonth={filterMonth}
-          setFilterMonth={setFilterMonth}
+          filters={filters}
+          setFilters={setFilters}
           onApplyFilter={applyFilter}
           onResetFilter={resetFilter}
+          defaultPresetLabel={getAnalysisPresetLabel(
+            analyticsPreferences?.preset
+          )}
+          defaultPreferences={analyticsPreferences}
         />
       </div>
     </>

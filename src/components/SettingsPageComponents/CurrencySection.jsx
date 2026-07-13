@@ -1,47 +1,47 @@
-import React, { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { auth, db } from "../../firebase-config";
 import { doc, setDoc, onSnapshot } from "firebase/firestore";
 import { motion } from "framer-motion";
 import Swal from "sweetalert2";
+import {
+  CURRENCIES,
+  getCurrencySymbol,
+  getCurrencyName,
+} from "../../utils/currencyUtils";
+import { useSettings } from "../../Context/CurrencyContext";
 
 const CurrencySection = ({
   loading,
   setLoading,
-  error,
   setError,
-  success,
   setSuccess,
   expanded,
   toggleSection,
 }) => {
-  const [currency, setCurrency] = React.useState("USD");
-
-  const currencies = [
-    { code: "USD", symbol: "$" },
-    { code: "EUR", symbol: "€" },
-    { code: "GBP", symbol: "£" },
-    { code: "JPY", symbol: "¥" },
-    { code: "NGN", symbol: "₦" },
-  ];
+  const [currency, setCurrency] = useState("NGN");
+  const { exchangeRatesUpdatedAt } = useSettings();
 
   useEffect(() => {
     const user = auth.currentUser;
-    if (user) {
-      const settingsRef = doc(db, "userSettings", user.uid);
-      const unsubscribe = onSnapshot(
-        settingsRef,
-        (docSnapshot) => {
-          if (docSnapshot.exists() && docSnapshot.data().currency) {
-            setCurrency(docSnapshot.data().currency);
-          }
-        },
-        (err) => {
-          console.error("Failed to fetch currency:", err);
-          setError("Failed to load currency: " + err.message);
+    if (!user) return;
+
+    const settingsRef = doc(db, "userSettings", user.uid);
+    const unsubscribe = onSnapshot(
+      settingsRef,
+      (docSnapshot) => {
+        if (docSnapshot.exists() && docSnapshot.data().currency) {
+          setCurrency(docSnapshot.data().currency);
+        } else {
+          setCurrency("NGN");
         }
-      );
-      return () => unsubscribe();
-    }
+      },
+      (err) => {
+        console.error("Failed to fetch currency:", err);
+        setError("Failed to load currency: " + err.message);
+      }
+    );
+
+    return () => unsubscribe();
   }, [setError]);
 
   const handleSaveCurrency = async (e) => {
@@ -57,11 +57,7 @@ const CurrencySection = ({
     }
 
     try {
-      await setDoc(
-        doc(db, "userSettings", user.uid),
-        { currency },
-        { merge: true }
-      );
+      await setDoc(doc(db, "userSettings", user.uid), { currency }, { merge: true });
       setSuccess("Currency updated successfully!");
       Swal.fire({
         icon: "success",
@@ -111,7 +107,7 @@ const CurrencySection = ({
                 htmlFor="currency"
                 className="block text-sm font-medium text-[#003F51]"
               >
-                Select Currency
+                Select Display Currency
               </label>
               <select
                 id="currency"
@@ -119,12 +115,20 @@ const CurrencySection = ({
                 onChange={(e) => setCurrency(e.target.value)}
                 className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
               >
-                {currencies.map((curr) => (
+                {CURRENCIES.map((curr) => (
                   <option key={curr.code} value={curr.code}>
-                    {curr.code} ({curr.symbol})
+                    {curr.code} ({getCurrencySymbol(curr.code)}) -{" "}
+                    {getCurrencyName(curr.code)}
                   </option>
                 ))}
               </select>
+            </div>
+            <div className="rounded-lg bg-gray-50 p-3 text-xs text-gray-600">
+              SpendXP stores values in NGN and converts them for display using
+              the latest available average exchange data.
+              <div className="mt-1 font-semibold text-[#003F51]">
+                Rates last updated: {exchangeRatesUpdatedAt}
+              </div>
             </div>
             <button
               type="submit"

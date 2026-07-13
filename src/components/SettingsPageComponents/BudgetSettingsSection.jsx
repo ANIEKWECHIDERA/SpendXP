@@ -3,6 +3,7 @@ import { auth, db } from "../../firebase-config";
 import { doc, setDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
 import Swal from "sweetalert2";
+import { useSettings } from "../../Context/CurrencyContext";
 
 const BudgetSettingsSection = ({
   budgetSettings,
@@ -16,11 +17,15 @@ const BudgetSettingsSection = ({
   expanded,
   toggleSection,
 }) => {
+  const { currencySymbol, convertFromBaseCurrency, convertToBaseCurrency } =
+    useSettings();
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setBudgetSettings((prev) => ({
       ...prev,
-      [name]: value === "" ? "" : parseFloat(value) || 0, // Allow empty string for full edit
+      [name]:
+        value === "" ? "" : convertToBaseCurrency(parseFloat(value) || 0),
     }));
   };
 
@@ -113,7 +118,13 @@ const BudgetSettingsSection = ({
                 type="number"
                 id="monthlySavingsGoal"
                 name="monthlySavingsGoal"
-                value={budgetSettings.monthlySavingsGoal}
+                value={
+                  budgetSettings.monthlySavingsGoal === ""
+                    ? ""
+                    : convertFromBaseCurrency(
+                        budgetSettings.monthlySavingsGoal
+                      ).toFixed(2)
+                }
                 onChange={handleChange}
                 step="0.01"
                 min="0"
@@ -131,7 +142,13 @@ const BudgetSettingsSection = ({
                 type="number"
                 id="monthlyExpenseLimit"
                 name="monthlyExpenseLimit"
-                value={budgetSettings.monthlyExpenseLimit}
+                value={
+                  budgetSettings.monthlyExpenseLimit === ""
+                    ? ""
+                    : convertFromBaseCurrency(
+                        budgetSettings.monthlyExpenseLimit
+                      ).toFixed(2)
+                }
                 onChange={handleChange}
                 step="0.01"
                 min="0"

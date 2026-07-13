@@ -3,13 +3,15 @@ import { motion, AnimatePresence } from "framer-motion";
 import { db, auth } from "../../firebase-config";
 import { doc, setDoc } from "firebase/firestore";
 import { IoMdAdd, IoMdCreate, IoMdTrash, IoMdMore } from "react-icons/io";
+import { useSettings } from "../../Context/CurrencyContext";
 
 const BudgetVsActual = ({
   budgetVsActual,
   setBudgetVsActual,
-  currencySymbol,
   loading,
 }) => {
+  const { currencySymbol, formatDisplayAmount, convertToBaseCurrency, convertFromBaseCurrency } =
+    useSettings();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isActionModalOpen, setIsActionModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -53,7 +55,11 @@ const BudgetVsActual = ({
 
     const updatedBudgets = [
       ...budgetVsActual,
-      { category: newCategory, budget: parseFloat(newBudget), actual: 0 },
+      {
+        category: newCategory,
+        budget: convertToBaseCurrency(parseFloat(newBudget)),
+        actual: 0,
+      },
     ];
 
     try {
@@ -76,7 +82,7 @@ const BudgetVsActual = ({
     updatedBudgets[editIndex] = {
       ...updatedBudgets[editIndex],
       category: newCategory,
-      budget: parseFloat(newBudget),
+      budget: convertToBaseCurrency(parseFloat(newBudget)),
     };
 
     try {
@@ -113,7 +119,9 @@ const BudgetVsActual = ({
   const openEditModal = () => {
     setEditIndex(selectedIndex);
     setNewCategory(budgetVsActual[selectedIndex].category);
-    setNewBudget(budgetVsActual[selectedIndex].budget);
+    setNewBudget(
+      convertFromBaseCurrency(budgetVsActual[selectedIndex].budget).toFixed(2)
+    );
     setIsActionModalOpen(false);
     setIsEditModalOpen(true);
   };
@@ -163,8 +171,7 @@ const BudgetVsActual = ({
                 >
                   <td className="p-2 whitespace-nowrap">{item.category}</td>
                   <td className="p-2 text-right whitespace-nowrap">
-                    {currencySymbol}
-                    {item.budget.toLocaleString()}
+                    {formatDisplayAmount(item.budget)}
                   </td>
                   <td className="p-2 text-right whitespace-nowrap">
                     <div className="flex items-center justify-end gap-2">
@@ -175,8 +182,7 @@ const BudgetVsActual = ({
                             : "text-green-500"
                         }`}
                       >
-                        {currencySymbol}
-                        {item.actual.toLocaleString()}
+                        {formatDisplayAmount(item.actual)}
                       </span>
                       <button
                         onClick={() => openActionModal(index)}

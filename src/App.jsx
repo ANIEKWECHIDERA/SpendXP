@@ -19,6 +19,7 @@ import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
 import AboutUs from "./pages/AboutUs";
 import { SettingsProvider } from "./Context/CurrencyContext";
+import NotificationManager from "./components/NotificationManager";
 
 const ProtectedRoute = ({ children }) => {
   const [user, loading] = useAuthState(auth);
@@ -83,6 +84,7 @@ const PublicRoute = ({ children }) => {
 const App = () => {
   return (
     <SettingsProvider>
+      <NotificationManager />
       <Router>
         <Routes>
           <Route path="/" element={<Home />} />

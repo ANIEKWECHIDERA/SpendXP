@@ -1,54 +1,100 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { auth, db } from "../../firebase-config";
 import { doc, setDoc, onSnapshot } from "firebase/firestore";
 import { motion, AnimatePresence } from "framer-motion";
 import { IoMdCreate } from "react-icons/io";
 import Swal from "sweetalert2";
+import { useSettings } from "../../Context/CurrencyContext";
+
+const formatAmountInput = (amount, convertFromBaseCurrency) => {
+  if (!amount) return "";
+  return convertFromBaseCurrency(amount).toFixed(2);
+};
+
+const hydrateIncomeCyclesForDisplay = (storedIncomeCycles, convertFromBaseCurrency) => {
+  const source = storedIncomeCycles || {
+    salary: { amount: 0, frequency: "monthly", day: "" },
+    recurring: [],
+  };
+
+  return {
+    salary: {
+      amount: formatAmountInput(source.salary?.amount, convertFromBaseCurrency),
+      frequency: source.salary?.frequency || "monthly",
+      day: source.salary?.day ?? "",
+    },
+    recurring: (source.recurring || []).map((income) => ({
+      name: income.name || "",
+      amount: formatAmountInput(income.amount, convertFromBaseCurrency),
+      frequency: income.frequency || "monthly",
+      day: income.day ?? "",
+    })),
+  };
+};
+
+const normalizeCycleForSave = (cycle, convertToBaseCurrency, fallbackName = "") => {
+  return {
+    name: cycle.name || fallbackName,
+    amount:
+      cycle.amount === "" ? 0 : convertToBaseCurrency(parseFloat(cycle.amount)) || 0,
+    frequency: cycle.frequency || "monthly",
+    day:
+      cycle.day === "" || cycle.day === null || cycle.day === undefined
+        ? null
+        : parseInt(cycle.day, 10) ||
+          (cycle.frequency === "monthly" ? 1 : 0),
+  };
+};
 
 const IncomeCycleSection = ({
   loading,
   setLoading,
-  error,
   setError,
-  success,
-  setSuccess,
   expanded,
   toggleSection,
 }) => {
+  const { currencySymbol, convertFromBaseCurrency, convertToBaseCurrency } =
+    useSettings();
   const [incomeCycles, setIncomeCycles] = useState({
-    salary: { amount: "", frequency: "monthly", day: "" }, // Added frequency
+    salary: { amount: "", frequency: "monthly", day: "" },
     recurring: [],
   });
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editType, setEditType] = useState("");
   const [editIndex, setEditIndex] = useState(null);
   const [editAmount, setEditAmount] = useState("");
-  const [editFrequency, setEditFrequency] = useState("monthly"); // New state for frequency
+  const [editFrequency, setEditFrequency] = useState("monthly");
   const [editDay, setEditDay] = useState("");
   const [editName, setEditName] = useState("");
 
   useEffect(() => {
     const user = auth.currentUser;
-    if (user) {
-      const unsubscribe = onSnapshot(
-        doc(db, "userSettings", user.uid),
-        (docSnapshot) => {
-          if (docSnapshot.exists() && docSnapshot.data().incomeCycles) {
-            setIncomeCycles(docSnapshot.data().incomeCycles);
-          }
-        },
-        (err) => {
-          Swal.fire({
-            icon: "error",
-            title: "Error",
-            text: "Failed to fetch income cycles: " + err.message,
-            confirmButtonColor: "#003F51",
-          });
+    if (!user) return undefined;
+
+    const unsubscribe = onSnapshot(
+      doc(db, "userSettings", user.uid),
+      (docSnapshot) => {
+        if (docSnapshot.exists() && docSnapshot.data().incomeCycles) {
+          setIncomeCycles(
+            hydrateIncomeCyclesForDisplay(
+              docSnapshot.data().incomeCycles,
+              convertFromBaseCurrency
+            )
+          );
         }
-      );
-      return () => unsubscribe();
-    }
-  }, []);
+      },
+      (err) => {
+        Swal.fire({
+          icon: "error",
+          title: "Error",
+          text: "Failed to fetch income cycles: " + err.message,
+          confirmButtonColor: "#003F51",
+        });
+      }
+    );
+
+    return () => unsubscribe();
+  }, [convertFromBaseCurrency]);
 
   const handleChange = (e, type, index = null) => {
     const { name, value } = e.target;
@@ -58,7 +104,9 @@ const IncomeCycleSection = ({
           ...prev,
           salary: { ...prev.salary, [name]: value },
         };
-      } else if (type === "recurring" && index !== null) {
+      }
+
+      if (type === "recurring" && index !== null) {
         const updatedRecurring = [...prev.recurring];
         updatedRecurring[index] = {
           ...updatedRecurring[index],
@@ -66,6 +114,7 @@ const IncomeCycleSection = ({
         };
         return { ...prev, recurring: updatedRecurring };
       }
+
       return prev;
     });
   };
@@ -75,7 +124,7 @@ const IncomeCycleSection = ({
       ...prev,
       recurring: [
         ...prev.recurring,
-        { name: "", amount: "", frequency: "monthly", day: "" }, // Added frequency
+        { name: "", amount: "", frequency: "monthly", day: "" },
       ],
     }));
   };
@@ -110,25 +159,23 @@ const IncomeCycleSection = ({
           amount:
             incomeCycles.salary.amount === ""
               ? 0
-              : parseFloat(incomeCycles.salary.amount) || 0,
+              : convertToBaseCurrency(parseFloat(incomeCycles.salary.amount)) || 0,
           frequency: incomeCycles.salary.frequency || "monthly",
           day:
             incomeCycles.salary.day === ""
               ? null
-              : parseInt(incomeCycles.salary.day) ||
+              : parseInt(incomeCycles.salary.day, 10) ||
                 (incomeCycles.salary.frequency === "monthly" ? 1 : 0),
         },
-        recurring: incomeCycles.recurring.map((income, index) => ({
-          name: income.name || `Recurring Income ${index + 1}`,
-          amount: income.amount === "" ? 0 : parseFloat(income.amount) || 0,
-          frequency: income.frequency || "monthly",
-          day:
-            income.day === ""
-              ? null
-              : parseInt(income.day) ||
-                (income.frequency === "monthly" ? 1 : 0),
-        })),
+        recurring: incomeCycles.recurring.map((income, index) =>
+          normalizeCycleForSave(
+            income,
+            convertToBaseCurrency,
+            `Recurring Income ${index + 1}`
+          )
+        ),
       };
+
       await setDoc(
         doc(db, "userSettings", user.uid),
         { incomeCycles: updatedIncomeCycles },
@@ -173,27 +220,55 @@ const IncomeCycleSection = ({
       const updatedIncomeCycles = { ...incomeCycles };
       if (editType === "salary") {
         updatedIncomeCycles.salary = {
-          amount: editAmount === "" ? 0 : parseFloat(editAmount) || 0,
+          amount: editAmount,
           frequency: editFrequency,
           day:
             editDay === ""
               ? null
-              : parseInt(editDay) || (editFrequency === "monthly" ? 1 : 0),
+              : parseInt(editDay, 10) || (editFrequency === "monthly" ? 1 : 0),
         };
       } else if (editType === "recurring" && editIndex !== null) {
         updatedIncomeCycles.recurring[editIndex] = {
           name: editName,
-          amount: editAmount === "" ? 0 : parseFloat(editAmount) || 0,
+          amount: editAmount,
           frequency: editFrequency,
           day:
             editDay === ""
               ? null
-              : parseInt(editDay) || (editFrequency === "monthly" ? 1 : 0),
+              : parseInt(editDay, 10) || (editFrequency === "monthly" ? 1 : 0),
         };
       }
+
       await setDoc(
         doc(db, "userSettings", user.uid),
-        { incomeCycles: updatedIncomeCycles },
+        {
+          incomeCycles: {
+            salary: {
+              amount:
+                updatedIncomeCycles.salary.amount === ""
+                  ? 0
+                  : convertToBaseCurrency(
+                      parseFloat(updatedIncomeCycles.salary.amount)
+                    ) || 0,
+              frequency: updatedIncomeCycles.salary.frequency || "monthly",
+              day:
+                updatedIncomeCycles.salary.day === "" ||
+                updatedIncomeCycles.salary.day === null
+                  ? null
+                  : parseInt(updatedIncomeCycles.salary.day, 10) ||
+                    (updatedIncomeCycles.salary.frequency === "monthly"
+                      ? 1
+                      : 0),
+            },
+            recurring: updatedIncomeCycles.recurring.map((income, index) =>
+              normalizeCycleForSave(
+                income,
+                convertToBaseCurrency,
+                `Recurring Income ${index + 1}`
+              )
+            ),
+          },
+        },
         { merge: true }
       );
       Swal.fire({
@@ -279,7 +354,7 @@ const IncomeCycleSection = ({
                     setEditType("salary");
                     setEditAmount(incomeCycles.salary.amount);
                     setEditFrequency(incomeCycles.salary.frequency);
-                    setEditDay(incomeCycles.salary.day);
+                    setEditDay(incomeCycles.salary.day ?? "");
                     setIsEditModalOpen(true);
                   }}
                   className="text-[#003F51] hover:text-[#FFE379]"
@@ -293,7 +368,7 @@ const IncomeCycleSection = ({
                     htmlFor="salaryAmount"
                     className="block text-sm font-medium text-[#003F51]"
                   >
-                    Amount
+                    Amount ({currencySymbol})
                   </label>
                   <input
                     type="number"
@@ -368,7 +443,7 @@ const IncomeCycleSection = ({
                         setEditName(income.name);
                         setEditAmount(income.amount);
                         setEditFrequency(income.frequency);
-                        setEditDay(income.day);
+                        setEditDay(income.day ?? "");
                         setIsEditModalOpen(true);
                       }}
                       className="text-[#003F51] hover:text-[#FFE379]"
@@ -397,7 +472,7 @@ const IncomeCycleSection = ({
                       htmlFor={`recurringAmount${index}`}
                       className="block text-sm font-medium text-[#003F51]"
                     >
-                      Amount
+                      Amount ({currencySymbol})
                     </label>
                     <input
                       type="number"
@@ -524,7 +599,7 @@ const IncomeCycleSection = ({
                     htmlFor="editAmount"
                     className="block text-sm font-medium text-[#003F51]"
                   >
-                    Amount
+                    Amount ({currencySymbol})
                   </label>
                   <input
                     type="number"

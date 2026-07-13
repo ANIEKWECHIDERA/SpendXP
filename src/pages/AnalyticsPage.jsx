@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { db, auth } from "../firebase-config";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { motion } from "framer-motion";
@@ -8,20 +8,29 @@ import DetailedInsights from "../components/AnalyticsPageComponent/DetailedInsig
 import FilterModal from "../components/AnalyticsPageComponent/FilterModal";
 import { useSettings } from "../Context/CurrencyContext";
 import { IoFilter } from "react-icons/io5";
+import {
+  getAnalysisDateRangeFromPreferences,
+  isDateWithinRange,
+} from "../utils/settingsDefaults";
 
 const AnalyticsPage = () => {
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({
+    preset: "default",
     startDate: "",
     endDate: "",
+    customStartDate: "",
+    customEndDate: "",
     category: "",
     type: "all",
     amountMin: "",
     amountMax: "",
   });
+  const [hasAppliedDefaultPeriod, setHasAppliedDefaultPeriod] = useState(false);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const { currencySymbol, budgetSettings, isInitialized } = useSettings();
+  const { budgetSettings, analyticsPreferences, isInitialized } =
+    useSettings();
 
   useEffect(() => {
     if (!isInitialized) return; // Wait for settings to initialize
@@ -52,15 +61,30 @@ const AnalyticsPage = () => {
       );
       return () => unsubscribe();
     };
-    fetchData();
+    return fetchData();
   }, [isInitialized]);
 
+  useEffect(() => {
+    if (!isInitialized || hasAppliedDefaultPeriod) return;
+
+    const dateRange = getAnalysisDateRangeFromPreferences(analyticsPreferences);
+    setFilters((prev) => ({
+      ...prev,
+      preset: "default",
+      startDate: dateRange.startDate,
+      endDate: dateRange.endDate,
+      customStartDate: analyticsPreferences?.customStartDate || "",
+      customEndDate: analyticsPreferences?.customEndDate || "",
+    }));
+    setHasAppliedDefaultPeriod(true);
+  }, [analyticsPreferences, hasAppliedDefaultPeriod, isInitialized]);
+
   const filteredTransactions = transactions.filter((t) => {
-    const date = new Date(t.date);
     const amount = t.amount;
 
-    if (filters.startDate && date < new Date(filters.startDate)) return false;
-    if (filters.endDate && date > new Date(filters.endDate)) return false;
+    if (!isDateWithinRange(t.date, filters.startDate, filters.endDate)) {
+      return false;
+    }
     if (filters.category && t.category !== filters.category) return false;
     if (filters.type !== "all" && t.type !== filters.type) return false;
     if (filters.amountMin && amount < parseFloat(filters.amountMin))
@@ -71,9 +95,13 @@ const AnalyticsPage = () => {
   });
 
   const resetFilters = () => {
+    const dateRange = getAnalysisDateRangeFromPreferences(analyticsPreferences);
     setFilters({
-      startDate: "",
-      endDate: "",
+      preset: "default",
+      startDate: dateRange.startDate,
+      endDate: dateRange.endDate,
+      customStartDate: analyticsPreferences?.customStartDate || "",
+      customEndDate: analyticsPreferences?.customEndDate || "",
       category: "",
       type: "all",
       amountMin: "",
@@ -92,7 +120,7 @@ const AnalyticsPage = () => {
           transition={{ duration: 0.5 }}
           className="mx-auto max-w-full sm:max-w-4xl"
         >
-          <h1 className="text-2xl font-semibold text-[#003F51] mb-6 text-center">
+          <h1 className="text-xl font-semibold text-[#003F51] mb-5 text-center sm:text-2xl sm:mb-6">
             Analytics
           </h1>
           {loading || !isInitialized ? (
@@ -120,13 +148,12 @@ const AnalyticsPage = () => {
             <>
               <OverviewCharts
                 transactions={filteredTransactions}
-                currencySymbol={currencySymbol}
               />
               <DetailedInsights
                 transactions={filteredTransactions}
-                currencySymbol={currencySymbol}
                 monthlySavingsGoal={budgetSettings.monthlySavingsGoal}
                 monthlyExpenseLimit={budgetSettings.monthlyExpenseLimit}
+                filters={filters}
               />
             </>
           )}
@@ -151,6 +178,7 @@ const AnalyticsPage = () => {
           setFilters={setFilters}
           transactions={transactions}
           resetFilters={resetFilters}
+          defaultPreferences={analyticsPreferences}
         />
       </div>
     </>

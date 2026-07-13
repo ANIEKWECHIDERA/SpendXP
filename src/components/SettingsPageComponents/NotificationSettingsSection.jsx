@@ -1,24 +1,131 @@
-import React from "react";
+import { useMemo, useState } from "react";
 import { auth, db } from "../../firebase-config";
 import { doc, setDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
 import Swal from "sweetalert2";
+import {
+  defaultNotifications,
+  normalizeNotifications,
+} from "../../utils/settingsDefaults";
+import {
+  getBrowserNotificationPermission,
+  requestBrowserNotificationPermission,
+  sendBrowserNotification,
+  sendNotificationEmail,
+  buildExpenseReminderEmail,
+} from "../../utils/notificationUtils";
 
 const NotificationSettingsSection = ({
   notifications,
   setNotifications,
   loading,
   setLoading,
-  error,
   setError,
-  success,
-  setSuccess,
   expanded,
   toggleSection,
+  userEmail,
 }) => {
+  const [pushPermission, setPushPermission] = useState(
+    getBrowserNotificationPermission()
+  );
+  const isDevelopment = import.meta.env.DEV;
+
+  const normalizedNotifications = useMemo(() => {
+    return normalizeNotifications(notifications);
+  }, [notifications]);
+
   const handleChange = (e) => {
-    const { name, checked } = e.target;
-    setNotifications((prev) => ({ ...prev, [name]: checked }));
+    const { name, checked, value, type } = e.target;
+    setNotifications((prev) => ({
+      ...normalizeNotifications(prev),
+      [name]: type === "checkbox" ? checked : value,
+    }));
+  };
+
+  const handleEnablePushPermission = async () => {
+    const permission = await requestBrowserNotificationPermission();
+    setPushPermission(permission);
+
+    if (permission === "granted") {
+      setNotifications((prev) => ({
+        ...normalizeNotifications(prev),
+        push: true,
+      }));
+      Swal.fire({
+        icon: "success",
+        title: "Push enabled",
+        text: "Browser push notifications are now allowed for SpendXP.",
+        confirmButtonColor: "#003F51",
+      });
+      return;
+    }
+
+    if (permission === "denied") {
+      Swal.fire({
+        icon: "warning",
+        title: "Push blocked",
+        text: "Your browser blocked notifications. Enable them in browser settings to use push alerts.",
+        confirmButtonColor: "#003F51",
+      });
+    }
+  };
+
+  const handleSendTestPush = () => {
+    const sent = sendBrowserNotification({
+      title: "SpendXP test notification",
+      body: "Push notifications are working on this device.",
+    });
+
+    if (!sent) {
+      Swal.fire({
+        icon: "warning",
+        title: "Push unavailable",
+        text: "Grant browser notification permission first, then try again.",
+        confirmButtonColor: "#003F51",
+      });
+      return;
+    }
+
+    Swal.fire({
+      icon: "success",
+      title: "Test sent",
+      text: "A browser notification was sent to this device.",
+      confirmButtonColor: "#003F51",
+    });
+  };
+
+  const handleSendTestEmail = async () => {
+    if (!userEmail) {
+      Swal.fire({
+        icon: "error",
+        title: "No email found",
+        text: "Update your profile email first, then try again.",
+        confirmButtonColor: "#003F51",
+      });
+      return;
+    }
+
+    try {
+      await sendNotificationEmail({
+        to: userEmail,
+        ...buildExpenseReminderEmail({
+          reportDate: new Date().toISOString().split("T")[0],
+        }),
+      });
+      Swal.fire({
+        icon: "success",
+        title: "Test sent",
+        text: "A test email was sent through the notification server.",
+        confirmButtonColor: "#003F51",
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Email failed",
+        text: err.message,
+        confirmButtonColor: "#003F51",
+      });
+    }
   };
 
   const handleSettingsSave = async (e) => {
@@ -39,9 +146,10 @@ const NotificationSettingsSection = ({
     }
 
     try {
+      const updatedNotifications = normalizeNotifications(notifications);
       await setDoc(
         doc(db, "userSettings", user.uid),
-        { notifications },
+        { notifications: updatedNotifications },
         { merge: true }
       );
       Swal.fire({
@@ -90,7 +198,14 @@ const NotificationSettingsSection = ({
           exit={{ height: 0, opacity: 0 }}
           className="bg-white p-4 rounded-b-lg shadow-md mt-1"
         >
-          <form onSubmit={handleSettingsSave} className="space-y-4">
+          <form onSubmit={handleSettingsSave} className="space-y-5">
+            <div className="rounded-lg bg-gray-50 p-3 text-xs text-gray-600">
+              Push notifications work directly in the browser after permission
+              is granted. Email notifications now send through your configured
+              notification server while the app is open and evaluating reminder
+              rules.
+            </div>
+
             <div className="flex items-center justify-between">
               <label
                 htmlFor="emailNotif"
@@ -102,11 +217,12 @@ const NotificationSettingsSection = ({
                 type="checkbox"
                 id="emailNotif"
                 name="email"
-                checked={notifications.email}
+                checked={normalizedNotifications.email}
                 onChange={handleChange}
                 className="accent-[#003F51]"
               />
             </div>
+
             <div className="flex items-center justify-between">
               <label
                 htmlFor="pushNotif"
@@ -118,11 +234,153 @@ const NotificationSettingsSection = ({
                 type="checkbox"
                 id="pushNotif"
                 name="push"
-                checked={notifications.push}
+                checked={normalizedNotifications.push}
                 onChange={handleChange}
                 className="accent-[#003F51]"
               />
             </div>
+
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium text-[#003F51]">
+                Browser Permission
+              </span>
+              <span className="text-xs font-semibold uppercase text-gray-500">
+                {pushPermission}
+              </span>
+            </div>
+
+            <div
+              className={`grid grid-cols-1 gap-3 ${
+                isDevelopment ? "sm:grid-cols-2" : ""
+              }`}
+            >
+              <button
+                type="button"
+                onClick={handleEnablePushPermission}
+                className="py-2 bg-[#FFE379] text-[#003F51] rounded-md text-sm font-medium hover:bg-[#FFD94C] transition-colors duration-150"
+              >
+                Enable Push Permission
+              </button>
+              {isDevelopment && (
+                <button
+                  type="button"
+                  onClick={handleSendTestPush}
+                  className="py-2 bg-gray-100 text-[#003F51] rounded-md text-sm font-medium hover:bg-gray-200 transition-colors duration-150"
+                >
+                  Send Test Push
+                </button>
+              )}
+            </div>
+
+            {isDevelopment && (
+              <button
+                type="button"
+                onClick={handleSendTestEmail}
+                className="w-full py-2 bg-gray-100 text-[#003F51] rounded-md text-sm font-medium hover:bg-gray-200 transition-colors duration-150"
+              >
+                Send Test Email
+              </button>
+            )}
+
+            <div className="space-y-4 border-t border-gray-200 pt-4">
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="budgetAlerts"
+                  className="text-sm font-medium text-[#003F51]"
+                >
+                  Budget Alerts
+                </label>
+                <input
+                  type="checkbox"
+                  id="budgetAlerts"
+                  name="budgetAlerts"
+                  checked={normalizedNotifications.budgetAlerts}
+                  onChange={handleChange}
+                  className="accent-[#003F51]"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="dailyReminder"
+                    className="text-sm font-medium text-[#003F51]"
+                  >
+                    Daily Activity Reminder
+                  </label>
+                  <input
+                    type="checkbox"
+                    id="dailyReminder"
+                    name="dailyReminder"
+                    checked={normalizedNotifications.dailyReminder}
+                    onChange={handleChange}
+                    className="accent-[#003F51]"
+                  />
+                </div>
+                <p className="mt-1 text-xs text-gray-500">
+                  Sends a reminder if you do not log any expense or income for
+                  the day. If you had no money activity that day, you can ignore
+                  it.
+                </p>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="dailyExpenseReport"
+                    className="text-sm font-medium text-[#003F51]"
+                  >
+                    Daily Expense Report
+                  </label>
+                  <input
+                    type="checkbox"
+                    id="dailyExpenseReport"
+                    name="dailyExpenseReport"
+                    checked={normalizedNotifications.dailyExpenseReport}
+                    onChange={handleChange}
+                    className="accent-[#003F51]"
+                  />
+                </div>
+                <p className="mt-1 text-xs text-gray-500">
+                  Sends a detailed end-of-day list of every expense you logged.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="weeklySummary"
+                  className="text-sm font-medium text-[#003F51]"
+                >
+                  Weekly Summary
+                </label>
+                <input
+                  type="checkbox"
+                  id="weeklySummary"
+                  name="weeklySummary"
+                  checked={normalizedNotifications.weeklySummary}
+                  onChange={handleChange}
+                  className="accent-[#003F51]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="reminderHour"
+                  className="block text-sm font-medium text-[#003F51]"
+                >
+                  Daily Notification Time
+                </label>
+                <input
+                  type="time"
+                  id="reminderHour"
+                  name="reminderHour"
+                  value={normalizedNotifications.reminderHour}
+                  onChange={handleChange}
+                  className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
+                />
+              </div>
+            </div>
+
             <button
               type="submit"
               disabled={loading}
@@ -137,6 +395,11 @@ const NotificationSettingsSection = ({
       )}
     </section>
   );
+};
+
+NotificationSettingsSection.defaultProps = {
+  notifications: defaultNotifications,
+  userEmail: "",
 };
 
 export default NotificationSettingsSection;

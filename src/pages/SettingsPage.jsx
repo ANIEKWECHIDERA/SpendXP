@@ -9,8 +9,15 @@ import BudgetSettingsSection from "../components/SettingsPageComponents/BudgetSe
 import CurrencySection from "../components/SettingsPageComponents/CurrencySection";
 import IncomeCycleSection from "../components/SettingsPageComponents/IncomeCycleSection";
 import NotificationSettingsSection from "../components/SettingsPageComponents/NotificationSettingsSection";
+import AnalyticsPreferencesSection from "../components/SettingsPageComponents/AnalyticsPreferencesSection";
+import IncomeAdjustmentSection from "../components/SettingsPageComponents/IncomeAdjustmentSection";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
+import {
+  defaultNotifications,
+  normalizeNotifications,
+} from "../utils/settingsDefaults";
+import { useSettings } from "../Context/CurrencyContext";
 
 const Settings = () => {
   const [userProfile, setUserProfile] = useState({
@@ -22,18 +29,18 @@ const Settings = () => {
     monthlySavingsGoal: "",
     monthlyExpenseLimit: "",
   });
-  const [notifications, setNotifications] = useState({
-    email: false,
-    push: false,
-  });
+  const [notifications, setNotifications] = useState(defaultNotifications);
   const [expandedSection, setExpandedSection] = useState(null);
   const navigate = useNavigate();
+  const { currencySymbol } = useSettings();
 
   const [sectionStates, setSectionStates] = useState({
     profile: { loading: false, error: "", success: "" },
     budget: { loading: false, error: "", success: "" },
+    incomeAdjustment: { loading: false, error: "", success: "" },
     currency: { loading: false, error: "", success: "" },
     income: { loading: false, error: "", success: "" },
+    analytics: { loading: false, error: "", success: "" },
     notifications: { loading: false, error: "", success: "" },
     deleteProfile: { loading: false, error: "", success: "" },
   });
@@ -42,9 +49,13 @@ const Settings = () => {
     const fetchUserData = async () => {
       const user = auth.currentUser;
       if (user) {
+        const fallbackEmail =
+          user.email ||
+          user.providerData?.find((provider) => provider?.email)?.email ||
+          "";
         setUserProfile({
           name: user.displayName || "",
-          email: user.email || "",
+          email: fallbackEmail,
           password: "",
         });
         const settingsDoc = await getDoc(doc(db, "userSettings", user.uid));
@@ -60,10 +71,7 @@ const Settings = () => {
                 ? data.monthlyExpenseLimit
                 : "",
           });
-          setNotifications({
-            email: data.notifications?.email || false,
-            push: data.notifications?.push || false,
-          });
+          setNotifications(normalizeNotifications(data.notifications));
         }
       }
     };
@@ -184,6 +192,18 @@ const Settings = () => {
             expanded={expandedSection === "budget"}
             toggleSection={() => toggleSection("budget")}
           />
+          <IncomeAdjustmentSection
+            loading={sectionStates.incomeAdjustment.loading}
+            setLoading={(value) =>
+              updateSectionState("incomeAdjustment", { loading: value })
+            }
+            setError={(value) =>
+              updateSectionState("incomeAdjustment", { error: value })
+            }
+            expanded={expandedSection === "incomeAdjustment"}
+            toggleSection={() => toggleSection("incomeAdjustment")}
+            currencySymbol={currencySymbol}
+          />
           <CurrencySection
             loading={sectionStates.currency.loading}
             setLoading={(value) =>
@@ -214,6 +234,22 @@ const Settings = () => {
             expanded={expandedSection === "income"}
             toggleSection={() => toggleSection("income")}
           />
+          <AnalyticsPreferencesSection
+            loading={sectionStates.analytics.loading}
+            setLoading={(value) =>
+              updateSectionState("analytics", { loading: value })
+            }
+            error={sectionStates.analytics.error}
+            setError={(value) =>
+              updateSectionState("analytics", { error: value })
+            }
+            success={sectionStates.analytics.success}
+            setSuccess={(value) =>
+              updateSectionState("analytics", { success: value })
+            }
+            expanded={expandedSection === "analytics"}
+            toggleSection={() => toggleSection("analytics")}
+          />
           <NotificationSettingsSection
             notifications={notifications}
             setNotifications={setNotifications}
@@ -231,6 +267,7 @@ const Settings = () => {
             }
             expanded={expandedSection === "notifications"}
             toggleSection={() => toggleSection("notifications")}
+            userEmail={userProfile.email}
           />
           <div className="mt-6">
             <button

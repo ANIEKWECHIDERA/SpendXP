@@ -4,14 +4,22 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "concurrently \"npm run dev:web\" \"npm run dev:server\"",
+    "dev:web": "vite",
+    "dev:server": "node server/emailServer.js",
+    "start:server": "node server/emailServer.js",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@getbrevo/brevo": "^6.0.2",
     "@tailwindcss/vite": "^4.0.6",
     "chart.js": "^4.4.8",
+    "concurrently": "^10.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
     "firebase": "^11.3.1",
     "firestore": "^1.1.6",
     "framer-motion": "^12.4.7",

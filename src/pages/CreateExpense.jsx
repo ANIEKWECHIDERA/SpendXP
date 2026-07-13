@@ -1,18 +1,20 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { db, auth } from "../firebase-config";
 import { collection, addDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
 import Header from "../components/Header";
 import { useNavigate } from "react-router-dom";
+import { useSettings } from "../Context/CurrencyContext";
 
 const CreateExpense = () => {
+  const { currencyCode, currencySymbol, convertToBaseCurrency } = useSettings();
   const [formData, setFormData] = useState({
     date: new Date().toISOString().split("T")[0], // Default to today
     category: "",
     description: "",
     amount: "",
     type: "expense",
-    currency: "USD",
+    currency: currencyCode,
     receipt: null,
   });
   const [loading, setLoading] = useState(false);
@@ -55,6 +57,13 @@ const CreateExpense = () => {
     }));
   };
 
+  useEffect(() => {
+    setFormData((prev) => ({
+      ...prev,
+      currency: currencyCode,
+    }));
+  }, [currencyCode]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -74,9 +83,11 @@ const CreateExpense = () => {
         date: formData.date,
         category: formData.category,
         description: formData.description,
-        amount: parseFloat(formData.amount),
+        amount: convertToBaseCurrency(parseFloat(formData.amount)),
         type: formData.type,
-        currency: formData.currency,
+        currency: "NGN",
+        displayCurrency: currencyCode,
+        displayAmount: parseFloat(formData.amount),
         timestamp: new Date().toISOString(), // Add timestamp for time sorting
       };
 
@@ -88,7 +99,7 @@ const CreateExpense = () => {
         description: "",
         amount: "",
         type: formData.type,
-        currency: "USD",
+        currency: currencyCode,
         receipt: null,
       });
       navigate("/dashboard");
@@ -223,6 +234,9 @@ const CreateExpense = () => {
                   className="block text-sm font-medium text-[#003F51]"
                 >
                   Amount
+                  <span className="ml-1 text-xs text-gray-500">
+                    ({currencySymbol})
+                  </span>
                 </label>
                 <input
                   type="number"
