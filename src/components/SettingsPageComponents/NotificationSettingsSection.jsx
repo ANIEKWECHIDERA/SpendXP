@@ -108,6 +108,11 @@ const NotificationSettingsSection = ({
     try {
       await sendNotificationEmail({
         to: userEmail,
+        notificationType: "test_email",
+        metadata: {
+          recipient: userEmail,
+          triggeredFrom: "settings",
+        },
         ...buildExpenseReminderEmail({
           reportDate: new Date().toISOString().split("T")[0],
         }),

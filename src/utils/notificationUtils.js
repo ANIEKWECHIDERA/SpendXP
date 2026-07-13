@@ -73,7 +73,14 @@ export const sendBrowserNotification = ({ title, body }) => {
   return true;
 };
 
-export const sendNotificationEmail = async ({ to, subject, html, text }) => {
+export const sendNotificationEmail = async ({
+  to,
+  subject,
+  html,
+  text,
+  notificationType = "unknown",
+  metadata = {},
+}) => {
   let response;
   const apiBaseUrl = (
     import.meta.env.VITE_NOTIFICATION_API_BASE_URL || ""
@@ -93,6 +100,8 @@ export const sendNotificationEmail = async ({ to, subject, html, text }) => {
         subject,
         html,
         text,
+        notificationType,
+        metadata,
       }),
     });
   } catch {

@@ -1,6 +1,8 @@
 import "dotenv/config";
 import cors from "cors";
 import express from "express";
+import { randomUUID } from "crypto";
+import { logger } from "./logger.js";
 
 const app = express();
 const port = Number(process.env.PORT || process.env.EMAIL_SERVER_PORT || 8787);
@@ -26,28 +28,81 @@ const corsOptions = {
       return;
     }
 
+    logger.warn("Blocked request from disallowed origin.", {
+      origin,
+    });
     callback(new Error("Origin not allowed by CORS."));
   },
 };
 
 app.use(cors(corsOptions));
 app.use(express.json({ limit: "1mb" }));
+app.use((req, _res, next) => {
+  req.requestId = randomUUID();
+  next();
+});
+app.use((req, res, next) => {
+  const startTime = Date.now();
 
-app.get("/api/health", (_req, res) => {
+  logger.info("Incoming request.", {
+    requestId: req.requestId,
+    method: req.method,
+    path: req.path,
+    origin: req.headers.origin || null,
+  });
+
+  res.on("finish", () => {
+    logger.info("Request completed.", {
+      requestId: req.requestId,
+      method: req.method,
+      path: req.path,
+      statusCode: res.statusCode,
+      durationMs: Date.now() - startTime,
+    });
+  });
+
+  next();
+});
+
+app.get("/api/health", (req, res) => {
+  logger.info("Health check requested.", {
+    requestId: req.requestId,
+  });
   res.status(200).json({ ok: true });
 });
 
 app.post("/api/notifications/email", async (req, res) => {
+  const {
+    to,
+    subject,
+    html,
+    text,
+    notificationType = "unknown",
+    metadata = {},
+  } = req.body || {};
+  const recipients = Array.isArray(to) ? to : [to].filter(Boolean);
+
   if (!brevoApiKey) {
+    logger.error("Email send rejected: missing BREVO_API_KEY.", {
+      requestId: req.requestId,
+      notificationType,
+      recipients,
+    });
     res.status(500).json({
       error: "Missing BREVO_API_KEY on the email server.",
     });
     return;
   }
 
-  const { to, subject, html, text } = req.body || {};
-
   if (!to || !subject || (!html && !text)) {
+    logger.warn("Email send rejected: invalid payload.", {
+      requestId: req.requestId,
+      notificationType,
+      recipients,
+      subject: subject || null,
+      hasHtml: Boolean(html),
+      hasText: Boolean(text),
+    });
     res.status(400).json({
       error: "Required fields: to, subject, and html or text.",
     });
@@ -55,6 +110,11 @@ app.post("/api/notifications/email", async (req, res) => {
   }
 
   if (!defaultFromEmail) {
+    logger.error("Email send rejected: missing BREVO_FROM_EMAIL.", {
+      requestId: req.requestId,
+      notificationType,
+      recipients,
+    });
     res.status(500).json({
       error: "Missing BREVO_FROM_EMAIL on the email server.",
     });
@@ -62,6 +122,15 @@ app.post("/api/notifications/email", async (req, res) => {
   }
 
   try {
+    logger.info("Sending notification email.", {
+      requestId: req.requestId,
+      notificationType,
+      recipients,
+      subject,
+      metadata,
+      senderEmail: defaultFromEmail,
+    });
+
     const response = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: {
@@ -74,7 +143,7 @@ app.post("/api/notifications/email", async (req, res) => {
           name: defaultFromName,
           email: defaultFromEmail,
         },
-        to: (Array.isArray(to) ? to : [to]).map((email) => ({ email })),
+        to: recipients.map((email) => ({ email })),
         subject,
         htmlContent: html || undefined,
         textContent: text || undefined,
@@ -84,17 +153,42 @@ app.post("/api/notifications/email", async (req, res) => {
     const payload = await response.json().catch(() => ({}));
 
     if (!response.ok) {
+      logger.error("Brevo rejected notification email.", {
+        requestId: req.requestId,
+        notificationType,
+        recipients,
+        subject,
+        statusCode: response.status,
+        brevoMessage: payload.message || null,
+        metadata,
+      });
       res.status(response.status).json({
         error: payload.message || "Brevo rejected the email request.",
       });
       return;
     }
 
+    logger.info("Notification email sent successfully.", {
+      requestId: req.requestId,
+      notificationType,
+      recipients,
+      subject,
+      messageId: payload.messageId || null,
+      metadata,
+    });
     res.status(200).json({
       ok: true,
       id: payload.messageId || null,
     });
   } catch (error) {
+    logger.error("Notification email send failed.", {
+      requestId: req.requestId,
+      notificationType,
+      recipients,
+      subject,
+      metadata,
+      error: error instanceof Error ? error.message : String(error),
+    });
     res.status(500).json({
       error: error instanceof Error ? error.message : "Failed to send email.",
     });
@@ -102,5 +196,8 @@ app.post("/api/notifications/email", async (req, res) => {
 });
 
 app.listen(port, () => {
-  console.log(`SpendXP email server listening on http://localhost:${port}`);
+  logger.info("SpendXP email server started.", {
+    port,
+    allowedOrigins,
+  });
 });

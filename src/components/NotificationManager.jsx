@@ -268,6 +268,11 @@ const NotificationManager = () => {
             subject: email.subject,
             html: email.html,
             text: email.text,
+            notificationType: "daily_activity_reminder",
+            metadata: {
+              reportDate: analytics.todayKey,
+              recipient,
+            },
           });
           localStorage.setItem(storageKey, "sent");
         }
@@ -292,6 +297,13 @@ const NotificationManager = () => {
             subject: email.subject,
             html: email.html,
             text: email.text,
+            notificationType: "budget_alert",
+            metadata: {
+              monthKey: analytics.monthKey,
+              recipient,
+              totalExpenses: analytics.monthlyExpenses,
+              monthlyExpenseLimit: budgetSettings.monthlyExpenseLimit,
+            },
           });
           localStorage.setItem(storageKey, "sent");
         }
@@ -316,6 +328,13 @@ const NotificationManager = () => {
             subject: email.subject,
             html: email.html,
             text: email.text,
+            notificationType: "weekly_summary",
+            metadata: {
+              weekKey: analytics.weekKey,
+              recipient,
+              totalExpenses: analytics.weeklyTotal,
+              topCategory: analytics.weeklyTopCategory?.category || null,
+            },
           });
           localStorage.setItem(storageKey, "sent");
         }
@@ -340,6 +359,13 @@ const NotificationManager = () => {
             subject: email.subject,
             html: email.html,
             text: email.text,
+            notificationType: "daily_expense_report",
+            metadata: {
+              reportDate: analytics.todayKey,
+              recipient,
+              totalExpenses: analytics.todaysExpenseTotal,
+              expenseCount: analytics.todaysExpenses.length,
+            },
           });
           localStorage.setItem(storageKey, "sent");
         }
