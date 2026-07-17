@@ -1,0 +1,19 @@
+- generic [ref=f6e2]:
+  - banner [ref=f6e11]:
+    - link "SpendXP" [ref=f6e13] [cursor=pointer]:
+      - /url: /
+    - button "Open menu" [ref=f6e16]
+  - generic [ref=f6e22]:
+    - heading "Sign In to SpendXP" [level=2] [ref=f6e23]
+    - generic [ref=f6e24]:
+      - generic [ref=f6e25]:
+        - textbox "Email Address" [ref=f6e27]: spendxp.test.20260717.0709@example.com
+        - textbox "Password" [ref=f6e29]: SpendXP!2026
+        - button "Signing In..." [disabled] [ref=f6e44]
+      - generic [ref=f6e31]: or
+      - button "Continue with Google" [disabled] [ref=f6e36]
+      - paragraph [ref=f6e42]:
+        - text: Don’t have an account?
+        - link "Sign Up" [ref=f6e43] [cursor=pointer]:
+          - /url: /signup
+  - button "Open calculator" [ref=f6e8]

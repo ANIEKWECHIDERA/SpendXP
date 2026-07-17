@@ -151,10 +151,24 @@ const NotificationSettingsSection = ({
     }
 
     try {
-      const updatedNotifications = normalizeNotifications(notifications);
+      const updatedNotifications = {
+        ...normalizeNotifications(notifications),
+        timezone:
+          Intl.DateTimeFormat().resolvedOptions().timeZone ||
+          normalizeNotifications(notifications).timezone ||
+          "Africa/Lagos",
+      };
+      const fallbackEmail =
+        userEmail ||
+        user.email ||
+        user.providerData?.find((provider) => provider?.email)?.email ||
+        "";
       await setDoc(
         doc(db, "userSettings", user.uid),
-        { notifications: updatedNotifications },
+        {
+          notifications: updatedNotifications,
+          notificationEmail: fallbackEmail,
+        },
         { merge: true }
       );
       Swal.fire({
@@ -206,9 +220,9 @@ const NotificationSettingsSection = ({
           <form onSubmit={handleSettingsSave} className="space-y-5">
             <div className="rounded-lg bg-gray-50 p-3 text-xs text-gray-600">
               Push notifications work directly in the browser after permission
-              is granted. Email notifications now send through your configured
-              notification server while the app is open and evaluating reminder
-              rules.
+              is granted. Email notifications are evaluated by the backend
+              scheduler after you save these settings, so they no longer depend
+              on the app staying open.
             </div>
 
             <div className="flex items-center justify-between">
@@ -383,6 +397,12 @@ const NotificationSettingsSection = ({
                   onChange={handleChange}
                   className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
                 />
+                <p className="mt-1 text-xs text-gray-500">
+                  Backend schedule timezone:{" "}
+                  {Intl.DateTimeFormat().resolvedOptions().timeZone ||
+                    normalizedNotifications.timezone ||
+                    "Africa/Lagos"}
+                </p>
               </div>
             </div>
 

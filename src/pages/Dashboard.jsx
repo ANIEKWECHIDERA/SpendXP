@@ -20,11 +20,17 @@ import RecentTransactions from "../components/DashboardComponents/RecentTransact
 import FilterModal from "../components/DashboardComponents/FilterModal";
 import Header from "../components/Header";
 import { useSettings } from "../Context/CurrencyContext";
+import OnboardingChecklist from "../components/OnboardingChecklist";
 import {
   getAnalysisDateRangeFromPreferences,
   getAnalysisPresetLabel,
   isDateWithinRange,
 } from "../utils/settingsDefaults";
+import {
+  buildOnboardingSteps,
+  shouldShowOnboardingChecklist,
+} from "../utils/onboardingUtils";
+import { buildSelectionCalculatorSummaries } from "../utils/calculatorUtils";
 
 const isCycleDueToday = (cycle, now) => {
   if (cycle.day === null || cycle.day === undefined || cycle.day === "") {
@@ -48,12 +54,14 @@ const Dashboard = () => {
     totalExpenses: 0,
     monthlySavings: 0,
   });
+  const [allTransactions, setAllTransactions] = useState([]);
   const [expenseBreakdown, setExpenseBreakdown] = useState({
     categories: [],
     transactions: [],
   });
   const [budgets, setBudgets] = useState([]);
   const [budgetVsActual, setBudgetVsActual] = useState([]);
+  const [actualSpendByCategory, setActualSpendByCategory] = useState({});
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [filters, setFilters] = useState({
     preset: "default",
@@ -63,9 +71,20 @@ const Dashboard = () => {
     customEndDate: "",
   });
   const [hasAppliedDefaultPeriod, setHasAppliedDefaultPeriod] = useState(false);
+  const [hasLoadedTransactions, setHasLoadedTransactions] = useState(false);
+  const [hasLoadedBudgets, setHasLoadedBudgets] = useState(false);
   const [loading, setLoading] = useState(true);
-  const { currencySymbol, incomeCycles, analyticsPreferences, isInitialized } =
-    useSettings();
+  const {
+    currencySymbol,
+    incomeCycles,
+    analyticsPreferences,
+    isInitialized,
+    budgetSettings,
+    notifications,
+    categories,
+    onboardingPreferences,
+    updateOnboardingPreferences,
+  } = useSettings();
 
   useEffect(() => {
     if (!isInitialized || hasAppliedDefaultPeriod) return;
@@ -104,6 +123,7 @@ const Dashboard = () => {
             id: docSnapshot.id,
             ...docSnapshot.data(),
           }));
+          setAllTransactions(transactionsData);
 
           const filteredTransactions = transactionsData.filter((transaction) =>
             isDateWithinRange(
@@ -135,13 +155,18 @@ const Dashboard = () => {
             })
           );
 
+          setActualSpendByCategory(categories);
           setSummary({ totalIncome, totalExpenses, monthlySavings });
           setExpenseBreakdown({
             categories: categoryArray,
             transactions: filteredTransactions,
           });
+          setHasLoadedTransactions(true);
         },
-        (err) => console.error("Error fetching transactions:", err)
+        (err) => {
+          console.error("Error fetching transactions:", err);
+          setHasLoadedTransactions(true);
+        }
       );
 
       const unsubscribeBudgets = onSnapshot(
@@ -151,10 +176,12 @@ const Dashboard = () => {
             ? docSnapshot.data().budgets
             : [];
           setBudgets(budgetData);
+          setHasLoadedBudgets(true);
           setLoading(false);
         },
         (err) => {
           console.error("Error fetching budgets:", err);
+          setHasLoadedBudgets(true);
           setLoading(false);
         }
       );
@@ -261,6 +288,42 @@ const Dashboard = () => {
     setIsFilterOpen(false);
   };
 
+  const onboardingSteps = buildOnboardingSteps({
+    transactionCount: allTransactions.length,
+    budgets,
+    budgetSettings,
+    incomeCycles,
+    notifications,
+    categories,
+  });
+  const showOnboarding = shouldShowOnboardingChecklist({
+    isReady: isInitialized && hasLoadedTransactions && hasLoadedBudgets,
+    onboardingPreferences,
+    steps: onboardingSteps,
+  });
+  const hasAnyTransactions = allTransactions.length > 0;
+  const hasAnyExpenseTransactions = allTransactions.some(
+    (transaction) => transaction.type === "expense"
+  );
+
+  useEffect(() => {
+    const label = filters.startDate || filters.endDate
+      ? "Dashboard filtered totals"
+      : "Dashboard totals";
+
+    window.dispatchEvent(
+      new CustomEvent("spendxp-calculator-context", {
+        detail: {
+          path: "/dashboard",
+          ...buildSelectionCalculatorSummaries(
+            expenseBreakdown.transactions,
+            label
+          ),
+        },
+      })
+    );
+  }, [expenseBreakdown.transactions, filters.endDate, filters.startDate]);
+
   return (
     <>
       <Header />
@@ -269,10 +332,23 @@ const Dashboard = () => {
           <h1 className="text-2xl font-semibold text-[#003F51] mb-6 text-center">
             Dashboard
           </h1>
+          {showOnboarding ? (
+            <div className="mb-6">
+              <OnboardingChecklist
+                title="Set up your money workspace"
+                description="Use these four steps to move from a blank dashboard to meaningful insights, budgets, and reminders."
+                steps={onboardingSteps}
+                onDismiss={() =>
+                  updateOnboardingPreferences({ checklistDismissed: true })
+                }
+              />
+            </div>
+          ) : null}
           <SummaryCards
             summary={summary}
             currencySymbol={currencySymbol}
             loading={loading}
+            hasAnyTransactions={hasAnyTransactions}
           />
           <ExpenseBreakdown
             expenseBreakdown={expenseBreakdown}
@@ -280,18 +356,23 @@ const Dashboard = () => {
             loading={loading}
             startDate={filters.startDate}
             endDate={filters.endDate}
+            hasAnyTransactions={hasAnyTransactions}
+            hasAnyExpenseTransactions={hasAnyExpenseTransactions}
           />
           <BudgetVsActual
             budgetVsActual={budgetVsActual}
             setBudgetVsActual={setBudgetVsActual}
+            actualSpendByCategory={actualSpendByCategory}
             currencySymbol={currencySymbol}
             loading={loading}
+            hasAnyTransactions={hasAnyTransactions}
           />
           <RecentTransactions
             currencySymbol={currencySymbol}
             loading={loading}
             defaultStartDate={filters.startDate}
             defaultEndDate={filters.endDate}
+            hasAnyTransactions={hasAnyTransactions}
           />
         </main>
         <div className="flex flex-col-reverse items-end gap-4 fixed bottom-6 right-6">

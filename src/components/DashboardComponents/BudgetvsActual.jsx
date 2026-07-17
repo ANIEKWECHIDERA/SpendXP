@@ -1,17 +1,27 @@
-import React, { useState } from "react";
+/* eslint-disable react/prop-types */
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { db, auth } from "../../firebase-config";
 import { doc, setDoc } from "firebase/firestore";
 import { IoMdAdd, IoMdCreate, IoMdTrash, IoMdMore } from "react-icons/io";
 import { useSettings } from "../../Context/CurrencyContext";
+import GuidedEmptyState from "../GuidedEmptyState";
 
 const BudgetVsActual = ({
   budgetVsActual,
   setBudgetVsActual,
-  loading,
+  actualSpendByCategory = {},
+  hasAnyTransactions = false,
+  loading = false,
 }) => {
-  const { currencySymbol, formatDisplayAmount, convertToBaseCurrency, convertFromBaseCurrency } =
-    useSettings();
+  const {
+    currencySymbol,
+    formatDisplayAmount,
+    convertToBaseCurrency,
+    convertFromBaseCurrency,
+    getCategoriesForType,
+    addCategory,
+  } = useSettings();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isActionModalOpen, setIsActionModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -19,14 +29,10 @@ const BudgetVsActual = ({
   const [newCategory, setNewCategory] = useState("");
   const [newBudget, setNewBudget] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(null); // Track which budget is being acted on
-  const presetCategories = [
-    "Food",
-    "Rent",
-    "Transport",
-    "Entertainment",
-    "Utilities",
-    "Other",
-  ];
+  const [customCategoryName, setCustomCategoryName] = useState("");
+  const [showCustomCategoryInput, setShowCustomCategoryInput] = useState(false);
+  const [categoryLoading, setCategoryLoading] = useState(false);
+  const expenseCategories = getCategoriesForType("expense");
 
   const modalVariants = {
     hidden: { opacity: 0, y: "100%" },
@@ -58,7 +64,7 @@ const BudgetVsActual = ({
       {
         category: newCategory,
         budget: convertToBaseCurrency(parseFloat(newBudget)),
-        actual: 0,
+        actual: actualSpendByCategory[newCategory] || 0,
       },
     ];
 
@@ -67,6 +73,7 @@ const BudgetVsActual = ({
       setBudgetVsActual(updatedBudgets);
       setNewCategory("");
       setNewBudget("");
+      resetCategoryComposer();
       setIsAddModalOpen(false);
     } catch (err) {
       console.error("Failed to add budget:", err);
@@ -83,6 +90,7 @@ const BudgetVsActual = ({
       ...updatedBudgets[editIndex],
       category: newCategory,
       budget: convertToBaseCurrency(parseFloat(newBudget)),
+      actual: actualSpendByCategory[newCategory] || 0,
     };
 
     try {
@@ -90,6 +98,7 @@ const BudgetVsActual = ({
       setBudgetVsActual(updatedBudgets);
       setNewCategory("");
       setNewBudget("");
+      resetCategoryComposer();
       setIsEditModalOpen(false);
       setEditIndex(null);
     } catch (err) {
@@ -117,6 +126,7 @@ const BudgetVsActual = ({
   };
 
   const openEditModal = () => {
+    resetCategoryComposer();
     setEditIndex(selectedIndex);
     setNewCategory(budgetVsActual[selectedIndex].category);
     setNewBudget(
@@ -126,6 +136,29 @@ const BudgetVsActual = ({
     setIsEditModalOpen(true);
   };
 
+  const resetCategoryComposer = () => {
+    setCustomCategoryName("");
+    setShowCustomCategoryInput(false);
+  };
+
+  const handleAddCustomCategory = async () => {
+    setCategoryLoading(true);
+
+    try {
+      const savedCategory = await addCategory("expense", customCategoryName);
+      if (!savedCategory) {
+        return;
+      }
+
+      setNewCategory(savedCategory);
+      resetCategoryComposer();
+    } catch (err) {
+      console.error("Failed to add category:", err);
+    } finally {
+      setCategoryLoading(false);
+    }
+  };
+
   return (
     <section className="bg-white p-3 sm:p-4 rounded-lg shadow-md mb-6 relative">
       <div className="flex justify-between items-center mb-3">
@@ -133,26 +166,70 @@ const BudgetVsActual = ({
           Budget vs. Actual
         </h2>
         <button
-          onClick={() => setIsAddModalOpen(true)}
+          onClick={() => {
+            resetCategoryComposer();
+            setNewCategory("");
+            setNewBudget("");
+            setIsAddModalOpen(true);
+          }}
           className="text-[#003F51] hover:text-[#FFE379] transition-colors duration-200"
           aria-label="Add budget"
         >
           <IoMdAdd size={24} />
         </button>
       </div>
-      {budgetVsActual.length === 0 ? (
-        <div className="text-center py-8">
-          <p className="text-gray-600 text-base mb-4">
-            No budgets set yet. Add a budget to start tracking your spending!
-          </p>
-          <button
-            onClick={() => setIsAddModalOpen(true)}
-            className="inline-flex items-center gap-2 px-6 py-2 text-sm font-semibold text-[#084757] bg-[#FFE379] rounded-full hover:bg-[#FFD94C] transition-colors duration-200 shadow-md"
+      {loading ? (
+        <div role="status" className="mt-2 flex justify-center py-8">
+          <svg
+            aria-hidden="true"
+            className="inline h-8 w-8 animate-spin fill-yellow-400 text-gray-200"
+            viewBox="0 0 100 101"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
           >
-            Add Your First Budget
-            <IoMdAdd size={20} />
-          </button>
+            <path
+              d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z"
+              fill="currentColor"
+            />
+            <path
+              d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z"
+              fill="currentFill"
+            />
+          </svg>
+          <span className="sr-only">Loading budgets</span>
         </div>
+      ) : budgetVsActual.length === 0 ? (
+        <GuidedEmptyState
+          eyebrow={hasAnyTransactions ? "Budget Control" : "Plan Ahead"}
+          title="No budgets set yet"
+          description={
+            hasAnyTransactions
+              ? "Add a category budget to compare your actual spending against a target and catch overruns earlier."
+              : "Budgets work best once you decide how much you want categories like food, transport, or rent to consume each month."
+          }
+          tips={
+            hasAnyTransactions
+              ? ["Set one category budget first", "Start with your biggest expense bucket"]
+              : ["Add transactions first for context", "Then cap your key categories"]
+          }
+          actions={[
+            {
+              label: hasAnyTransactions ? "Add First Budget" : "Create Budget Plan",
+              onClick: () => {
+                resetCategoryComposer();
+                setNewCategory("");
+                setNewBudget("");
+                setIsAddModalOpen(true);
+              },
+              variant: "primary",
+            },
+            {
+              label: "Open Settings",
+              to: "/settings",
+              variant: "secondary",
+            },
+          ]}
+        />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -210,7 +287,10 @@ const BudgetVsActual = ({
               initial="hidden"
               animate="visible"
               exit="exit"
-              onClick={() => setIsAddModalOpen(false)}
+              onClick={() => {
+                resetCategoryComposer();
+                setIsAddModalOpen(false);
+              }}
             />
             <motion.div
               className="fixed bottom-0 left-0 right-0 bg-white p-6 rounded-t-lg shadow-lg z-50 max-w-md mx-auto"
@@ -238,12 +318,50 @@ const BudgetVsActual = ({
                     required
                   >
                     <option value="">Select a category</option>
-                    {presetCategories.map((cat) => (
+                    {expenseCategories.map((cat) => (
                       <option key={cat} value={cat}>
                         {cat}
                       </option>
                     ))}
                   </select>
+                  <div className="mt-2">
+                    {!showCustomCategoryInput ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowCustomCategoryInput(true)}
+                        className="text-sm font-medium text-[#003F51] hover:text-[#002F3D]"
+                      >
+                        + Add new category
+                      </button>
+                    ) : (
+                      <div className="space-y-2 rounded-md border border-gray-200 p-3">
+                        <input
+                          type="text"
+                          value={customCategoryName}
+                          onChange={(e) => setCustomCategoryName(e.target.value)}
+                          placeholder="Enter new budget category"
+                          className="w-full p-2 border border-gray-300 rounded-md text-sm focus:ring-[#003F51] focus:border-[#003F51]"
+                        />
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={handleAddCustomCategory}
+                            disabled={categoryLoading}
+                            className="flex-1 py-2 bg-[#003F51] text-white rounded-md text-sm font-medium hover:bg-[#002F3D] disabled:opacity-50"
+                          >
+                            {categoryLoading ? "Saving..." : "Save Category"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={resetCategoryComposer}
+                            className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md text-sm font-medium hover:bg-[#FFD94C]"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <div>
                   <label
@@ -266,7 +384,10 @@ const BudgetVsActual = ({
                 <div className="flex gap-4">
                   <button
                     type="button"
-                    onClick={() => setIsAddModalOpen(false)}
+                    onClick={() => {
+                      resetCategoryComposer();
+                      setIsAddModalOpen(false);
+                    }}
                     className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] transition-colors duration-150"
                   >
                     Cancel
@@ -274,7 +395,6 @@ const BudgetVsActual = ({
                   <button
                     type="submit"
                     className="flex-1 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] transition-colors duration-150"
-                    onClick={() => setIsAddModalOpen(false)}
                   >
                     Add
                   </button>
@@ -347,7 +467,10 @@ const BudgetVsActual = ({
               initial="hidden"
               animate="visible"
               exit="exit"
-              onClick={() => setIsEditModalOpen(false)}
+              onClick={() => {
+                resetCategoryComposer();
+                setIsEditModalOpen(false);
+              }}
             />
             <motion.div
               className="fixed bottom-0 left-0 right-0 bg-white p-6 rounded-t-lg shadow-lg z-50 max-w-md mx-auto"
@@ -375,12 +498,50 @@ const BudgetVsActual = ({
                     required
                   >
                     <option value="">Select a category</option>
-                    {presetCategories.map((cat) => (
+                    {expenseCategories.map((cat) => (
                       <option key={cat} value={cat}>
                         {cat}
                       </option>
                     ))}
                   </select>
+                  <div className="mt-2">
+                    {!showCustomCategoryInput ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowCustomCategoryInput(true)}
+                        className="text-sm font-medium text-[#003F51] hover:text-[#002F3D]"
+                      >
+                        + Add new category
+                      </button>
+                    ) : (
+                      <div className="space-y-2 rounded-md border border-gray-200 p-3">
+                        <input
+                          type="text"
+                          value={customCategoryName}
+                          onChange={(e) => setCustomCategoryName(e.target.value)}
+                          placeholder="Enter new budget category"
+                          className="w-full p-2 border border-gray-300 rounded-md text-sm focus:ring-[#003F51] focus:border-[#003F51]"
+                        />
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={handleAddCustomCategory}
+                            disabled={categoryLoading}
+                            className="flex-1 py-2 bg-[#003F51] text-white rounded-md text-sm font-medium hover:bg-[#002F3D] disabled:opacity-50"
+                          >
+                            {categoryLoading ? "Saving..." : "Save Category"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={resetCategoryComposer}
+                            className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md text-sm font-medium hover:bg-[#FFD94C]"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <div>
                   <label
@@ -403,7 +564,10 @@ const BudgetVsActual = ({
                 <div className="flex gap-4">
                   <button
                     type="button"
-                    onClick={() => setIsEditModalOpen(false)}
+                    onClick={() => {
+                      resetCategoryComposer();
+                      setIsEditModalOpen(false);
+                    }}
                     className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] transition-colors duration-200"
                   >
                     Cancel

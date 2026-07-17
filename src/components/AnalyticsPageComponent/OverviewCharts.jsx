@@ -1,3 +1,4 @@
+/* eslint-disable react/prop-types */
 import { useMemo } from "react";
 import {
   Chart as ChartJS,
@@ -13,6 +14,7 @@ import {
 } from "chart.js";
 import { Line, Bar } from "react-chartjs-2";
 import { useSettings } from "../../Context/CurrencyContext";
+import GuidedEmptyState from "../GuidedEmptyState";
 
 ChartJS.register(
   CategoryScale,
@@ -26,23 +28,23 @@ ChartJS.register(
   Filler
 );
 
-const OverviewCharts = ({ transactions }) => {
+const MONTH_LABELS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+const OverviewCharts = ({ transactions, hasAnyTransactions = false }) => {
   const { formatDisplayAmount } = useSettings();
-  const now = new Date();
-  const months = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-  ];
 
   const monthlyExpenses = useMemo(() => {
     const currentYear = new Date().getFullYear();
@@ -84,6 +86,7 @@ const OverviewCharts = ({ transactions }) => {
   }, [transactions]);
 
   const savingsTrend = useMemo(() => {
+    const now = new Date();
     const trend = {};
     const startDate = new Date();
     startDate.setMonth(now.getMonth() - 11);
@@ -113,15 +116,15 @@ const OverviewCharts = ({ transactions }) => {
       ).padStart(2, "0")}`;
 
       data.push(trend[key] || 0);
-      labels.push(months[current.getMonth()]);
+      labels.push(MONTH_LABELS[current.getMonth()]);
       current.setMonth(current.getMonth() + 1);
     }
 
     return { data, labels };
-  }, [months, now, transactions]);
+  }, [transactions]);
 
   const monthlyExpensesData = {
-    labels: months,
+    labels: MONTH_LABELS,
     datasets: [
       {
         label: "Monthly Expenses",
@@ -217,9 +220,24 @@ const OverviewCharts = ({ transactions }) => {
           {hasData(monthlyExpenses) ? (
             <Bar data={monthlyExpensesData} options={chartOptions} />
           ) : (
-            <p className="text-gray-500 text-sm text-center h-full flex items-center justify-center sm:text-base">
-              No expense data yet
-            </p>
+            <GuidedEmptyState
+              eyebrow={hasAnyTransactions ? "Filtered Result" : "Monthly View"}
+              title={
+                hasAnyTransactions
+                  ? "No expense activity for the selected monthly view"
+                  : "Monthly spending will trend here"
+              }
+              description={
+                hasAnyTransactions
+                  ? "Widen the analysis period or add an expense to see monthly bars again."
+                  : "Once you start recording expenses, this chart will reveal which months carry the most pressure."
+              }
+              tips={hasAnyTransactions ? ["Try all time", "Add an expense"] : ["Track expenses each week", "Use categories consistently"]}
+              actions={[
+                { label: "Add Expense", to: "/input", variant: "primary" },
+                { label: "Open Dashboard", to: "/dashboard", variant: "secondary" },
+              ]}
+            />
           )}
         </div>
       </div>
@@ -232,9 +250,21 @@ const OverviewCharts = ({ transactions }) => {
           {hasData(weeklyExpenses) ? (
             <Bar data={weeklyExpensesData} options={chartOptions} />
           ) : (
-            <p className="text-gray-500 text-sm text-center h-full flex items-center justify-center sm:text-base">
-              No recent weekly data
-            </p>
+            <GuidedEmptyState
+              eyebrow={hasAnyTransactions ? "Recent Window" : "Weekly Rhythm"}
+              title={
+                hasAnyTransactions
+                  ? "No expense movement in the last four plotted weeks"
+                  : "Weekly pace will appear after your first few entries"
+              }
+              description={
+                hasAnyTransactions
+                  ? "Recent-week analysis is empty right now, which usually means your chosen period has no nearby expenses."
+                  : "This view is useful for spotting short-term spikes and whether your spending is becoming more disciplined week by week."
+              }
+              tips={hasAnyTransactions ? ["Record a recent expense", "Check the selected period"] : ["Log consistently", "Review weekly spikes"]}
+              actions={[{ label: "Add Expense", to: "/input", variant: "primary" }]}
+            />
           )}
         </div>
       </div>
@@ -247,9 +277,24 @@ const OverviewCharts = ({ transactions }) => {
           {hasData(savingsTrend.data) ? (
             <Line data={savingsTrendData} options={chartOptions} />
           ) : (
-            <p className="text-gray-500 text-sm text-center h-full flex items-center justify-center sm:text-base">
-              No savings data yet
-            </p>
+            <GuidedEmptyState
+              eyebrow={hasAnyTransactions ? "Savings Signal" : "Savings Trend"}
+              title={
+                hasAnyTransactions
+                  ? "Not enough income-versus-expense history to plot savings"
+                  : "Savings trend will appear once both income and expenses are tracked"
+              }
+              description={
+                hasAnyTransactions
+                  ? "Savings requires enough income and expense activity across time. Add both sides of the cash flow for a reliable line."
+                  : "A good savings chart depends on complete money flow, not just expenses."
+              }
+              tips={["Add income entries", "Track expenses in the same periods"]}
+              actions={[
+                { label: "Add Income or Expense", to: "/input", variant: "primary" },
+                { label: "Set Income Cycle", to: "/settings", variant: "secondary" },
+              ]}
+            />
           )}
         </div>
       </div>

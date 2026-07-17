@@ -1,0 +1,106 @@
+- generic [ref=f7e2]:
+  - banner [ref=f7e11]:
+    - link "SpendXP" [ref=f7e13] [cursor=pointer]:
+      - /url: /
+    - button "Open menu" [ref=f7e16]
+  - generic [ref=f7e20]:
+    - heading "Create Expense" [level=1] [ref=f7e21]
+    - generic [ref=f7e22]:
+      - generic [ref=f7e23]:
+        - radio "Expense" [checked] [ref=f7e24]
+        - text: Expense
+      - generic [ref=f7e25]:
+        - radio "Income" [ref=f7e26]
+        - text: Income
+    - generic [ref=f7e27]:
+      - generic [ref=f7e28]:
+        - generic [ref=f7e29]: Date
+        - textbox "Date" [ref=f7e30]: 2026-07-17
+      - generic [ref=f7e31]:
+        - generic [ref=f7e32]: Category
+        - combobox "Category" [ref=f7e33]:
+          - option "Select a category" [disabled] [selected]
+          - option "Transport"
+          - option "Food"
+          - option "Utilities"
+          - option "Entertainment"
+          - option "Rent"
+          - option "Data"
+          - option "Airtime"
+          - option "Other"
+          - option "Healthcare"
+        - button "+ Add new expense category" [ref=f7e35]
+      - generic [ref=f7e36]:
+        - generic [ref=f7e37]: Description
+        - textbox "Description" [ref=f7e38]:
+          - /placeholder: e.g., Groceries at Supermarket
+      - generic [ref=f7e40]:
+        - generic [ref=f7e41]:
+          - text: Amount
+          - generic [ref=f7e42]: (₦)
+        - spinbutton "Amount(₦)" [ref=f7e43]
+      - button "Save Expense" [ref=f7e44]
+  - button "Open calculator" [active] [ref=f7e8]
+  - button "Close calculator overlay" [ref=f7e45]
+  - region "Calculator panel" [ref=f7e46]:
+    - generic [ref=f7e47]:
+      - generic [ref=f7e48]:
+        - paragraph [ref=f7e49]: SpendXP Tools
+        - heading "Smart Calculator" [level=2] [ref=f7e50]
+      - button "Close calculator" [ref=f7e51]
+    - generic [ref=f7e54]:
+      - generic [ref=f7e55]:
+        - paragraph [ref=f7e56]: "0"
+        - paragraph [ref=f7e57]: "--"
+        - paragraph [ref=f7e58]: Supports chained math like 3454+5435-4535*3535
+      - generic [ref=f7e59]:
+        - generic [ref=f7e61]:
+          - heading "Money summaries" [level=3] [ref=f7e62]
+          - paragraph [ref=f7e63]: Insert current totals into your expression.
+        - generic [ref=f7e64]:
+          - button [ref=f7e65]:
+            - paragraph [ref=f7e66]: Today Expenses
+            - paragraph [ref=f7e67]: ₦15,500
+          - button [ref=f7e68]:
+            - paragraph [ref=f7e69]: Today Income
+            - paragraph [ref=f7e70]: ₦0
+          - button [ref=f7e71]:
+            - paragraph [ref=f7e72]: Week Expenses
+            - paragraph [ref=f7e73]: ₦15,500
+          - button [ref=f7e74]:
+            - paragraph [ref=f7e75]: Week Income
+            - paragraph [ref=f7e76]: ₦0
+          - button [ref=f7e77]:
+            - paragraph [ref=f7e78]: Month Expenses
+            - paragraph [ref=f7e79]: ₦15,500
+          - button [ref=f7e80]:
+            - paragraph [ref=f7e81]: Month Income
+            - paragraph [ref=f7e82]: ₦0
+          - button [ref=f7e83]:
+            - paragraph [ref=f7e84]: Month Net
+            - paragraph [ref=f7e85]: ₦-15,500
+      - generic [ref=f7e86]:
+        - button "Clear" [ref=f7e87]
+        - button [ref=f7e88]
+        - button "Add +" [ref=f7e92]
+        - button "Subtract -" [ref=f7e93]
+      - generic [ref=f7e94]:
+        - button "7" [ref=f7e95]
+        - button "8" [ref=f7e96]
+        - button "9" [ref=f7e97]
+        - button / [ref=f7e98]
+        - button "4" [ref=f7e99]
+        - button "5" [ref=f7e100]
+        - button "6" [ref=f7e101]
+        - button "*" [ref=f7e102]
+        - button "1" [ref=f7e103]
+        - button "2" [ref=f7e104]
+        - button "3" [ref=f7e105]
+        - button "-" [ref=f7e106]
+        - button "0" [ref=f7e107]
+        - button "." [ref=f7e108]
+        - button "(" [ref=f7e109]
+        - button ")" [ref=f7e110]
+        - button "Multiply" [ref=f7e111]
+        - button "Divide" [ref=f7e112]
+      - button "Calculate" [ref=f7e114]

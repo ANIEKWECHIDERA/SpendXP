@@ -11,12 +11,17 @@ export const defaultNotifications = {
   weeklySummary: false,
   dailyExpenseReport: false,
   reminderHour: "20:00",
+  timezone: "Africa/Lagos",
 };
 
 export const defaultAnalyticsPreferences = {
   preset: "30d",
   customStartDate: "",
   customEndDate: "",
+};
+
+export const defaultOnboardingPreferences = {
+  checklistDismissed: false,
 };
 
 export const normalizeNotifications = (notifications = {}) => ({
@@ -26,6 +31,11 @@ export const normalizeNotifications = (notifications = {}) => ({
 
 export const normalizeAnalyticsPreferences = (preferences = {}) => ({
   ...defaultAnalyticsPreferences,
+  ...preferences,
+});
+
+export const normalizeOnboardingPreferences = (preferences = {}) => ({
+  ...defaultOnboardingPreferences,
   ...preferences,
 });
 

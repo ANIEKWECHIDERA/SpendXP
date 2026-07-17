@@ -1,3 +1,4 @@
+/* eslint-disable react/prop-types */
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { db, auth } from "../../firebase-config";
@@ -22,9 +23,16 @@ const RecentTransactions = ({
   loading,
   defaultStartDate = "",
   defaultEndDate = "",
+  hasAnyTransactions = false,
 }) => {
-  const { currencySymbol, formatDisplayAmount, convertToBaseCurrency, convertFromBaseCurrency } =
-    useSettings();
+  const {
+    currencySymbol,
+    formatDisplayAmount,
+    convertToBaseCurrency,
+    convertFromBaseCurrency,
+    getCategoriesForType,
+    addCategory,
+  } = useSettings();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isActionModalOpen, setIsActionModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -35,6 +43,9 @@ const RecentTransactions = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedTransaction, setSelectedTransaction] = useState(null);
   const [editTransaction, setEditTransaction] = useState(null);
+  const [showNewCategoryInput, setShowNewCategoryInput] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [categoryLoading, setCategoryLoading] = useState(false);
   const transactionsPerPage = 10;
 
   useEffect(() => {
@@ -126,6 +137,8 @@ const RecentTransactions = ({
         displayAmount: null,
         // timestamp: new Date().toISOString(),
       });
+      setShowNewCategoryInput(false);
+      setNewCategoryName("");
       setIsEditModalOpen(false);
     } catch (err) {
       console.error("Failed to update transaction:", err);
@@ -148,12 +161,41 @@ const RecentTransactions = ({
   };
 
   const openEditModal = () => {
+    setShowNewCategoryInput(false);
+    setNewCategoryName("");
     setEditTransaction({
       ...selectedTransaction,
       amount: convertFromBaseCurrency(selectedTransaction.amount).toFixed(2),
     });
     setIsActionModalOpen(false);
     setIsEditModalOpen(true);
+  };
+
+  const handleAddEditCategory = async () => {
+    if (!editTransaction) return;
+
+    setCategoryLoading(true);
+
+    try {
+      const savedCategory = await addCategory(
+        editTransaction.type,
+        newCategoryName
+      );
+      if (!savedCategory) {
+        return;
+      }
+
+      setEditTransaction((prev) => ({
+        ...prev,
+        category: savedCategory,
+      }));
+      setNewCategoryName("");
+      setShowNewCategoryInput(false);
+    } catch (err) {
+      console.error("Failed to add category:", err);
+    } finally {
+      setCategoryLoading(false);
+    }
   };
 
   const modalVariants = {
@@ -203,7 +245,9 @@ const RecentTransactions = ({
         </div>
       ) : filteredTransactions.slice(0, 4).length === 0 ? (
         <p className="text-gray-500 text-center py-4 text-sm sm:text-base">
-          No recent transactions.
+          {hasAnyTransactions
+            ? "No transactions fall inside the current dashboard period."
+            : "No recent transactions yet. Add your first expense or income to start your history."}
         </p>
       ) : (
         <>
@@ -440,7 +484,11 @@ const RecentTransactions = ({
               initial="hidden"
               animate="visible"
               exit="exit"
-              onClick={() => setIsEditModalOpen(false)}
+              onClick={() => {
+                setShowNewCategoryInput(false);
+                setNewCategoryName("");
+                setIsEditModalOpen(false);
+              }}
             />
             <motion.div
               className="fixed bottom-0 left-0 right-0 bg-white p-4 sm:p-6 rounded-t-lg shadow-lg z-50 max-w-md mx-auto"
@@ -457,8 +505,7 @@ const RecentTransactions = ({
                   <label className="block text-xs sm:text-sm font-medium text-[#003F51]">
                     Category
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={editTransaction.category}
                     onChange={(e) =>
                       setEditTransaction({
@@ -468,7 +515,57 @@ const RecentTransactions = ({
                     }
                     className="mt-1 w-full p-1 sm:p-2 border border-gray-300 rounded-md text-sm focus:ring-[#003F51] focus:border-[#003F51]"
                     required
-                  />
+                  >
+                    <option value="" disabled>
+                      Select a category
+                    </option>
+                    {getCategoriesForType(editTransaction.type).map((category) => (
+                      <option key={category} value={category}>
+                        {category}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="mt-2">
+                    {!showNewCategoryInput ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowNewCategoryInput(true)}
+                        className="text-sm font-medium text-[#003F51] hover:text-[#002F3D]"
+                      >
+                        + Add new {editTransaction.type} category
+                      </button>
+                    ) : (
+                      <div className="space-y-2 rounded-md border border-gray-200 p-3">
+                        <input
+                          type="text"
+                          value={newCategoryName}
+                          onChange={(e) => setNewCategoryName(e.target.value)}
+                          placeholder={`Enter new ${editTransaction.type} category`}
+                          className="w-full p-2 border border-gray-300 rounded-md text-sm focus:ring-[#003F51] focus:border-[#003F51]"
+                        />
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={handleAddEditCategory}
+                            disabled={categoryLoading}
+                            className="flex-1 py-2 bg-[#003F51] text-white rounded-md text-sm font-medium hover:bg-[#002F3D] disabled:opacity-50"
+                          >
+                            {categoryLoading ? "Saving..." : "Save Category"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowNewCategoryInput(false);
+                              setNewCategoryName("");
+                            }}
+                            className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md text-sm font-medium hover:bg-[#FFD94C]"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <div>
                   <label className="block text-xs sm:text-sm font-medium text-[#003F51]">
@@ -525,7 +622,11 @@ const RecentTransactions = ({
                 <div className="flex gap-3">
                   <button
                     type="button"
-                    onClick={() => setIsEditModalOpen(false)}
+                    onClick={() => {
+                      setShowNewCategoryInput(false);
+                      setNewCategoryName("");
+                      setIsEditModalOpen(false);
+                    }}
                     className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] transition-colors duration-150 text-sm sm:text-base"
                   >
                     Cancel

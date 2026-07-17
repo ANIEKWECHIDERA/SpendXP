@@ -3,6 +3,7 @@ import cors from "cors";
 import express from "express";
 import { randomUUID } from "crypto";
 import { logger } from "./logger.js";
+import { createNotificationScheduler } from "./notificationScheduler.js";
 
 const app = express();
 const port = Number(process.env.PORT || process.env.EMAIL_SERVER_PORT || 8787);
@@ -33,6 +34,70 @@ const corsOptions = {
     });
     callback(new Error("Origin not allowed by CORS."));
   },
+};
+
+const sendBrevoEmail = async ({
+  recipient,
+  subject,
+  html,
+  text,
+  notificationType,
+  metadata,
+  requestId = null,
+}) => {
+  logger.info("Sending notification email.", {
+    requestId,
+    notificationType,
+    recipients: [recipient],
+    subject,
+    metadata,
+    senderEmail: defaultFromEmail,
+  });
+
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "api-key": brevoApiKey,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      sender: {
+        name: defaultFromName,
+        email: defaultFromEmail,
+      },
+      to: [{ email: recipient }],
+      subject,
+      htmlContent: html || undefined,
+      textContent: text || undefined,
+    }),
+  });
+
+  const payload = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    logger.error("Brevo rejected notification email.", {
+      requestId,
+      notificationType,
+      recipients: [recipient],
+      subject,
+      statusCode: response.status,
+      brevoMessage: payload.message || null,
+      metadata,
+    });
+    throw new Error(payload.message || "Brevo rejected the email request.");
+  }
+
+  logger.info("Notification email sent successfully.", {
+    requestId,
+    notificationType,
+    recipients: [recipient],
+    subject,
+    messageId: payload.messageId || null,
+    metadata,
+  });
+
+  return payload;
 };
 
 app.use(cors(corsOptions));
@@ -122,59 +187,14 @@ app.post("/api/notifications/email", async (req, res) => {
   }
 
   try {
-    logger.info("Sending notification email.", {
-      requestId: req.requestId,
-      notificationType,
-      recipients,
+    const payload = await sendBrevoEmail({
+      recipient: recipients[0],
       subject,
-      metadata,
-      senderEmail: defaultFromEmail,
-    });
-
-    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      headers: {
-        accept: "application/json",
-        "api-key": brevoApiKey,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        sender: {
-          name: defaultFromName,
-          email: defaultFromEmail,
-        },
-        to: recipients.map((email) => ({ email })),
-        subject,
-        htmlContent: html || undefined,
-        textContent: text || undefined,
-      }),
-    });
-
-    const payload = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      logger.error("Brevo rejected notification email.", {
-        requestId: req.requestId,
-        notificationType,
-        recipients,
-        subject,
-        statusCode: response.status,
-        brevoMessage: payload.message || null,
-        metadata,
-      });
-      res.status(response.status).json({
-        error: payload.message || "Brevo rejected the email request.",
-      });
-      return;
-    }
-
-    logger.info("Notification email sent successfully.", {
-      requestId: req.requestId,
+      html,
+      text,
       notificationType,
-      recipients,
-      subject,
-      messageId: payload.messageId || null,
       metadata,
+      requestId: req.requestId,
     });
     res.status(200).json({
       ok: true,
@@ -201,3 +221,12 @@ app.listen(port, () => {
     allowedOrigins,
   });
 });
+
+if (process.env.ENABLE_NOTIFICATION_SCHEDULER !== "false") {
+  const scheduler = createNotificationScheduler({
+    brevoApiKey,
+    defaultFromName,
+    defaultFromEmail,
+  });
+  scheduler.start();
+}

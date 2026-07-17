@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { db, auth } from "../firebase-config";
 import { collection, addDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
@@ -7,7 +7,13 @@ import { useNavigate } from "react-router-dom";
 import { useSettings } from "../Context/CurrencyContext";
 
 const CreateExpense = () => {
-  const { currencyCode, currencySymbol, convertToBaseCurrency } = useSettings();
+  const {
+    currencyCode,
+    currencySymbol,
+    convertToBaseCurrency,
+    getCategoriesForType,
+    addCategory,
+  } = useSettings();
   const [formData, setFormData] = useState({
     date: new Date().toISOString().split("T")[0], // Default to today
     category: "",
@@ -18,27 +24,12 @@ const CreateExpense = () => {
     receipt: null,
   });
   const [loading, setLoading] = useState(false);
+  const [categoryLoading, setCategoryLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [showNewCategoryInput, setShowNewCategoryInput] = useState(false);
   const navigate = useNavigate();
-
-  const expenseCategories = [
-    "Transport",
-    "Food",
-    "Utilities",
-    "Entertainment",
-    "Rent",
-    "Data",
-    "Airtime",
-    "Other",
-  ];
-  const incomeCategories = [
-    "Salary",
-    "Freelance",
-    "Investments",
-    "Gifts",
-    "Other",
-  ];
 
   // const currencies = [
   //   { code: "USD", symbol: "$" },
@@ -55,6 +46,11 @@ const CreateExpense = () => {
       [name]: files ? files[0] : value,
       ...(name === "type" ? { category: "" } : {}),
     }));
+
+    if (name === "type") {
+      setShowNewCategoryInput(false);
+      setNewCategoryName("");
+    }
   };
 
   useEffect(() => {
@@ -63,6 +59,29 @@ const CreateExpense = () => {
       currency: currencyCode,
     }));
   }, [currencyCode]);
+
+  useEffect(() => {
+    const handleCalculatorApply = (event) => {
+      const amount = event.detail?.amount;
+      if (!amount) {
+        return;
+      }
+
+      setFormData((prev) => ({
+        ...prev,
+        amount,
+      }));
+    };
+
+    window.addEventListener("spendxp-calculator-apply", handleCalculatorApply);
+
+    return () => {
+      window.removeEventListener(
+        "spendxp-calculator-apply",
+        handleCalculatorApply
+      );
+    };
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -111,8 +130,30 @@ const CreateExpense = () => {
     }
   };
 
-  const currentCategories =
-    formData.type === "expense" ? expenseCategories : incomeCategories;
+  const handleAddCategory = async () => {
+    setError("");
+    setSuccess("");
+    setCategoryLoading(true);
+
+    try {
+      const savedCategory = await addCategory(formData.type, newCategoryName);
+      if (!savedCategory) {
+        setError("Enter a category name before saving.");
+        return;
+      }
+
+      setFormData((prev) => ({ ...prev, category: savedCategory }));
+      setNewCategoryName("");
+      setShowNewCategoryInput(false);
+      setSuccess(`Category "${savedCategory}" added.`);
+    } catch (err) {
+      setError("Failed to add category: " + err.message);
+    } finally {
+      setCategoryLoading(false);
+    }
+  };
+
+  const currentCategories = getCategoriesForType(formData.type);
   const formTitle =
     formData.type === "expense" ? "Create Expense" : "Add Income";
 
@@ -203,6 +244,47 @@ const CreateExpense = () => {
                   </option>
                 ))}
               </select>
+              <div className="mt-2">
+                {!showNewCategoryInput ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowNewCategoryInput(true)}
+                    className="text-sm font-medium text-[#003F51] hover:text-[#002F3D]"
+                  >
+                    + Add new {formData.type} category
+                  </button>
+                ) : (
+                  <div className="space-y-2 rounded-md border border-gray-200 p-3">
+                    <input
+                      type="text"
+                      value={newCategoryName}
+                      onChange={(e) => setNewCategoryName(e.target.value)}
+                      placeholder={`Enter new ${formData.type} category`}
+                      className="w-full p-2 border border-gray-300 rounded-md text-sm focus:ring-[#003F51] focus:border-[#003F51]"
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={handleAddCategory}
+                        disabled={categoryLoading}
+                        className="flex-1 py-2 bg-[#003F51] text-white rounded-md text-sm font-medium hover:bg-[#002F3D] disabled:opacity-50"
+                      >
+                        {categoryLoading ? "Saving..." : "Save Category"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowNewCategoryInput(false);
+                          setNewCategoryName("");
+                        }}
+                        className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md text-sm font-medium hover:bg-[#FFD94C]"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
             <div>

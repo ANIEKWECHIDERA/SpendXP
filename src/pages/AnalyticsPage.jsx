@@ -7,11 +7,18 @@ import OverviewCharts from "../components/AnalyticsPageComponent/OverviewCharts"
 import DetailedInsights from "../components/AnalyticsPageComponent/DetailedInsights";
 import FilterModal from "../components/AnalyticsPageComponent/FilterModal";
 import { useSettings } from "../Context/CurrencyContext";
+import OnboardingChecklist from "../components/OnboardingChecklist";
+import GuidedEmptyState from "../components/GuidedEmptyState";
 import { IoFilter } from "react-icons/io5";
 import {
   getAnalysisDateRangeFromPreferences,
   isDateWithinRange,
 } from "../utils/settingsDefaults";
+import {
+  buildOnboardingSteps,
+  shouldShowOnboardingChecklist,
+} from "../utils/onboardingUtils";
+import { buildSelectionCalculatorSummaries } from "../utils/calculatorUtils";
 
 const AnalyticsPage = () => {
   const [transactions, setTransactions] = useState([]);
@@ -29,8 +36,17 @@ const AnalyticsPage = () => {
   });
   const [hasAppliedDefaultPeriod, setHasAppliedDefaultPeriod] = useState(false);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const { budgetSettings, analyticsPreferences, isInitialized } =
-    useSettings();
+  const [hasLoadedTransactions, setHasLoadedTransactions] = useState(false);
+  const {
+    budgetSettings,
+    analyticsPreferences,
+    isInitialized,
+    incomeCycles,
+    notifications,
+    categories,
+    onboardingPreferences,
+    updateOnboardingPreferences,
+  } = useSettings();
 
   useEffect(() => {
     if (!isInitialized) return; // Wait for settings to initialize
@@ -52,10 +68,12 @@ const AnalyticsPage = () => {
             ...doc.data(),
           }));
           setTransactions(transactionsData);
+          setHasLoadedTransactions(true);
           setLoading(false);
         },
         (err) => {
           console.error("Error fetching transactions:", err);
+          setHasLoadedTransactions(true);
           setLoading(false);
         }
       );
@@ -110,6 +128,51 @@ const AnalyticsPage = () => {
     setIsFilterModalOpen(false);
   };
 
+  const onboardingSteps = buildOnboardingSteps({
+    transactionCount: transactions.length,
+    budgets: [],
+    budgetSettings,
+    incomeCycles,
+    notifications,
+    categories,
+  });
+  const showOnboarding = shouldShowOnboardingChecklist({
+    isReady: isInitialized && hasLoadedTransactions,
+    onboardingPreferences,
+    steps: onboardingSteps,
+  });
+  const hasAnyTransactions = transactions.length > 0;
+
+  useEffect(() => {
+    const hasFiltersApplied =
+      filters.startDate ||
+      filters.endDate ||
+      filters.category ||
+      filters.type !== "all" ||
+      filters.amountMin ||
+      filters.amountMax;
+
+    window.dispatchEvent(
+      new CustomEvent("spendxp-calculator-context", {
+        detail: {
+          path: "/analytics",
+          ...buildSelectionCalculatorSummaries(
+            filteredTransactions,
+            hasFiltersApplied ? "Analytics filtered totals" : "Analytics totals"
+          ),
+        },
+      })
+    );
+  }, [
+    filteredTransactions,
+    filters.amountMax,
+    filters.amountMin,
+    filters.category,
+    filters.endDate,
+    filters.startDate,
+    filters.type,
+  ]);
+
   return (
     <>
       <Header />
@@ -146,14 +209,51 @@ const AnalyticsPage = () => {
             </div>
           ) : (
             <>
+              {showOnboarding && !hasAnyTransactions ? (
+                <div className="mb-6">
+                  <OnboardingChecklist
+                    compact
+                    title="Give analytics something real to work with"
+                    description="Insights become useful after you log transactions, define income timing, and add at least one control target."
+                    steps={onboardingSteps}
+                    onDismiss={() =>
+                      updateOnboardingPreferences({ checklistDismissed: true })
+                    }
+                  />
+                </div>
+              ) : null}
+              {hasAnyTransactions && filteredTransactions.length === 0 ? (
+                <div className="mb-6">
+                  <GuidedEmptyState
+                    eyebrow="No Matching Results"
+                    title="Your filters returned no transactions"
+                    description="The analytics engine is working, but this date range or category combination has nothing to analyze right now."
+                    tips={["Try a wider period", "Clear category filters", "Log a transaction in this range"]}
+                    actions={[
+                      {
+                        label: "Add Transaction",
+                        to: "/input",
+                        variant: "primary",
+                      },
+                      {
+                        label: "Open Settings",
+                        to: "/settings",
+                        variant: "secondary",
+                      },
+                    ]}
+                  />
+                </div>
+              ) : null}
               <OverviewCharts
                 transactions={filteredTransactions}
+                hasAnyTransactions={hasAnyTransactions}
               />
               <DetailedInsights
                 transactions={filteredTransactions}
                 monthlySavingsGoal={budgetSettings.monthlySavingsGoal}
                 monthlyExpenseLimit={budgetSettings.monthlyExpenseLimit}
                 filters={filters}
+                hasAnyTransactions={hasAnyTransactions}
               />
             </>
           )}

@@ -1,3 +1,4 @@
+/* eslint-disable react/prop-types */
 import { useMemo } from "react";
 import { useSettings } from "../../Context/CurrencyContext";
 
@@ -6,6 +7,7 @@ const DetailedInsights = ({
   monthlySavingsGoal = 0,
   monthlyExpenseLimit = 0,
   filters,
+  hasAnyTransactions = false,
 }) => {
   const { formatDisplayAmount } = useSettings();
   const expenses = transactions.filter((transaction) => transaction.type === "expense");
@@ -159,8 +161,9 @@ const DetailedInsights = ({
       </h2>
       {!hasTransactions ? (
         <p className="text-sm text-gray-500 sm:text-base">
-          Add a few transactions to see where your money goes and what to cut
-          back on.
+          {hasAnyTransactions
+            ? "No transactions match the current analytics filters. Broaden the period or clear filters to restore insight generation."
+            : "Add a few transactions to see where your money goes, what dominates your budget, and where savings can be improved."}
         </p>
       ) : null}
 

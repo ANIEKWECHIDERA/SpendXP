@@ -1,7 +1,15 @@
 // src/pages/SettingsPage.jsx
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { auth, db } from "../firebase-config";
-import { doc, getDoc, deleteDoc } from "firebase/firestore";
+import {
+  doc,
+  getDoc,
+  deleteDoc,
+  collection,
+  getDocs,
+  query,
+  where,
+} from "firebase/firestore";
 import { motion } from "framer-motion";
 import Header from "../components/Header";
 import UserProfileSection from "../components/SettingsPageComponents/UserProfileSection";
@@ -11,6 +19,8 @@ import IncomeCycleSection from "../components/SettingsPageComponents/IncomeCycle
 import NotificationSettingsSection from "../components/SettingsPageComponents/NotificationSettingsSection";
 import AnalyticsPreferencesSection from "../components/SettingsPageComponents/AnalyticsPreferencesSection";
 import IncomeAdjustmentSection from "../components/SettingsPageComponents/IncomeAdjustmentSection";
+import CategoriesSection from "../components/SettingsPageComponents/CategoriesSection";
+import OnboardingChecklist from "../components/OnboardingChecklist";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import {
@@ -18,6 +28,10 @@ import {
   normalizeNotifications,
 } from "../utils/settingsDefaults";
 import { useSettings } from "../Context/CurrencyContext";
+import {
+  buildOnboardingSteps,
+  shouldShowOnboardingChecklist,
+} from "../utils/onboardingUtils";
 
 const Settings = () => {
   const [userProfile, setUserProfile] = useState({
@@ -31,8 +45,20 @@ const Settings = () => {
   });
   const [notifications, setNotifications] = useState(defaultNotifications);
   const [expandedSection, setExpandedSection] = useState(null);
+  const [transactionCount, setTransactionCount] = useState(0);
+  const [budgetCount, setBudgetCount] = useState(0);
+  const [isOnboardingReady, setIsOnboardingReady] = useState(false);
   const navigate = useNavigate();
-  const { currencySymbol } = useSettings();
+  const {
+    currencySymbol,
+    incomeCycles,
+    budgetSettings: savedBudgetSettings,
+    notifications: savedNotifications,
+    categories,
+    isInitialized,
+    onboardingPreferences,
+    updateOnboardingPreferences,
+  } = useSettings();
 
   const [sectionStates, setSectionStates] = useState({
     profile: { loading: false, error: "", success: "" },
@@ -42,6 +68,7 @@ const Settings = () => {
     income: { loading: false, error: "", success: "" },
     analytics: { loading: false, error: "", success: "" },
     notifications: { loading: false, error: "", success: "" },
+    categories: { loading: false, error: "", success: "" },
     deleteProfile: { loading: false, error: "", success: "" },
   });
 
@@ -59,6 +86,14 @@ const Settings = () => {
           password: "",
         });
         const settingsDoc = await getDoc(doc(db, "userSettings", user.uid));
+        const budgetsDoc = await getDoc(doc(db, "budgets", user.uid));
+        const transactionsSnapshot = await getDocs(
+          query(collection(db, "transactions"), where("userId", "==", user.uid))
+        );
+
+        setTransactionCount(transactionsSnapshot.size);
+        setBudgetCount(budgetsDoc.exists() ? (budgetsDoc.data().budgets || []).length : 0);
+
         if (settingsDoc.exists()) {
           const data = settingsDoc.data();
           setBudgetSettings({
@@ -73,6 +108,7 @@ const Settings = () => {
           });
           setNotifications(normalizeNotifications(data.notifications));
         }
+        setIsOnboardingReady(true);
       }
     };
     fetchUserData();
@@ -145,6 +181,20 @@ const Settings = () => {
     }
   };
 
+  const onboardingSteps = buildOnboardingSteps({
+    transactionCount,
+    budgets: Array.from({ length: budgetCount }),
+    budgetSettings: savedBudgetSettings,
+    incomeCycles,
+    notifications: savedNotifications,
+    categories,
+  });
+  const showOnboarding = shouldShowOnboardingChecklist({
+    isReady: isInitialized && isOnboardingReady,
+    onboardingPreferences,
+    steps: onboardingSteps,
+  });
+
   return (
     <>
       <Header />
@@ -158,6 +208,31 @@ const Settings = () => {
           <h1 className="text-2xl font-semibold text-[#003F51] mb-6 text-center">
             Settings
           </h1>
+          {showOnboarding ? (
+            <div className="mb-6">
+              <OnboardingChecklist
+                compact
+                title="Finish your SpendXP setup"
+                description="Settings is where the app becomes personal: income timing, budgets, reminders, and categories all make the reports smarter."
+                steps={onboardingSteps}
+                onDismiss={() =>
+                  updateOnboardingPreferences({ checklistDismissed: true })
+                }
+              />
+            </div>
+          ) : onboardingPreferences.checklistDismissed ? (
+            <div className="mb-6 flex justify-center">
+              <button
+                type="button"
+                onClick={() =>
+                  updateOnboardingPreferences({ checklistDismissed: false })
+                }
+                className="rounded-full bg-white px-4 py-2 text-sm font-medium text-[#003F51] shadow-sm ring-1 ring-[#dce8ec] transition-colors duration-150 hover:bg-gray-100"
+              >
+                Show setup checklist again
+              </button>
+            </div>
+          ) : null}
           <UserProfileSection
             userProfile={userProfile}
             setUserProfile={setUserProfile}
@@ -233,6 +308,22 @@ const Settings = () => {
             }
             expanded={expandedSection === "income"}
             toggleSection={() => toggleSection("income")}
+          />
+          <CategoriesSection
+            loading={sectionStates.categories.loading}
+            setLoading={(value) =>
+              updateSectionState("categories", { loading: value })
+            }
+            error={sectionStates.categories.error}
+            setError={(value) =>
+              updateSectionState("categories", { error: value })
+            }
+            success={sectionStates.categories.success}
+            setSuccess={(value) =>
+              updateSectionState("categories", { success: value })
+            }
+            expanded={expandedSection === "categories"}
+            toggleSection={() => toggleSection("categories")}
           />
           <AnalyticsPreferencesSection
             loading={sectionStates.analytics.loading}

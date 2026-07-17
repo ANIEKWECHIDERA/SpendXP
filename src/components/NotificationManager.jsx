@@ -7,11 +7,6 @@ import {
   sendBrowserNotification,
   buildBudgetAlertMessage,
   buildWeeklySummaryMessage,
-  buildDailyExpenseReportEmail,
-  buildExpenseReminderEmail,
-  buildBudgetAlertEmail,
-  buildWeeklySummaryEmail,
-  sendNotificationEmail,
 } from "../utils/notificationUtils";
 
 const getTodayKey = (date = new Date()) => {
@@ -39,17 +34,6 @@ const hasReachedReminderHour = (reminderHour) => {
   if (now.getHours() > hour) return true;
   if (now.getHours() === hour && now.getMinutes() >= minute) return true;
   return false;
-};
-
-const getRecipientEmail = () => {
-  const directEmail = auth.currentUser?.email?.trim();
-  if (directEmail) return directEmail;
-
-  const providerEmail = auth.currentUser?.providerData?.find((provider) =>
-    provider?.email?.trim()
-  )?.email;
-
-  return providerEmail?.trim() || "";
 };
 
 const NotificationManager = () => {
@@ -242,158 +226,6 @@ const NotificationManager = () => {
     notifications.budgetAlerts,
     notifications.dailyReminder,
     notifications.push,
-    notifications.reminderHour,
-    notifications.weeklySummary,
-  ]);
-
-  useEffect(() => {
-    if (!isInitialized || !notifications.email) return;
-    if (!hasReachedReminderHour(notifications.reminderHour)) return;
-
-    const recipient = getRecipientEmail();
-    if (!recipient) return;
-
-    const sendDailyReminder = async () => {
-      if (
-        notifications.dailyReminder &&
-        analytics.todaysTransactions.length === 0
-      ) {
-        const storageKey = `spendxp-email-daily-${analytics.todayKey}`;
-        if (!localStorage.getItem(storageKey)) {
-          const email = buildExpenseReminderEmail({
-            reportDate: analytics.todayKey,
-          });
-          await sendNotificationEmail({
-            to: recipient,
-            subject: email.subject,
-            html: email.html,
-            text: email.text,
-            notificationType: "daily_activity_reminder",
-            metadata: {
-              reportDate: analytics.todayKey,
-              recipient,
-            },
-          });
-          localStorage.setItem(storageKey, "sent");
-        }
-      }
-    };
-
-    const sendBudgetAlert = async () => {
-      if (
-        notifications.budgetAlerts &&
-        budgetSettings.monthlyExpenseLimit > 0 &&
-        analytics.monthlyExpenses > budgetSettings.monthlyExpenseLimit
-      ) {
-        const storageKey = `spendxp-email-budget-${analytics.monthKey}`;
-        if (!localStorage.getItem(storageKey)) {
-          const email = buildBudgetAlertEmail({
-            formatAmount: formatDisplayAmount,
-            totalExpenses: analytics.monthlyExpenses,
-            monthlyExpenseLimit: budgetSettings.monthlyExpenseLimit,
-          });
-          await sendNotificationEmail({
-            to: recipient,
-            subject: email.subject,
-            html: email.html,
-            text: email.text,
-            notificationType: "budget_alert",
-            metadata: {
-              monthKey: analytics.monthKey,
-              recipient,
-              totalExpenses: analytics.monthlyExpenses,
-              monthlyExpenseLimit: budgetSettings.monthlyExpenseLimit,
-            },
-          });
-          localStorage.setItem(storageKey, "sent");
-        }
-      }
-    };
-
-    const sendWeeklySummary = async () => {
-      if (
-        notifications.weeklySummary &&
-        new Date().getDay() === 0 &&
-        analytics.weeklyTotal > 0
-      ) {
-        const storageKey = `spendxp-email-weekly-${analytics.weekKey}`;
-        if (!localStorage.getItem(storageKey)) {
-          const email = buildWeeklySummaryEmail({
-            formatAmount: formatDisplayAmount,
-            totalExpenses: analytics.weeklyTotal,
-            topCategory: analytics.weeklyTopCategory,
-          });
-          await sendNotificationEmail({
-            to: recipient,
-            subject: email.subject,
-            html: email.html,
-            text: email.text,
-            notificationType: "weekly_summary",
-            metadata: {
-              weekKey: analytics.weekKey,
-              recipient,
-              totalExpenses: analytics.weeklyTotal,
-              topCategory: analytics.weeklyTopCategory?.category || null,
-            },
-          });
-          localStorage.setItem(storageKey, "sent");
-        }
-      }
-    };
-
-    const sendDailyExpenseReport = async () => {
-      if (
-        notifications.dailyExpenseReport &&
-        analytics.todaysExpenses.length > 0
-      ) {
-        const storageKey = `spendxp-email-report-${analytics.todayKey}`;
-        if (!localStorage.getItem(storageKey)) {
-          const email = buildDailyExpenseReportEmail({
-            formatAmount: formatDisplayAmount,
-            expenses: analytics.todaysExpenses,
-            totalExpenses: analytics.todaysExpenseTotal,
-            reportDate: analytics.todayKey,
-          });
-          await sendNotificationEmail({
-            to: recipient,
-            subject: email.subject,
-            html: email.html,
-            text: email.text,
-            notificationType: "daily_expense_report",
-            metadata: {
-              reportDate: analytics.todayKey,
-              recipient,
-              totalExpenses: analytics.todaysExpenseTotal,
-              expenseCount: analytics.todaysExpenses.length,
-            },
-          });
-          localStorage.setItem(storageKey, "sent");
-        }
-      }
-    };
-
-    Promise.allSettled([
-      sendDailyReminder(),
-      sendBudgetAlert(),
-      sendWeeklySummary(),
-      sendDailyExpenseReport(),
-    ]).then((results) => {
-      results.forEach((result) => {
-        if (result.status === "rejected") {
-          console.error("Failed to send email notification:", result.reason);
-        }
-      });
-    });
-  }, [
-    analytics,
-    budgetSettings.monthlyExpenseLimit,
-    currencySymbol,
-    formatDisplayAmount,
-    isInitialized,
-    notifications.budgetAlerts,
-    notifications.dailyExpenseReport,
-    notifications.dailyReminder,
-    notifications.email,
     notifications.reminderHour,
     notifications.weeklySummary,
   ]);

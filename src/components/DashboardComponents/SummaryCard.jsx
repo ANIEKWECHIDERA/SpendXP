@@ -1,9 +1,10 @@
+/* eslint-disable react/prop-types */
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { IoMdEye, IoMdEyeOff } from "react-icons/io";
 import { useSettings } from "../../Context/CurrencyContext";
 
-const SummaryCards = ({ summary, loading }) => {
+const SummaryCards = ({ summary, loading, hasAnyTransactions = false }) => {
   const { formatDisplayAmount } = useSettings();
   const [hideFigures, setHideFigures] = useState(() => {
     return localStorage.getItem("hideFigures") === "true" || false;
@@ -46,17 +47,24 @@ const SummaryCards = ({ summary, loading }) => {
             <span className="sr-only">Loading...</span>
           </div>
         ) : (
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xl font-bold mt-1 sm:text-2xl">
-              {formatValue(summary.totalIncome)}
-            </p>
-            <button
-              onClick={() => setHideFigures(!hideFigures)}
-              className="text-white hover:text-[#FFE379] transition-colors duration-200"
-              aria-label={hideFigures ? "Show figures" : "Hide figures"}
-            >
-              {hideFigures ? <IoMdEye size={20} /> : <IoMdEyeOff size={20} />}
-            </button>
+          <div>
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xl font-bold mt-1 sm:text-2xl">
+                {formatValue(summary.totalIncome)}
+              </p>
+              <button
+                onClick={() => setHideFigures(!hideFigures)}
+                className="text-white hover:text-[#FFE379] transition-colors duration-200"
+                aria-label={hideFigures ? "Show figures" : "Hide figures"}
+              >
+                {hideFigures ? <IoMdEye size={20} /> : <IoMdEyeOff size={20} />}
+              </button>
+            </div>
+            {!hasAnyTransactions ? (
+              <p className="mt-2 text-xs text-white/80">
+                Add an income entry to start measuring cash coming in.
+              </p>
+            ) : null}
           </div>
         )}
       </motion.div>
@@ -89,9 +97,16 @@ const SummaryCards = ({ summary, loading }) => {
             <span className="sr-only">Loading...</span>
           </div>
         ) : (
-          <p className="text-xl font-bold mt-1 sm:text-2xl">
-            {formatValue(summary.totalExpenses)}
-          </p>
+          <div>
+            <p className="text-xl font-bold mt-1 sm:text-2xl">
+              {formatValue(summary.totalExpenses)}
+            </p>
+            {!hasAnyTransactions ? (
+              <p className="mt-2 text-xs text-white/80">
+                Your spending total will appear after your first expense is logged.
+              </p>
+            ) : null}
+          </div>
         )}
       </motion.div>
 
@@ -123,9 +138,16 @@ const SummaryCards = ({ summary, loading }) => {
             <span className="sr-only">Loading...</span>
           </div>
         ) : (
-          <p className="text-xl font-bold mt-1 sm:text-2xl">
-            {formatValue(summary.monthlySavings)}
-          </p>
+          <div>
+            <p className="text-xl font-bold mt-1 sm:text-2xl">
+              {formatValue(summary.monthlySavings)}
+            </p>
+            {!hasAnyTransactions ? (
+              <p className="mt-2 text-xs text-[#003F51]/70">
+                Net savings becomes meaningful once income and expenses are both tracked.
+              </p>
+            ) : null}
+          </div>
         )}
       </motion.div>
     </section>

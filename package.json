@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@getbrevo/brevo": "^6.0.2",
+    "@radix-ui/react-tabs": "^1.1.17",
     "@tailwindcss/vite": "^4.0.6",
     "chart.js": "^4.4.8",
     "concurrently": "^10.0.3",
@@ -23,6 +24,7 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "firebase": "^11.3.1",
+    "firebase-admin": "^14.1.0",
     "firestore": "^1.1.6",
     "framer-motion": "^12.4.7",
     "react": "^19.0.0",

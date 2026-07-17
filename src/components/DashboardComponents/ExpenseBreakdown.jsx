@@ -1,3 +1,4 @@
+/* eslint-disable react/prop-types */
 import { useEffect, useMemo, useState } from "react";
 import { Pie, Bar } from "react-chartjs-2";
 import {
@@ -11,6 +12,7 @@ import {
 } from "chart.js";
 import { formatDateForInput } from "../../utils/settingsDefaults";
 import { useSettings } from "../../Context/CurrencyContext";
+import GuidedEmptyState from "../GuidedEmptyState";
 
 ChartJS.register(
   ArcElement,
@@ -50,6 +52,8 @@ const ExpenseBreakdown = ({
   loading,
   startDate = "",
   endDate = "",
+  hasAnyTransactions = false,
+  hasAnyExpenseTransactions = false,
 }) => {
   const { formatDisplayAmount } = useSettings();
   const [selectedWeekKey, setSelectedWeekKey] = useState(null);
@@ -314,9 +318,35 @@ const ExpenseBreakdown = ({
             <span className="sr-only">Loading...</span>
           </div>
         ) : expenseBreakdown.categories.length === 0 ? (
-          <p className="text-gray-500 text-center py-4">
-            No expense data available yet.
-          </p>
+          <GuidedEmptyState
+            eyebrow={hasAnyTransactions ? "No Expenses In This View" : "First Report"}
+            title={
+              hasAnyTransactions
+                ? "No expense categories match the current dashboard period"
+                : "Your category breakdown will appear here"
+            }
+            description={
+              hasAnyTransactions
+                ? "Try a wider date range or add an expense in this period to restore the chart."
+                : "Once you record a few expenses, SpendXP will group them by category so you can see where your money goes fastest."
+            }
+            tips={
+              hasAnyTransactions
+                ? ["Expand the date filter", "Add an expense for this period"]
+                : ["Log your first expense", "Create categories that fit your spending"]
+            }
+            actions={
+              hasAnyTransactions
+                ? [
+                    { label: "Adjust Filters", to: "/dashboard", variant: "secondary" },
+                    { label: "Add Expense", to: "/input", variant: "primary" },
+                  ]
+                : [
+                    { label: "Add First Expense", to: "/input", variant: "primary" },
+                    { label: "Manage Categories", to: "/settings", variant: "secondary" },
+                  ]
+            }
+          />
         ) : (
           <div className="h-64">
             <Pie data={pieData} options={pieOptions} />
@@ -367,9 +397,32 @@ const ExpenseBreakdown = ({
             <span className="sr-only">Loading...</span>
           </div>
         ) : chartRows.length === 0 || chartRows.every((row) => row.total === 0) ? (
-          <p className="text-gray-500 text-center py-4">
-            No weekly expense data available yet.
-          </p>
+          <GuidedEmptyState
+            eyebrow={hasAnyExpenseTransactions ? "Filtered View" : "Weekly Tracking"}
+            title={
+              hasAnyExpenseTransactions
+                ? "No weekly expense movement in this selected period"
+                : "Weekly and daily spending rhythm will show up here"
+            }
+            description={
+              hasAnyExpenseTransactions
+                ? "Your current range has no expense totals to plot. Broaden the period or log fresh spending."
+                : "This chart helps you spot the exact week, then the exact day, where spending spikes."
+            }
+            tips={
+              hasAnyExpenseTransactions
+                ? ["Try all-time or last 30 days", "Record an expense for this week"]
+                : ["Track expenses consistently", "Use drill-down to inspect busy weeks"]
+            }
+            actions={
+              hasAnyExpenseTransactions
+                ? [{ label: "Add Expense", to: "/input", variant: "primary" }]
+                : [
+                    { label: "Add First Expense", to: "/input", variant: "primary" },
+                    { label: "Review Budgets", to: "/dashboard", variant: "secondary" },
+                  ]
+            }
+          />
         ) : (
           <>
             <div className="h-72">
