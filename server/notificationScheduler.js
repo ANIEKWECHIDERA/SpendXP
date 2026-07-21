@@ -268,17 +268,47 @@ export const createNotificationScheduler = ({
   defaultFromEmail,
 }) => {
   let isRunning = false;
+  let intervalId = null;
+  const state = {
+    enabled: process.env.ENABLE_NOTIFICATION_SCHEDULER !== "false",
+    started: false,
+    intervalMs: SCHEDULER_INTERVAL_MS,
+    defaultTimeZone: DEFAULT_TIMEZONE,
+    lastTickStartedAt: null,
+    lastTickCompletedAt: null,
+    lastSuccessfulTickAt: null,
+    lastErrorAt: null,
+    lastErrorMessage: null,
+    lastRunSummary: null,
+    skippedWhileRunningCount: 0,
+    totalTicks: 0,
+  };
 
   const tick = async () => {
     if (isRunning) {
+      state.skippedWhileRunningCount += 1;
       logger.warn("Notification scheduler tick skipped because a previous run is still active.");
       return;
     }
 
     isRunning = true;
+    state.totalTicks += 1;
+    state.lastTickStartedAt = new Date().toISOString();
+
+    const runSummary = {
+      usersScanned: 0,
+      usersWithEmailEnabled: 0,
+      usersEligibleByType: 0,
+      notificationsAttempted: 0,
+      notificationsSent: 0,
+    };
 
     try {
       if (!isFirebaseAdminConfigured() || !adminDb || !adminAuth || !sentCollection) {
+        state.lastRunSummary = {
+          ...runSummary,
+          exitedEarly: "firebase_admin_not_ready",
+        };
         return;
       }
 
@@ -286,8 +316,10 @@ export const createNotificationScheduler = ({
         .collection("userSettings")
         .where("notifications.email", "==", true)
         .get();
+      runSummary.usersWithEmailEnabled = settingsSnapshot.size;
 
       for (const settingsDoc of settingsSnapshot.docs) {
+        runSummary.usersScanned += 1;
         const uid = settingsDoc.id;
         const settingsData = settingsDoc.data();
         const notifications = settingsData.notifications || {};
@@ -300,6 +332,7 @@ export const createNotificationScheduler = ({
         ) {
           continue;
         }
+        runSummary.usersEligibleByType += 1;
 
         const timeZone = notifications.timezone || DEFAULT_TIMEZONE;
         const localParts = toLocalParts(new Date(), timeZone);
@@ -354,7 +387,8 @@ export const createNotificationScheduler = ({
           notifications.dailyReminder &&
           analytics.todaysTransactions.length === 0
         ) {
-          await maybeSendNotification({
+          runSummary.notificationsAttempted += 1;
+          const sent = await maybeSendNotification({
             uid,
             recipient,
             notificationType: "daily_activity_reminder",
@@ -371,13 +405,17 @@ export const createNotificationScheduler = ({
               }),
             sendEmail,
           });
+          if (sent) {
+            runSummary.notificationsSent += 1;
+          }
         }
 
         if (
           notifications.dailyExpenseReport &&
           analytics.todaysExpenses.length > 0
         ) {
-          await maybeSendNotification({
+          runSummary.notificationsAttempted += 1;
+          const sent = await maybeSendNotification({
             uid,
             recipient,
             notificationType: "daily_expense_report",
@@ -395,10 +433,13 @@ export const createNotificationScheduler = ({
                 formatAmount: displayAmount,
                 expenses: analytics.todaysExpenses,
                 totalExpenses: analytics.todaysExpenseTotal,
-                reportDate: analytics.dateKey,
+              reportDate: analytics.dateKey,
               }),
             sendEmail,
           });
+          if (sent) {
+            runSummary.notificationsSent += 1;
+          }
         }
 
         if (
@@ -406,7 +447,8 @@ export const createNotificationScheduler = ({
           Number(settingsData.monthlyExpenseLimit || 0) > 0 &&
           analytics.monthlyExpenses > Number(settingsData.monthlyExpenseLimit || 0)
         ) {
-          await maybeSendNotification({
+          runSummary.notificationsAttempted += 1;
+          const sent = await maybeSendNotification({
             uid,
             recipient,
             notificationType: "budget_alert",
@@ -427,6 +469,9 @@ export const createNotificationScheduler = ({
               }),
             sendEmail,
           });
+          if (sent) {
+            runSummary.notificationsSent += 1;
+          }
         }
 
         if (
@@ -434,7 +479,8 @@ export const createNotificationScheduler = ({
           localParts.weekday === "Sun" &&
           analytics.weeklyTotal > 0
         ) {
-          await maybeSendNotification({
+          runSummary.notificationsAttempted += 1;
+          const sent = await maybeSendNotification({
             uid,
             recipient,
             notificationType: "weekly_summary",
@@ -455,21 +501,54 @@ export const createNotificationScheduler = ({
               }),
             sendEmail,
           });
+          if (sent) {
+            runSummary.notificationsSent += 1;
+          }
         }
       }
+      state.lastSuccessfulTickAt = new Date().toISOString();
+      state.lastErrorAt = null;
+      state.lastErrorMessage = null;
+      state.lastRunSummary = runSummary;
     } catch (error) {
+      state.lastErrorAt = new Date().toISOString();
+      state.lastErrorMessage =
+        error instanceof Error ? error.message : String(error);
+      state.lastRunSummary = {
+        ...runSummary,
+        failed: true,
+      };
       logger.error("Notification scheduler run failed.", {
         error: error instanceof Error ? error.message : String(error),
       });
     } finally {
+      state.lastTickCompletedAt = new Date().toISOString();
       isRunning = false;
     }
   };
 
   return {
+    getStatus() {
+      return {
+        ...state,
+        isRunning,
+        hasBrevoApiKey: Boolean(brevoApiKey),
+        hasDefaultFromEmail: Boolean(defaultFromEmail),
+        intervalActive: Boolean(intervalId),
+      };
+    },
     start() {
       if (!isFirebaseAdminConfigured()) {
         logger.warn("Notification scheduler was not started because Firebase Admin is not configured.");
+        state.started = false;
+        state.lastRunSummary = {
+          usersScanned: 0,
+          usersWithEmailEnabled: 0,
+          usersEligibleByType: 0,
+          notificationsAttempted: 0,
+          notificationsSent: 0,
+          exitedEarly: "firebase_admin_not_configured",
+        };
         return null;
       }
 
@@ -477,8 +556,10 @@ export const createNotificationScheduler = ({
         intervalMs: SCHEDULER_INTERVAL_MS,
         defaultTimeZone: DEFAULT_TIMEZONE,
       });
+      state.started = true;
       tick();
-      return setInterval(tick, SCHEDULER_INTERVAL_MS);
+      intervalId = setInterval(tick, SCHEDULER_INTERVAL_MS);
+      return intervalId;
     },
   };
 };

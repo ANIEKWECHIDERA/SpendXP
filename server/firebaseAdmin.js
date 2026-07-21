@@ -63,6 +63,27 @@ const hasApplicationDefaultCredentials = () =>
 export const isFirebaseAdminConfigured = () =>
   Boolean(getServiceAccount()) || hasApplicationDefaultCredentials();
 
+export const getFirebaseAdminStatus = () => {
+  const serviceAccount = getServiceAccount();
+
+  return {
+    configured: isFirebaseAdminConfigured(),
+    initialized: Boolean(adminApp),
+    authAvailable: Boolean(adminAuth),
+    firestoreAvailable: Boolean(adminDb),
+    credentialSource: serviceAccount
+      ? "explicit_service_account"
+      : hasApplicationDefaultCredentials()
+      ? "application_default"
+      : "none",
+    projectId:
+      serviceAccount?.projectId ||
+      process.env.FIREBASE_ADMIN_PROJECT_ID ||
+      process.env.VITE_FIREBASE_PROJECT_ID ||
+      null,
+  };
+};
+
 const initializeFirebaseAdmin = () => {
   if (!isFirebaseAdminConfigured()) {
     logger.warn(

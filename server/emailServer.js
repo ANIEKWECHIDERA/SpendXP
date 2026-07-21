@@ -4,6 +4,10 @@ import express from "express";
 import { randomUUID } from "crypto";
 import { logger } from "./logger.js";
 import { createNotificationScheduler } from "./notificationScheduler.js";
+import {
+  getFirebaseAdminStatus,
+  isFirebaseAdminConfigured,
+} from "./firebaseAdmin.js";
 
 const app = express();
 const port = Number(process.env.PORT || process.env.EMAIL_SERVER_PORT || 8787);
@@ -15,6 +19,14 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
+const schedulerEnabled = process.env.ENABLE_NOTIFICATION_SCHEDULER !== "false";
+const scheduler = schedulerEnabled
+  ? createNotificationScheduler({
+      brevoApiKey,
+      defaultFromName,
+      defaultFromEmail,
+    })
+  : null;
 
 const corsOptions = {
   origin(origin, callback) {
@@ -136,6 +148,47 @@ app.get("/api/health", (req, res) => {
   res.status(200).json({ ok: true });
 });
 
+app.get("/api/scheduler/health", (req, res) => {
+  logger.info("Scheduler health requested.", {
+    requestId: req.requestId,
+  });
+
+  const firebaseAdmin = getFirebaseAdminStatus();
+  const schedulerStatus = scheduler?.getStatus
+    ? scheduler.getStatus()
+    : {
+        enabled: schedulerEnabled,
+        started: false,
+        intervalMs: null,
+        isRunning: false,
+        intervalActive: false,
+        hasBrevoApiKey: Boolean(brevoApiKey),
+        hasDefaultFromEmail: Boolean(defaultFromEmail),
+        lastTickStartedAt: null,
+        lastTickCompletedAt: null,
+        lastSuccessfulTickAt: null,
+        lastErrorAt: null,
+        lastErrorMessage: null,
+        lastRunSummary: null,
+        skippedWhileRunningCount: 0,
+        totalTicks: 0,
+      };
+
+  res.status(200).json({
+    ok: true,
+    date: new Date().toISOString(),
+    scheduler: schedulerStatus,
+    firebaseAdmin,
+    environment: {
+      schedulerEnabled,
+      firebaseAdminConfigured: isFirebaseAdminConfigured(),
+      hasBrevoApiKey: Boolean(brevoApiKey),
+      hasDefaultFromEmail: Boolean(defaultFromEmail),
+      allowedOrigins,
+    },
+  });
+});
+
 app.post("/api/notifications/email", async (req, res) => {
   const {
     to,
@@ -222,11 +275,6 @@ app.listen(port, () => {
   });
 });
 
-if (process.env.ENABLE_NOTIFICATION_SCHEDULER !== "false") {
-  const scheduler = createNotificationScheduler({
-    brevoApiKey,
-    defaultFromName,
-    defaultFromEmail,
-  });
+if (schedulerEnabled && scheduler) {
   scheduler.start();
 }
