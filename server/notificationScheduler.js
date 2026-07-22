@@ -88,7 +88,7 @@ const hasAlreadySent = async (uid, notificationType, periodKey) => {
   const snapshot = await sentCollection
     .doc(getDispatchId(uid, notificationType, periodKey))
     .get();
-  return snapshot.exists();
+  return snapshot.exists;
 };
 
 const markAsSent = async ({
