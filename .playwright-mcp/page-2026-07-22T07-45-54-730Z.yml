@@ -1,0 +1,117 @@
+- generic [ref=e2]:
+  - banner [ref=e3]:
+    - link "SpendXP" [ref=e5] [cursor=pointer]:
+      - /url: /
+    - button "Open menu" [ref=e8]
+  - generic [ref=e12]:
+    - generic [ref=e13]:
+      - heading "Master Your Finances with SpendXP" [level=1] [ref=e14]
+      - paragraph [ref=e15]: Gain clarity on your spending and unlock personalized strategies to grow your savings effortlessly.
+      - link [ref=e17] [cursor=pointer]:
+        - /url: /signup
+        - button "Start Saving Now" [ref=e18]
+    - generic:
+      - img "SpendXP App Preview"
+  - generic [ref=e22]:
+    - heading "Discover the Power of SpendXP" [level=2] [ref=e23]
+    - generic [ref=e24]:
+      - generic [ref=e26]:
+        - heading "Automated Expense Tracking" [level=3] [ref=e30]
+        - paragraph [ref=e31]: Effortlessly monitor your spending in real-time with advanced automation.
+      - generic [ref=e33]:
+        - heading "Insights & Analytics" [level=3] [ref=e38]
+        - paragraph [ref=e39]: Unlock actionable financial insights to optimize your money management.
+      - generic [ref=e41]:
+        - heading "Smart Saving Tips" [level=3] [ref=e45]
+        - paragraph [ref=e46]: Receive tailored advice to boost your savings effortlessly each month.
+  - generic [ref=e48]:
+    - heading "Unlock Your Financial Potential with SpendXP" [level=1] [ref=e49]
+    - generic [ref=e50]:
+      - generic [ref=e51]:
+        - img "Real-time expense tracking"
+        - generic [ref=e52]:
+          - heading "Take Control with Real-Time Insights" [level=2] [ref=e53]
+          - paragraph [ref=e54]: SpendXP empowers you with real-time expense tracking and actionable insights to make informed financial decisions effortlessly.
+      - generic [ref=e55]:
+        - img "Set realistic budgets"
+        - generic [ref=e56]:
+          - heading "Budget Smarter, Live Better" [level=2] [ref=e57]
+          - paragraph [ref=e58]: Create realistic budgets tailored to your lifestyle. SpendXP’s intuitive tools help you set limits and track progress seamlessly.
+      - generic [ref=e59]:
+        - img "Personalized savings advice"
+        - generic [ref=e60]:
+          - heading "Save Smarter with Tailored Advice" [level=2] [ref=e61]
+          - paragraph [ref=e62]: Get personalized recommendations based on your spending habits to accelerate your savings and hit your financial goals faster.
+    - link [ref=e64] [cursor=pointer]:
+      - /url: /signup
+      - button "Join SpendXP Today" [ref=e65]
+  - generic [ref=e69]:
+    - heading "What Our Users Say" [level=2] [ref=e70]
+    - generic [ref=e72]:
+      - generic [ref=e74]:
+        - generic [ref=e75]: ★★★★★
+        - paragraph [ref=e76]: "\"SpendXP has revolutionized how I manage my finances. It's simple, efficient, and effective.\""
+        - generic [ref=e77]:
+          - img "Jane Doe profile" [ref=e78]
+          - paragraph [ref=e79]: Jane Doe
+      - generic [ref=e81]:
+        - generic [ref=e82]: ★★★★★
+        - paragraph [ref=e83]: "\"With SpendXP, I finally have control over my expenses. The insights are invaluable!\""
+        - generic [ref=e84]:
+          - img "John Smith profile" [ref=e85]
+          - paragraph [ref=e86]: John Smith
+      - generic [ref=e88]:
+        - generic [ref=e89]: ★★★★★
+        - paragraph [ref=e90]: "\"SpendXP has completely changed how I handle my budget. It’s intuitive and empowering.\""
+        - generic [ref=e91]:
+          - img "Emily Williams profile" [ref=e92]
+          - paragraph [ref=e93]: Emily Williams
+      - generic [ref=e95]:
+        - generic [ref=e96]: ★★★★★
+        - paragraph [ref=e97]: "\"Tracking expenses is a breeze with SpendXP. Budgeting feels effortless, and I’m saving more!\""
+        - generic [ref=e98]:
+          - img "Alex Brown profile" [ref=e99]
+          - paragraph [ref=e100]: Alex Brown
+      - generic [ref=e102]:
+        - generic [ref=e103]: ★★★★★
+        - paragraph [ref=e104]: "\"SpendXP has revolutionized how I manage my finances. It's simple, efficient, and effective.\""
+        - generic [ref=e105]:
+          - img "Jane Doe profile" [ref=e106]
+          - paragraph [ref=e107]: Jane Doe
+      - generic [ref=e109]:
+        - generic [ref=e110]: ★★★★★
+        - paragraph [ref=e111]: "\"With SpendXP, I finally have control over my expenses. The insights are invaluable!\""
+        - generic [ref=e112]:
+          - img "John Smith profile" [ref=e113]
+          - paragraph [ref=e114]: John Smith
+      - generic [ref=e116]:
+        - generic [ref=e117]: ★★★★★
+        - paragraph [ref=e118]: "\"SpendXP has completely changed how I handle my budget. It’s intuitive and empowering.\""
+        - generic [ref=e119]:
+          - img "Emily Williams profile" [ref=e120]
+          - paragraph [ref=e121]: Emily Williams
+      - generic [ref=e123]:
+        - generic [ref=e124]: ★★★★★
+        - paragraph [ref=e125]: "\"Tracking expenses is a breeze with SpendXP. Budgeting feels effortless, and I’m saving more!\""
+        - generic [ref=e126]:
+          - img "Alex Brown profile" [ref=e127]
+          - paragraph [ref=e128]: Alex Brown
+  - generic [ref=e130]:
+    - heading "Simplify Your Financial Future" [level=2] [ref=e131]
+    - paragraph [ref=e132]: Effortlessly manage your finances with SpendXP’s powerful tools, designed to streamline your journey to financial success.
+    - link [ref=e134] [cursor=pointer]:
+      - /url: /signup
+      - button "Start Saving Now" [ref=e135]
+  - contentinfo [ref=e138]:
+    - generic [ref=e139]:
+      - generic [ref=e140]:
+        - heading "SpendXP" [level=2] [ref=e141]
+        - paragraph [ref=e142]: Empowering your financial journey with clarity and control.
+      - generic [ref=e143]:
+        - link "Privacy Policy" [ref=e144] [cursor=pointer]:
+          - /url: /privacy-policy
+        - link "Terms of Service" [ref=e145] [cursor=pointer]:
+          - /url: /terms
+        - link "About Us" [ref=e146] [cursor=pointer]:
+          - /url: /about
+      - paragraph [ref=e147]: © 2026 SpendXP. All rights reserved.

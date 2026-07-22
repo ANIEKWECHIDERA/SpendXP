@@ -61,7 +61,12 @@ export const requestBrowserNotificationPermission = async () => {
     return "unsupported";
   }
 
-  return Notification.requestPermission();
+  try {
+    return await Notification.requestPermission();
+  } catch (error) {
+    console.error("Failed to request browser notification permission:", error);
+    return "unsupported";
+  }
 };
 
 export const sendBrowserNotification = ({ title, body }) => {
@@ -69,8 +74,17 @@ export const sendBrowserNotification = ({ title, body }) => {
     return false;
   }
 
-  new Notification(title, { body });
-  return true;
+  if (typeof window === "undefined" || typeof Notification !== "function") {
+    return false;
+  }
+
+  try {
+    new Notification(title, { body });
+    return true;
+  } catch (error) {
+    console.error("Failed to send browser notification:", error);
+    return false;
+  }
 };
 
 export const sendNotificationEmail = async ({

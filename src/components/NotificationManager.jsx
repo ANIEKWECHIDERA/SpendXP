@@ -156,60 +156,64 @@ const NotificationManager = () => {
     if (getBrowserNotificationPermission() !== "granted") return;
 
     const maybeSendNotifications = () => {
-      if (!hasReachedReminderHour(notifications.reminderHour)) return;
+      try {
+        if (!hasReachedReminderHour(notifications.reminderHour)) return;
 
-      if (
-        notifications.dailyReminder &&
-        analytics.todaysTransactions.length === 0
-      ) {
-        const reminderKey = `spendxp-daily-reminder-${analytics.todayKey}`;
-        if (!localStorage.getItem(reminderKey)) {
-          const sent = sendBrowserNotification({
-            title: "SpendXP reminder",
-            body: "You have not logged any expense or income today. Add today's activity to keep your analytics accurate. If you had no activity today, you can ignore this reminder.",
-          });
-          if (sent) localStorage.setItem(reminderKey, "sent");
+        if (
+          notifications.dailyReminder &&
+          analytics.todaysTransactions.length === 0
+        ) {
+          const reminderKey = `spendxp-daily-reminder-${analytics.todayKey}`;
+          if (!localStorage.getItem(reminderKey)) {
+            const sent = sendBrowserNotification({
+              title: "SpendXP reminder",
+              body: "You have not logged any expense or income today. Add today's activity to keep your analytics accurate. If you had no activity today, you can ignore this reminder.",
+            });
+            if (sent) localStorage.setItem(reminderKey, "sent");
+          }
         }
-      }
 
-      if (
-        notifications.budgetAlerts &&
-        budgetSettings.monthlyExpenseLimit > 0 &&
-        analytics.monthlyExpenses > budgetSettings.monthlyExpenseLimit
-      ) {
-        const budgetKey = `spendxp-budget-alert-${analytics.monthKey}`;
-        if (!localStorage.getItem(budgetKey)) {
-          const sent = sendBrowserNotification({
-            title: "SpendXP budget alert",
-            body: buildBudgetAlertMessage({
-              currencySymbol,
-              formatAmount: formatDisplayAmount,
-              totalExpenses: analytics.monthlyExpenses,
-              monthlyExpenseLimit: budgetSettings.monthlyExpenseLimit,
-            }),
-          });
-          if (sent) localStorage.setItem(budgetKey, "sent");
+        if (
+          notifications.budgetAlerts &&
+          budgetSettings.monthlyExpenseLimit > 0 &&
+          analytics.monthlyExpenses > budgetSettings.monthlyExpenseLimit
+        ) {
+          const budgetKey = `spendxp-budget-alert-${analytics.monthKey}`;
+          if (!localStorage.getItem(budgetKey)) {
+            const sent = sendBrowserNotification({
+              title: "SpendXP budget alert",
+              body: buildBudgetAlertMessage({
+                currencySymbol,
+                formatAmount: formatDisplayAmount,
+                totalExpenses: analytics.monthlyExpenses,
+                monthlyExpenseLimit: budgetSettings.monthlyExpenseLimit,
+              }),
+            });
+            if (sent) localStorage.setItem(budgetKey, "sent");
+          }
         }
-      }
 
-      if (
-        notifications.weeklySummary &&
-        new Date().getDay() === 0 &&
-        analytics.weeklyTotal > 0
-      ) {
-        const weeklyKey = `spendxp-weekly-summary-${analytics.weekKey}`;
-        if (!localStorage.getItem(weeklyKey)) {
-          const sent = sendBrowserNotification({
-            title: "SpendXP weekly summary",
-            body: buildWeeklySummaryMessage({
-              currencySymbol,
-              formatAmount: formatDisplayAmount,
-              totalExpenses: analytics.weeklyTotal,
-              topCategory: analytics.weeklyTopCategory,
-            }),
-          });
-          if (sent) localStorage.setItem(weeklyKey, "sent");
+        if (
+          notifications.weeklySummary &&
+          new Date().getDay() === 0 &&
+          analytics.weeklyTotal > 0
+        ) {
+          const weeklyKey = `spendxp-weekly-summary-${analytics.weekKey}`;
+          if (!localStorage.getItem(weeklyKey)) {
+            const sent = sendBrowserNotification({
+              title: "SpendXP weekly summary",
+              body: buildWeeklySummaryMessage({
+                currencySymbol,
+                formatAmount: formatDisplayAmount,
+                totalExpenses: analytics.weeklyTotal,
+                topCategory: analytics.weeklyTopCategory,
+              }),
+            });
+            if (sent) localStorage.setItem(weeklyKey, "sent");
+          }
         }
+      } catch (error) {
+        console.error("Notification manager failed to process alerts:", error);
       }
     };
 
