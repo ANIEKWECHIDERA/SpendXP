@@ -8,6 +8,7 @@
     "dev:web": "vite",
     "dev:server": "node server/emailServer.js",
     "start:server": "node server/emailServer.js",
+    "mutate": "node scripts/batchMutate.js",
     "render:build-server": "npm install --prefix server",
     "render:start-server": "npm --prefix server start",
     "build": "vite build",

@@ -19,6 +19,22 @@ import {
 } from "react-icons/io5";
 import { useSettings } from "../../Context/CurrencyContext";
 
+const getTimestampValue = (timestamp) => {
+  const value = timestamp ? new Date(timestamp).getTime() : 0;
+  return Number.isNaN(value) ? 0 : value;
+};
+
+// Financial reporting follows the selected transaction date; creation time only breaks same-day ties.
+const sortTransactionsByDate = (a, b) => {
+  const dateComparison = String(b.date || "").localeCompare(String(a.date || ""));
+
+  if (dateComparison !== 0) {
+    return dateComparison;
+  }
+
+  return getTimestampValue(b.timestamp) - getTimestampValue(a.timestamp);
+};
+
 const RecentTransactions = ({
   loading,
   defaultStartDate = "",
@@ -63,16 +79,9 @@ const RecentTransactions = ({
             ...doc.data(),
           }));
 
-          // Sort by timestamp (descending), falling back to date if timestamp is missing
-          const sortedTransactions = [...transactionsData].sort((a, b) => {
-            const timeA = a.timestamp
-              ? new Date(a.timestamp).getTime()
-              : new Date(a.date).getTime();
-            const timeB = b.timestamp
-              ? new Date(b.timestamp).getTime()
-              : new Date(b.date).getTime();
-            return timeB - timeA; // Most recent first
-          });
+          const sortedTransactions = [...transactionsData].sort(
+            sortTransactionsByDate
+          );
 
           setAllTransactions(sortedTransactions);
           setFilteredTransactions(sortedTransactions);
@@ -98,16 +107,7 @@ const RecentTransactions = ({
       filtered = filtered.filter((t) => t.date <= effectiveEndDate);
     }
 
-    // Re-sort filtered transactions to ensure datetime order
-    filtered.sort((a, b) => {
-      const timeA = a.timestamp
-        ? new Date(a.timestamp).getTime()
-        : new Date(a.date).getTime();
-      const timeB = b.timestamp
-        ? new Date(b.timestamp).getTime()
-        : new Date(b.date).getTime();
-      return timeB - timeA; // Most recent first
-    });
+    filtered.sort(sortTransactionsByDate);
 
     setFilteredTransactions(filtered);
     setCurrentPage(1);
