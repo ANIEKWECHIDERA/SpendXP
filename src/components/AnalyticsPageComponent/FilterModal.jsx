@@ -3,6 +3,7 @@ import {
   getDateRangeFromPreset,
   getAnalysisPresetLabel,
 } from "../../utils/settingsDefaults";
+import { formatAmountInput } from "../../utils/amountInputUtils";
 
 const periodOptions = ["default", "7d", "30d", "90d", "365d", "all", "custom"];
 
@@ -84,7 +85,10 @@ const FilterModal = ({
       return;
     }
 
-    setFilters((prev) => ({ ...prev, [name]: value }));
+    setFilters((prev) => ({
+      ...prev,
+      [name]: name === "amountMin" || name === "amountMax" ? formatAmountInput(value) : value,
+    }));
   };
 
   return (
@@ -226,9 +230,10 @@ const FilterModal = ({
                     Min Amount
                   </label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
                     name="amountMin"
-                    value={filters.amountMin}
+                    value={formatAmountInput(filters.amountMin)}
                     onChange={handleChange}
                     placeholder="0"
                     className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
@@ -239,9 +244,10 @@ const FilterModal = ({
                     Max Amount
                   </label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
                     name="amountMax"
-                    value={filters.amountMax}
+                    value={formatAmountInput(filters.amountMax)}
                     onChange={handleChange}
                     placeholder="No limit"
                     className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"

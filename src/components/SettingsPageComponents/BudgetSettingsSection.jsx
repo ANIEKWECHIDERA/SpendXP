@@ -4,6 +4,7 @@ import { doc, setDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
 import Swal from "sweetalert2";
 import { useSettings } from "../../Context/CurrencyContext";
+import { formatAmountInput, parseAmountInput } from "../../utils/amountInputUtils";
 
 const BudgetSettingsSection = ({
   budgetSettings,
@@ -25,7 +26,7 @@ const BudgetSettingsSection = ({
     setBudgetSettings((prev) => ({
       ...prev,
       [name]:
-        value === "" ? "" : convertToBaseCurrency(parseFloat(value) || 0),
+        value === "" ? "" : convertToBaseCurrency(parseAmountInput(value) || 0),
     }));
   };
 
@@ -115,15 +116,18 @@ const BudgetSettingsSection = ({
                 Monthly Savings Goal
               </label>
               <input
-                type="number"
+                type="text"
+                inputMode="decimal"
                 id="monthlySavingsGoal"
                 name="monthlySavingsGoal"
                 value={
                   budgetSettings.monthlySavingsGoal === ""
                     ? ""
-                    : convertFromBaseCurrency(
-                        budgetSettings.monthlySavingsGoal
-                      ).toFixed(2)
+                    : formatAmountInput(
+                        convertFromBaseCurrency(
+                          budgetSettings.monthlySavingsGoal
+                        ).toFixed(2)
+                      )
                 }
                 onChange={handleChange}
                 step="0.01"
@@ -139,15 +143,18 @@ const BudgetSettingsSection = ({
                 Monthly Expense Limit
               </label>
               <input
-                type="number"
+                type="text"
+                inputMode="decimal"
                 id="monthlyExpenseLimit"
                 name="monthlyExpenseLimit"
                 value={
                   budgetSettings.monthlyExpenseLimit === ""
                     ? ""
-                    : convertFromBaseCurrency(
-                        budgetSettings.monthlyExpenseLimit
-                      ).toFixed(2)
+                    : formatAmountInput(
+                        convertFromBaseCurrency(
+                          budgetSettings.monthlyExpenseLimit
+                        ).toFixed(2)
+                      )
                 }
                 onChange={handleChange}
                 step="0.01"

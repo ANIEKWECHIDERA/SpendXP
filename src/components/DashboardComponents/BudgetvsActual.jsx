@@ -6,6 +6,7 @@ import { doc, setDoc } from "firebase/firestore";
 import { IoMdAdd, IoMdCreate, IoMdTrash, IoMdMore } from "react-icons/io";
 import { useSettings } from "../../Context/CurrencyContext";
 import GuidedEmptyState from "../GuidedEmptyState";
+import { formatAmountInput, parseAmountInput } from "../../utils/amountInputUtils";
 
 const BudgetVsActual = ({
   budgetVsActual,
@@ -63,7 +64,7 @@ const BudgetVsActual = ({
       ...budgetVsActual,
       {
         category: newCategory,
-        budget: convertToBaseCurrency(parseFloat(newBudget)),
+        budget: convertToBaseCurrency(parseAmountInput(newBudget)),
         actual: actualSpendByCategory[newCategory] || 0,
       },
     ];
@@ -89,7 +90,7 @@ const BudgetVsActual = ({
     updatedBudgets[editIndex] = {
       ...updatedBudgets[editIndex],
       category: newCategory,
-      budget: convertToBaseCurrency(parseFloat(newBudget)),
+      budget: convertToBaseCurrency(parseAmountInput(newBudget)),
       actual: actualSpendByCategory[newCategory] || 0,
     };
 
@@ -371,10 +372,11 @@ const BudgetVsActual = ({
                     Budget Amount ({currencySymbol})
                   </label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
                     id="budget"
-                    value={newBudget}
-                    onChange={(e) => setNewBudget(e.target.value)}
+                    value={formatAmountInput(newBudget)}
+                    onChange={(e) => setNewBudget(formatAmountInput(e.target.value))}
                     step="0.01"
                     min="0"
                     className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
@@ -551,10 +553,11 @@ const BudgetVsActual = ({
                     Budget Amount ({currencySymbol})
                   </label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
                     id="editBudget"
-                    value={newBudget}
-                    onChange={(e) => setNewBudget(e.target.value)}
+                    value={formatAmountInput(newBudget)}
+                    onChange={(e) => setNewBudget(formatAmountInput(e.target.value))}
                     step="0.01"
                     min="0"
                     className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"

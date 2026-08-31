@@ -19,6 +19,7 @@ import {
   shouldShowOnboardingChecklist,
 } from "../utils/onboardingUtils";
 import { buildSelectionCalculatorSummaries } from "../utils/calculatorUtils";
+import { parseAmountInput } from "../utils/amountInputUtils";
 
 const AnalyticsPage = () => {
   const [transactions, setTransactions] = useState([]);
@@ -105,9 +106,9 @@ const AnalyticsPage = () => {
     }
     if (filters.category && t.category !== filters.category) return false;
     if (filters.type !== "all" && t.type !== filters.type) return false;
-    if (filters.amountMin && amount < parseFloat(filters.amountMin))
+    if (filters.amountMin && amount < parseAmountInput(filters.amountMin))
       return false;
-    if (filters.amountMax && amount > parseFloat(filters.amountMax))
+    if (filters.amountMax && amount > parseAmountInput(filters.amountMax))
       return false;
     return true;
   });

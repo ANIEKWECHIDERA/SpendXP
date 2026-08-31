@@ -4,6 +4,7 @@ import { addDoc, collection, getDocs, query, where } from "firebase/firestore";
 import { motion } from "framer-motion";
 import Swal from "sweetalert2";
 import { useSettings } from "../../Context/CurrencyContext";
+import { formatAmountInput, parseAmountInput } from "../../utils/amountInputUtils";
 
 const IncomeAdjustmentSection = ({
   loading,
@@ -62,7 +63,7 @@ const IncomeAdjustmentSection = ({
       return;
     }
 
-    const parsedTarget = convertToBaseCurrency(parseFloat(targetIncomeTotal));
+    const parsedTarget = convertToBaseCurrency(parseAmountInput(targetIncomeTotal));
     const delta = parsedTarget - currentIncomeTotal;
 
     if (Number.isNaN(parsedTarget)) {
@@ -170,10 +171,13 @@ const IncomeAdjustmentSection = ({
                 Target Total Income
               </label>
               <input
-                type="number"
+                type="text"
+                inputMode="decimal"
                 id="targetIncomeTotal"
-                value={targetIncomeTotal}
-                onChange={(e) => setTargetIncomeTotal(e.target.value)}
+                value={formatAmountInput(targetIncomeTotal)}
+                onChange={(e) =>
+                  setTargetIncomeTotal(formatAmountInput(e.target.value))
+                }
                 step="0.01"
                 className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
               />

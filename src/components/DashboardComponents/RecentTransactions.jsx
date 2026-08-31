@@ -18,6 +18,7 @@ import {
   IoClose,
 } from "react-icons/io5";
 import { useSettings } from "../../Context/CurrencyContext";
+import { formatAmountInput, parseAmountInput } from "../../utils/amountInputUtils";
 
 const getTimestampValue = (timestamp) => {
   const value = timestamp ? new Date(timestamp).getTime() : 0;
@@ -130,7 +131,7 @@ const RecentTransactions = ({
     try {
       await updateDoc(doc(db, "transactions", editTransaction.id), {
         category: editTransaction.category,
-        amount: convertToBaseCurrency(parseFloat(editTransaction.amount)),
+        amount: convertToBaseCurrency(parseAmountInput(editTransaction.amount)),
         date: editTransaction.date,
         description: editTransaction.description,
         displayCurrency: null,
@@ -572,12 +573,13 @@ const RecentTransactions = ({
                     Amount ({currencySymbol})
                   </label>
                   <input
-                    type="number"
-                    value={editTransaction.amount}
+                     type="text"
+                     inputMode="decimal"
+                     value={formatAmountInput(editTransaction.amount)}
                     onChange={(e) =>
                       setEditTransaction({
                         ...editTransaction,
-                        amount: e.target.value,
+                         amount: formatAmountInput(e.target.value),
                       })
                     }
                     step="0.01"

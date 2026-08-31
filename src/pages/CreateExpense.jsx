@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import Header from "../components/Header";
 import { useNavigate } from "react-router-dom";
 import { useSettings } from "../Context/CurrencyContext";
+import { formatAmountInput, parseAmountInput } from "../utils/amountInputUtils";
 
 const CreateExpense = () => {
   const {
@@ -43,7 +44,11 @@ const CreateExpense = () => {
     const { name, value, files } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: files ? files[0] : value,
+      [name]: files
+        ? files[0]
+        : name === "amount"
+        ? formatAmountInput(value)
+        : value,
       ...(name === "type" ? { category: "" } : {}),
     }));
 
@@ -102,11 +107,11 @@ const CreateExpense = () => {
         date: formData.date,
         category: formData.category,
         description: formData.description,
-        amount: convertToBaseCurrency(parseFloat(formData.amount)),
+        amount: convertToBaseCurrency(parseAmountInput(formData.amount)),
         type: formData.type,
         currency: "NGN",
         displayCurrency: currencyCode,
-        displayAmount: parseFloat(formData.amount),
+        displayAmount: parseAmountInput(formData.amount),
         timestamp: new Date().toISOString(), // Add timestamp for time sorting
       };
 
@@ -321,10 +326,11 @@ const CreateExpense = () => {
                   </span>
                 </label>
                 <input
-                  type="number"
+                type="text"
+                inputMode="decimal"
                   id="amount"
                   name="amount"
-                  value={formData.amount}
+                value={formatAmountInput(formData.amount)}
                   onChange={handleChange}
                   step="0.01"
                   min="0"

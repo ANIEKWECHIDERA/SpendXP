@@ -5,8 +5,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { IoMdCreate } from "react-icons/io";
 import Swal from "sweetalert2";
 import { useSettings } from "../../Context/CurrencyContext";
+import { formatAmountInput, parseAmountInput } from "../../utils/amountInputUtils";
 
-const formatAmountInput = (amount, convertFromBaseCurrency) => {
+const formatStoredAmount = (amount, convertFromBaseCurrency) => {
   if (!amount) return "";
   return convertFromBaseCurrency(amount).toFixed(2);
 };
@@ -19,13 +20,13 @@ const hydrateIncomeCyclesForDisplay = (storedIncomeCycles, convertFromBaseCurren
 
   return {
     salary: {
-      amount: formatAmountInput(source.salary?.amount, convertFromBaseCurrency),
+      amount: formatStoredAmount(source.salary?.amount, convertFromBaseCurrency),
       frequency: source.salary?.frequency || "monthly",
       day: source.salary?.day ?? "",
     },
     recurring: (source.recurring || []).map((income) => ({
       name: income.name || "",
-      amount: formatAmountInput(income.amount, convertFromBaseCurrency),
+      amount: formatStoredAmount(income.amount, convertFromBaseCurrency),
       frequency: income.frequency || "monthly",
       day: income.day ?? "",
     })),
@@ -36,7 +37,7 @@ const normalizeCycleForSave = (cycle, convertToBaseCurrency, fallbackName = "") 
   return {
     name: cycle.name || fallbackName,
     amount:
-      cycle.amount === "" ? 0 : convertToBaseCurrency(parseFloat(cycle.amount)) || 0,
+      cycle.amount === "" ? 0 : convertToBaseCurrency(parseAmountInput(cycle.amount)) || 0,
     frequency: cycle.frequency || "monthly",
     day:
       cycle.day === "" || cycle.day === null || cycle.day === undefined
@@ -102,7 +103,10 @@ const IncomeCycleSection = ({
       if (type === "salary") {
         return {
           ...prev,
-          salary: { ...prev.salary, [name]: value },
+          salary: {
+            ...prev.salary,
+            [name]: name === "amount" ? formatAmountInput(value) : value,
+          },
         };
       }
 
@@ -110,7 +114,7 @@ const IncomeCycleSection = ({
         const updatedRecurring = [...prev.recurring];
         updatedRecurring[index] = {
           ...updatedRecurring[index],
-          [name]: value,
+          [name]: name === "amount" ? formatAmountInput(value) : value,
         };
         return { ...prev, recurring: updatedRecurring };
       }
@@ -159,7 +163,7 @@ const IncomeCycleSection = ({
           amount:
             incomeCycles.salary.amount === ""
               ? 0
-              : convertToBaseCurrency(parseFloat(incomeCycles.salary.amount)) || 0,
+              : convertToBaseCurrency(parseAmountInput(incomeCycles.salary.amount)) || 0,
           frequency: incomeCycles.salary.frequency || "monthly",
           day:
             incomeCycles.salary.day === ""
@@ -248,7 +252,7 @@ const IncomeCycleSection = ({
                 updatedIncomeCycles.salary.amount === ""
                   ? 0
                   : convertToBaseCurrency(
-                      parseFloat(updatedIncomeCycles.salary.amount)
+                      parseAmountInput(updatedIncomeCycles.salary.amount)
                     ) || 0,
               frequency: updatedIncomeCycles.salary.frequency || "monthly",
               day:
@@ -371,10 +375,11 @@ const IncomeCycleSection = ({
                     Amount ({currencySymbol})
                   </label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
                     id="salaryAmount"
                     name="amount"
-                    value={incomeCycles.salary.amount}
+                    value={formatAmountInput(incomeCycles.salary.amount)}
                     onChange={(e) => handleChange(e, "salary")}
                     step="0.01"
                     min="0"
@@ -475,10 +480,11 @@ const IncomeCycleSection = ({
                       Amount ({currencySymbol})
                     </label>
                     <input
-                      type="number"
+                      type="text"
+                      inputMode="decimal"
                       id={`recurringAmount${index}`}
                       name="amount"
-                      value={income.amount}
+                      value={formatAmountInput(income.amount)}
                       onChange={(e) => handleChange(e, "recurring", index)}
                       step="0.01"
                       min="0"
@@ -602,10 +608,11 @@ const IncomeCycleSection = ({
                     Amount ({currencySymbol})
                   </label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
                     id="editAmount"
-                    value={editAmount}
-                    onChange={(e) => setEditAmount(e.target.value)}
+                    value={formatAmountInput(editAmount)}
+                    onChange={(e) => setEditAmount(formatAmountInput(e.target.value))}
                     step="0.01"
                     min="0"
                     className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
