@@ -181,6 +181,32 @@ export const formatCalculatorResult = (value) => {
   return Number(normalized.toFixed(2)).toString();
 };
 
+const formatCalculatorNumber = (value) => {
+  const numberText = String(value);
+  const sign = numberText.startsWith("-") ? "-" : "";
+  const unsignedNumber = sign ? numberText.slice(1) : numberText;
+  const [wholePart = "", decimalPart] = unsignedNumber.split(".");
+  const formattedWholePart = wholePart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
+  return decimalPart === undefined
+    ? `${sign}${formattedWholePart}`
+    : `${sign}${formattedWholePart}.${decimalPart}`;
+};
+
+export const formatCalculatorExpression = (expression = "") =>
+  String(expression).replace(
+    /-?(?:\d+(?:\.\d*)?|\.\d+)/g,
+    formatCalculatorNumber
+  );
+
+export const formatCalculatorDisplayValue = (value) => {
+  if (value === "--" || value === null || value === undefined) {
+    return value || "";
+  }
+
+  return formatCalculatorNumber(value);
+};
+
 export const getActiveExpressionSegment = (expression = "") => {
   if (!expression) {
     return "";

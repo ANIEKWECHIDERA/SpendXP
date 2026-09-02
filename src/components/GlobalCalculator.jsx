@@ -16,6 +16,8 @@ import { auth, db } from "../firebase-config";
 import { useSettings } from "../Context/CurrencyContext";
 import {
   buildCalculatorSummaries,
+  formatCalculatorDisplayValue,
+  formatCalculatorExpression,
   evaluateExpression,
   formatCalculatorResult,
   getActiveExpressionSegment,
@@ -525,10 +527,10 @@ const GlobalCalculator = () => {
               <div className="relative flex flex-1 flex-col overflow-hidden px-4 pb-4 pt-4 sm:px-6">
                 <div className="rounded-2xl bg-[#003F51] px-4 py-4 text-white">
                   <p className="min-h-[28px] break-all text-right text-sm text-[#C6D6DC] sm:text-base">
-                    {expression || "0"}
+                    {formatCalculatorExpression(expression) || "0"}
                   </p>
                   <p className="mt-2 min-h-[40px] break-all text-right text-2xl font-semibold sm:text-3xl">
-                    {previewText}
+                    {formatCalculatorDisplayValue(previewText)}
                   </p>
                 </div>
 
@@ -609,14 +611,14 @@ const GlobalCalculator = () => {
                         >
                           <div className="min-w-0">
                             <p className="truncate text-sm font-medium text-[#003F51]">
-                              {entry.expression}
+                              {formatCalculatorExpression(entry.expression)}
                             </p>
                             <p className="text-xs text-[#78909C]">
                               {formatHistoryTimestamp(entry.createdAt)}
                             </p>
                           </div>
                           <p className="ml-3 shrink-0 text-sm font-semibold text-[#003F51]">
-                            {entry.result}
+                            {formatCalculatorDisplayValue(entry.result)}
                           </p>
                         </button>
                       ))}
