@@ -48,6 +48,9 @@ const isCycleDueToday = (cycle, now) => {
   return false;
 };
 
+const isTransactionInDashboardPeriod = (transaction, filters) =>
+  isDateWithinRange(transaction.date, filters.startDate, filters.endDate);
+
 const Dashboard = () => {
   const [summary, setSummary] = useState({
     totalIncome: 0,
@@ -73,6 +76,7 @@ const Dashboard = () => {
   const [hasAppliedDefaultPeriod, setHasAppliedDefaultPeriod] = useState(false);
   const [hasLoadedTransactions, setHasLoadedTransactions] = useState(false);
   const [hasLoadedBudgets, setHasLoadedBudgets] = useState(false);
+  const [excludedTransactionIds, setExcludedTransactionIds] = useState([]);
   const [loading, setLoading] = useState(true);
   const {
     currencySymbol,
@@ -124,43 +128,6 @@ const Dashboard = () => {
             ...docSnapshot.data(),
           }));
           setAllTransactions(transactionsData);
-
-          const filteredTransactions = transactionsData.filter((transaction) =>
-            isDateWithinRange(
-              transaction.date,
-              filters.startDate,
-              filters.endDate
-            )
-          );
-
-          const totalIncome = filteredTransactions
-            .filter((transaction) => transaction.type === "income")
-            .reduce((sum, transaction) => sum + transaction.amount, 0);
-          const totalExpenses = filteredTransactions
-            .filter((transaction) => transaction.type === "expense")
-            .reduce((sum, transaction) => sum + transaction.amount, 0);
-          const monthlySavings = totalIncome - totalExpenses;
-
-          const categories = {};
-          filteredTransactions
-            .filter((transaction) => transaction.type === "expense")
-            .forEach((transaction) => {
-              categories[transaction.category] =
-                (categories[transaction.category] || 0) + transaction.amount;
-            });
-          const categoryArray = Object.entries(categories).map(
-            ([name, value]) => ({
-              name,
-              value,
-            })
-          );
-
-          setActualSpendByCategory(categories);
-          setSummary({ totalIncome, totalExpenses, monthlySavings });
-          setExpenseBreakdown({
-            categories: categoryArray,
-            transactions: filteredTransactions,
-          });
           setHasLoadedTransactions(true);
         },
         (err) => {
@@ -193,7 +160,53 @@ const Dashboard = () => {
     };
 
     return fetchData();
-  }, [filters.endDate, filters.startDate, isInitialized]);
+  }, [isInitialized]);
+
+  useEffect(() => {
+    const periodTransactions = allTransactions.filter((transaction) =>
+      isTransactionInDashboardPeriod(transaction, filters)
+    );
+    const analysisTransactions = periodTransactions.filter(
+      (transaction) => !excludedTransactionIds.includes(transaction.id)
+    );
+    const totalIncome = analysisTransactions
+      .filter((transaction) => transaction.type === "income")
+      .reduce((sum, transaction) => sum + transaction.amount, 0);
+    const totalExpenses = analysisTransactions
+      .filter((transaction) => transaction.type === "expense")
+      .reduce((sum, transaction) => sum + transaction.amount, 0);
+    const categoryTotals = {};
+
+    analysisTransactions
+      .filter((transaction) => transaction.type === "expense")
+      .forEach((transaction) => {
+        categoryTotals[transaction.category] =
+          (categoryTotals[transaction.category] || 0) + transaction.amount;
+      });
+
+    setActualSpendByCategory(categoryTotals);
+    setSummary({
+      totalIncome,
+      totalExpenses,
+      monthlySavings: totalIncome - totalExpenses,
+    });
+    setExpenseBreakdown({
+      categories: Object.entries(categoryTotals).map(([name, value]) => ({
+        name,
+        value,
+      })),
+      transactions: analysisTransactions,
+    });
+  }, [
+    allTransactions,
+    excludedTransactionIds,
+    filters.endDate,
+    filters.startDate,
+  ]);
+
+  useEffect(() => {
+    setExcludedTransactionIds([]);
+  }, [filters.endDate, filters.startDate]);
 
   useEffect(() => {
     const updatedBudgets = budgets.map((budget) => ({
@@ -305,9 +318,19 @@ const Dashboard = () => {
   const hasAnyExpenseTransactions = allTransactions.some(
     (transaction) => transaction.type === "expense"
   );
+  const toggleTransactionExclusion = (transactionId) => {
+    setExcludedTransactionIds((currentIds) =>
+      currentIds.includes(transactionId)
+        ? currentIds.filter((id) => id !== transactionId)
+        : [...currentIds, transactionId]
+    );
+  };
 
   useEffect(() => {
-    const label = filters.startDate || filters.endDate
+    const hasPeriodFilter = filters.startDate || filters.endDate;
+    const label = excludedTransactionIds.length > 0
+      ? "Dashboard adjusted totals"
+      : hasPeriodFilter
       ? "Dashboard filtered totals"
       : "Dashboard totals";
 
@@ -322,7 +345,12 @@ const Dashboard = () => {
         },
       })
     );
-  }, [expenseBreakdown.transactions, filters.endDate, filters.startDate]);
+  }, [
+    excludedTransactionIds.length,
+    expenseBreakdown.transactions,
+    filters.endDate,
+    filters.startDate,
+  ]);
 
   return (
     <>
@@ -373,6 +401,10 @@ const Dashboard = () => {
             defaultStartDate={filters.startDate}
             defaultEndDate={filters.endDate}
             hasAnyTransactions={hasAnyTransactions}
+            excludedTransactionIds={excludedTransactionIds}
+            onToggleTransactionExclusion={toggleTransactionExclusion}
+            onIncludeAllTransactions={() => setExcludedTransactionIds([])}
+            analysisExpenseTotal={summary.totalExpenses}
           />
         </main>
         <div className="flex flex-col-reverse items-end gap-4 fixed bottom-6 right-6">

@@ -16,9 +16,13 @@ import {
   IoChevronBackCircle,
   IoChevronForwardCircle,
   IoClose,
+  IoOptionsOutline,
 } from "react-icons/io5";
 import { useSettings } from "../../Context/CurrencyContext";
-import { formatAmountInput, parseAmountInput } from "../../utils/amountInputUtils";
+import {
+  formatAmountInput,
+  parseAmountInput,
+} from "../../utils/amountInputUtils";
 
 const getTimestampValue = (timestamp) => {
   const value = timestamp ? new Date(timestamp).getTime() : 0;
@@ -27,7 +31,9 @@ const getTimestampValue = (timestamp) => {
 
 // Financial reporting follows the selected transaction date; creation time only breaks same-day ties.
 const sortTransactionsByDate = (a, b) => {
-  const dateComparison = String(b.date || "").localeCompare(String(a.date || ""));
+  const dateComparison = String(b.date || "").localeCompare(
+    String(a.date || ""),
+  );
 
   if (dateComparison !== 0) {
     return dateComparison;
@@ -41,6 +47,10 @@ const RecentTransactions = ({
   defaultStartDate = "",
   defaultEndDate = "",
   hasAnyTransactions = false,
+  excludedTransactionIds = [],
+  onToggleTransactionExclusion,
+  onIncludeAllTransactions,
+  analysisExpenseTotal = 0,
 }) => {
   const {
     currencySymbol,
@@ -63,14 +73,16 @@ const RecentTransactions = ({
   const [showNewCategoryInput, setShowNewCategoryInput] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [categoryLoading, setCategoryLoading] = useState(false);
+  const [isAdjustmentMode, setIsAdjustmentMode] = useState(false);
   const transactionsPerPage = 10;
+  const excludedIds = new Set(excludedTransactionIds);
 
   useEffect(() => {
     const user = auth.currentUser;
     if (user) {
       const q = query(
         collection(db, "transactions"),
-        where("userId", "==", user.uid)
+        where("userId", "==", user.uid),
       );
       const unsubscribe = onSnapshot(
         q,
@@ -81,13 +93,13 @@ const RecentTransactions = ({
           }));
 
           const sortedTransactions = [...transactionsData].sort(
-            sortTransactionsByDate
+            sortTransactionsByDate,
           );
 
           setAllTransactions(sortedTransactions);
           setFilteredTransactions(sortedTransactions);
         },
-        (err) => console.error("Error fetching transactions:", err)
+        (err) => console.error("Error fetching transactions:", err),
       );
       return () => unsubscribe();
     }
@@ -99,9 +111,7 @@ const RecentTransactions = ({
     const effectiveEndDate = endDate || defaultEndDate;
 
     if (effectiveStartDate) {
-      filtered = filtered.filter(
-        (t) => t.date >= effectiveStartDate
-      );
+      filtered = filtered.filter((t) => t.date >= effectiveStartDate);
     }
 
     if (effectiveEndDate) {
@@ -118,11 +128,30 @@ const RecentTransactions = ({
   const indexOfFirstTransaction = indexOfLastTransaction - transactionsPerPage;
   const currentTransactions = filteredTransactions.slice(
     indexOfFirstTransaction,
-    indexOfLastTransaction
+    indexOfLastTransaction,
   );
   const totalPages = Math.ceil(
-    filteredTransactions.length / transactionsPerPage
+    filteredTransactions.length / transactionsPerPage,
   );
+
+  const isInDashboardPeriod = (transaction) => {
+    if (defaultStartDate && transaction.date < defaultStartDate) return false;
+    if (defaultEndDate && transaction.date > defaultEndDate) return false;
+    return true;
+  };
+
+  const closeTransactionsModal = () => {
+    setIsAdjustmentMode(false);
+    setIsModalOpen(false);
+  };
+
+  const toggleAdjustmentMode = () => {
+    if (isAdjustmentMode) {
+      onIncludeAllTransactions();
+    }
+
+    setIsAdjustmentMode((currentValue) => !currentValue);
+  };
 
   const handleEditTransaction = async (e) => {
     e.preventDefault();
@@ -180,7 +209,7 @@ const RecentTransactions = ({
     try {
       const savedCategory = await addCategory(
         editTransaction.type,
-        newCategoryName
+        newCategoryName,
       );
       if (!savedCategory) {
         return;
@@ -299,7 +328,7 @@ const RecentTransactions = ({
               initial="hidden"
               animate="visible"
               exit="exit"
-              onClick={() => setIsModalOpen(false)}
+              onClick={closeTransactionsModal}
             />
             <motion.div
               className="fixed bottom-0 left-0 right-0 bg-white p-3 sm:p-4 rounded-t-lg shadow-lg z-50 max-w-2xl mx-auto max-h-[80vh] flex flex-col"
@@ -309,17 +338,46 @@ const RecentTransactions = ({
               exit="exit"
             >
               {/* Fixed Header */}
-              <div className="flex-shrink-0 relative">
-                <h2 className="text-base sm:text-lg font-semibold text-[#003F51] mb-3">
-                  All Transactions
-                </h2>
-                <button
-                  onClick={() => setIsModalOpen(false)}
-                  className="absolute top-2 right-2 text-[#003F51] hover:text-[#FFE379] transition-colors duration-200"
-                  aria-label="Close modal"
-                >
-                  <IoClose size={20} />
-                </button>
+              <div className="flex-shrink-0">
+                <div className="mb-3 flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-base sm:text-lg font-semibold text-[#003F51]">
+                      All Transactions
+                    </h2>
+                    {isAdjustmentMode ? (
+                      <p className="mt-1 text-xs font-medium text-[#607D8B] sm:text-sm">
+                        Expense total:{" "}
+                        <span className="font-semibold text-[#003F51]">
+                          {formatDisplayAmount(analysisExpenseTotal)}
+                        </span>
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={toggleAdjustmentMode}
+                      className={`p-1 text-[#003F51] transition-colors hover:text-[#607D8B] ${
+                        isAdjustmentMode ? "opacity-60" : ""
+                      }`}
+                      aria-label={
+                        isAdjustmentMode
+                          ? "Finish adjusting transactions"
+                          : "Adjust transactions"
+                      }
+                    >
+                      <IoOptionsOutline size={20} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={closeTransactionsModal}
+                      className="p-1 text-[#003F51] transition-colors duration-200 hover:text-[#607D8B]"
+                      aria-label="Close modal"
+                    >
+                      <IoClose size={20} />
+                    </button>
+                  </div>
+                </div>
                 <div className="flex flex-col sm:flex-row gap-3 mb-3">
                   <div className="flex-1">
                     <label className="block text-xs sm:text-sm font-medium text-[#003F51]">
@@ -344,6 +402,24 @@ const RecentTransactions = ({
                     />
                   </div>
                 </div>
+                {isAdjustmentMode ? (
+                  <div className="mb-3 flex items-center justify-between gap-3 rounded-md bg-[#FFF8D9] px-3 py-2 text-xs text-[#5B4A00]">
+                    <span>
+                      {excludedTransactionIds.length > 0
+                        ? `${excludedTransactionIds.length} transaction${excludedTransactionIds.length === 1 ? " is" : "s are"} removed from the dashboard totals.`
+                        : "Use - to remove a transaction from the totals for this period."}
+                    </span>
+                    {excludedTransactionIds.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={onIncludeAllTransactions}
+                        className="shrink-0 font-semibold text-[#003F51] underline underline-offset-2"
+                      >
+                        Reset
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
 
               {/* Scrollable Table */}
@@ -361,7 +437,11 @@ const RecentTransactions = ({
                     {currentTransactions.map((transaction) => (
                       <tr
                         key={transaction.id}
-                        className="border-b border-gray-200 last:border-b-0 hover:bg-gray-100"
+                        className={`border-b border-gray-200 last:border-b-0 hover:bg-gray-100 ${
+                          excludedIds.has(transaction.id)
+                            ? "bg-[#FFFBEA] opacity-60"
+                            : ""
+                        }`}
                       >
                         <td className="p-2">{transaction.category}</td>
                         <td className="p-2 text-gray-600">
@@ -379,13 +459,35 @@ const RecentTransactions = ({
                               {transaction.type === "income" ? "+" : "-"}
                               {formatDisplayAmount(transaction.amount)}
                             </span>
-                            <button
-                              onClick={() => openActionModal(transaction)}
-                              className="text-[#003F51] hover:text-[#FFE379] transition-colors duration-200"
-                              aria-label="More options"
-                            >
-                              <IoMdMore size={16} />
-                            </button>
+                            {isAdjustmentMode &&
+                            isInDashboardPeriod(transaction) ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onToggleTransactionExclusion(transaction.id)
+                                }
+                                className={`flex h-7 w-7 items-center justify-center text-xl font-bold transition-colors ${
+                                  excludedIds.has(transaction.id)
+                                    ? "text-[#003F51] hover:text-[#607D8B]"
+                                    : "text-[#B42318] hover:text-[#7A271A]"
+                                }`}
+                                aria-label={
+                                  excludedIds.has(transaction.id)
+                                    ? "Add transaction back to dashboard totals"
+                                    : "Remove transaction from dashboard totals"
+                                }
+                              >
+                                {excludedIds.has(transaction.id) ? "+" : "−"}
+                              </button>
+                            ) : !isAdjustmentMode ? (
+                              <button
+                                onClick={() => openActionModal(transaction)}
+                                className="text-[#003F51] hover:text-[#FFE379] transition-colors duration-200"
+                                aria-label="More options"
+                              >
+                                <IoMdMore size={16} />
+                              </button>
+                            ) : null}
                           </div>
                         </td>
                         <td className="p-2 text-right">{transaction.date}</td>
@@ -520,11 +622,13 @@ const RecentTransactions = ({
                     <option value="" disabled>
                       Select a category
                     </option>
-                    {getCategoriesForType(editTransaction.type).map((category) => (
-                      <option key={category} value={category}>
-                        {category}
-                      </option>
-                    ))}
+                    {getCategoriesForType(editTransaction.type).map(
+                      (category) => (
+                        <option key={category} value={category}>
+                          {category}
+                        </option>
+                      ),
+                    )}
                   </select>
                   <div className="mt-2">
                     {!showNewCategoryInput ? (
@@ -573,13 +677,13 @@ const RecentTransactions = ({
                     Amount ({currencySymbol})
                   </label>
                   <input
-                     type="text"
-                     inputMode="decimal"
-                     value={formatAmountInput(editTransaction.amount)}
+                    type="text"
+                    inputMode="decimal"
+                    value={formatAmountInput(editTransaction.amount)}
                     onChange={(e) =>
                       setEditTransaction({
                         ...editTransaction,
-                         amount: formatAmountInput(e.target.value),
+                        amount: formatAmountInput(e.target.value),
                       })
                     }
                     step="0.01"

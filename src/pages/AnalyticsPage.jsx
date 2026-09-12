@@ -9,7 +9,8 @@ import FilterModal from "../components/AnalyticsPageComponent/FilterModal";
 import { useSettings } from "../Context/CurrencyContext";
 import OnboardingChecklist from "../components/OnboardingChecklist";
 import GuidedEmptyState from "../components/GuidedEmptyState";
-import { IoFilter } from "react-icons/io5";
+import TransactionAdjustmentModal from "../components/TransactionAdjustmentModal";
+import { IoFilter, IoOptionsOutline } from "react-icons/io5";
 import {
   getAnalysisDateRangeFromPreferences,
   isDateWithinRange,
@@ -37,7 +38,9 @@ const AnalyticsPage = () => {
   });
   const [hasAppliedDefaultPeriod, setHasAppliedDefaultPeriod] = useState(false);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [isAdjustmentModalOpen, setIsAdjustmentModalOpen] = useState(false);
   const [hasLoadedTransactions, setHasLoadedTransactions] = useState(false);
+  const [excludedTransactionIds, setExcludedTransactionIds] = useState([]);
   const {
     budgetSettings,
     analyticsPreferences,
@@ -113,6 +116,32 @@ const AnalyticsPage = () => {
     return true;
   });
 
+  const analysisTransactions = filteredTransactions.filter(
+    (transaction) => !excludedTransactionIds.includes(transaction.id)
+  );
+  const analysisExpenseTotal = analysisTransactions
+    .filter((transaction) => transaction.type === "expense")
+    .reduce((total, transaction) => total + transaction.amount, 0);
+
+  const toggleTransactionExclusion = (transactionId) => {
+    setExcludedTransactionIds((currentIds) =>
+      currentIds.includes(transactionId)
+        ? currentIds.filter((id) => id !== transactionId)
+        : [...currentIds, transactionId]
+    );
+  };
+
+  useEffect(() => {
+    setExcludedTransactionIds([]);
+  }, [
+    filters.amountMax,
+    filters.amountMin,
+    filters.category,
+    filters.endDate,
+    filters.startDate,
+    filters.type,
+  ]);
+
   const resetFilters = () => {
     const dateRange = getAnalysisDateRangeFromPreferences(analyticsPreferences);
     setFilters({
@@ -158,14 +187,14 @@ const AnalyticsPage = () => {
         detail: {
           path: "/analytics",
           ...buildSelectionCalculatorSummaries(
-            filteredTransactions,
+            analysisTransactions,
             hasFiltersApplied ? "Analytics filtered totals" : "Analytics totals"
           ),
         },
       })
     );
   }, [
-    filteredTransactions,
+    analysisTransactions,
     filters.amountMax,
     filters.amountMin,
     filters.category,
@@ -246,11 +275,11 @@ const AnalyticsPage = () => {
                 </div>
               ) : null}
               <OverviewCharts
-                transactions={filteredTransactions}
+                transactions={analysisTransactions}
                 hasAnyTransactions={hasAnyTransactions}
               />
               <DetailedInsights
-                transactions={filteredTransactions}
+                transactions={analysisTransactions}
                 monthlySavingsGoal={budgetSettings.monthlySavingsGoal}
                 monthlyExpenseLimit={budgetSettings.monthlyExpenseLimit}
                 filters={filters}
@@ -259,7 +288,19 @@ const AnalyticsPage = () => {
             </>
           )}
         </motion.div>
-        <div className="items-end gap-4 fixed bottom-6 right-6">
+        <div className="fixed bottom-6 right-6 flex flex-col items-end gap-4">
+          {filteredTransactions.length > 0 ? (
+            <motion.button
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.3 }}
+              onClick={() => setIsAdjustmentModalOpen(true)}
+              className="p-2 text-[#003F51] shadow-lg transition-colors duration-200 hover:text-[#607D8B]"
+              aria-label="Adjust transactions"
+            >
+              <IoOptionsOutline size={24} />
+            </motion.button>
+          ) : null}
           <motion.button
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -280,6 +321,15 @@ const AnalyticsPage = () => {
           transactions={transactions}
           resetFilters={resetFilters}
           defaultPreferences={analyticsPreferences}
+        />
+        <TransactionAdjustmentModal
+          isOpen={isAdjustmentModalOpen}
+          onClose={() => setIsAdjustmentModalOpen(false)}
+          transactions={filteredTransactions}
+          excludedTransactionIds={excludedTransactionIds}
+          onToggleTransaction={toggleTransactionExclusion}
+          onIncludeAll={() => setExcludedTransactionIds([])}
+          totalExpenses={analysisExpenseTotal}
         />
       </div>
     </>
