@@ -6,8 +6,8 @@ const effect = (type, amount) => (type === "expense" ? -amount : amount);
 export async function createAccountTransaction(userId, accountId, data, toAccountAmount, transactionId) {
   const accountRef = doc(db, "users", userId, "wealthEntries", accountId);
   const transactionRef = transactionId ? doc(db, "transactions", transactionId) : doc(collection(db, "transactions"));
-  await runTransaction(db, async (tx) => {
-    if (transactionId && (await tx.get(transactionRef)).exists()) return;
+  return runTransaction(db, async (tx) => {
+    if (transactionId && (await tx.get(transactionRef)).exists()) return false;
     const snapshot = await tx.get(accountRef);
     if (!snapshot.exists() || snapshot.data().kind !== "asset") throw new Error("The selected account is no longer available.");
     const account = snapshot.data();
@@ -17,6 +17,7 @@ export async function createAccountTransaction(userId, accountId, data, toAccoun
     if (!Number.isFinite(nextBalance) || nextBalance < 0) throw new Error("This expense exceeds the selected account balance.");
     tx.update(accountRef, { amount: nextBalance, hasLinkedTransactions: true });
     tx.set(transactionRef, { ...data, accountId, accountName: account.name, accountCurrency: account.currency, accountAmount });
+    return true;
   });
 }
 

@@ -22,6 +22,7 @@ import { useSettings } from "../Context/CurrencyContext";
 import OnboardingChecklist from "../components/OnboardingChecklist";
 import {
   getAnalysisDateRangeFromPreferences,
+  formatDateForInput,
   getAnalysisPresetLabel,
   isDateWithinRange,
 } from "../utils/settingsDefaults";
@@ -120,7 +121,7 @@ const Dashboard = () => {
 
       const transactionsQuery = query(
         collection(db, "transactions"),
-        where("userId", "==", user.uid)
+        where("userId", "==", user.uid),
       );
       const unsubscribeTransactions = onSnapshot(
         transactionsQuery,
@@ -135,7 +136,7 @@ const Dashboard = () => {
         (err) => {
           console.error("Error fetching transactions:", err);
           setHasLoadedTransactions(true);
-        }
+        },
       );
 
       const unsubscribeBudgets = onSnapshot(
@@ -152,7 +153,7 @@ const Dashboard = () => {
           console.error("Error fetching budgets:", err);
           setHasLoadedBudgets(true);
           setLoading(false);
-        }
+        },
       );
 
       return () => {
@@ -166,10 +167,10 @@ const Dashboard = () => {
 
   useEffect(() => {
     const periodTransactions = allTransactions.filter((transaction) =>
-      isTransactionInDashboardPeriod(transaction, filters)
+      isTransactionInDashboardPeriod(transaction, filters),
     );
     const analysisTransactions = periodTransactions.filter(
-      (transaction) => !excludedTransactionIds.includes(transaction.id)
+      (transaction) => !excludedTransactionIds.includes(transaction.id),
     );
     const totalIncome = analysisTransactions
       .filter((transaction) => transaction.type === "income")
@@ -229,7 +230,7 @@ const Dashboard = () => {
 
       const now = new Date();
       const transactionsCol = collection(db, "transactions");
-      const todayKey = now.toISOString().split("T")[0];
+      const todayKey = formatDateForInput(now);
 
       const cycles = [
         { ...incomeCycles.salary, id: "salary", name: "Salary" },
@@ -247,7 +248,7 @@ const Dashboard = () => {
         const existingQuery = query(
           transactionsCol,
           where("userId", "==", user.uid),
-          where("cycleIdentifier", "==", cycleIdentifier)
+          where("cycleIdentifier", "==", cycleIdentifier),
         );
         const existingDocs = await getDocs(existingQuery);
 
@@ -265,7 +266,14 @@ const Dashboard = () => {
           const transactionId = `cycle-${user.uid}-${cycleIdentifier}`;
           try {
             if (cycle.accountId) {
-              await createAccountTransaction(user.uid, cycle.accountId, transactionData, (value, currency) => convertFromBaseCurrency(value, currency, exchangeRates), transactionId);
+              await createAccountTransaction(
+                user.uid,
+                cycle.accountId,
+                transactionData,
+                (value, currency) =>
+                  convertFromBaseCurrency(value, currency, exchangeRates),
+                transactionId,
+              );
             } else {
               const transactionRef = doc(db, "transactions", transactionId);
               await runTransaction(db, async (tx) => {
@@ -304,9 +312,8 @@ const Dashboard = () => {
   };
 
   const resetFilter = () => {
-    const defaultRange = getAnalysisDateRangeFromPreferences(
-      analyticsPreferences
-    );
+    const defaultRange =
+      getAnalysisDateRangeFromPreferences(analyticsPreferences);
     setFilters({
       preset: "default",
       startDate: defaultRange.startDate,
@@ -332,23 +339,24 @@ const Dashboard = () => {
   });
   const hasAnyTransactions = allTransactions.length > 0;
   const hasAnyExpenseTransactions = allTransactions.some(
-    (transaction) => transaction.type === "expense"
+    (transaction) => transaction.type === "expense",
   );
   const toggleTransactionExclusion = (transactionId) => {
     setExcludedTransactionIds((currentIds) =>
       currentIds.includes(transactionId)
         ? currentIds.filter((id) => id !== transactionId)
-        : [...currentIds, transactionId]
+        : [...currentIds, transactionId],
     );
   };
 
   useEffect(() => {
     const hasPeriodFilter = filters.startDate || filters.endDate;
-    const label = excludedTransactionIds.length > 0
-      ? "Dashboard adjusted totals"
-      : hasPeriodFilter
-      ? "Dashboard filtered totals"
-      : "Dashboard totals";
+    const label =
+      excludedTransactionIds.length > 0
+        ? "Dashboard adjusted totals"
+        : hasPeriodFilter
+          ? "Dashboard filtered totals"
+          : "Dashboard totals";
 
     window.dispatchEvent(
       new CustomEvent("spendxp-calculator-context", {
@@ -356,10 +364,10 @@ const Dashboard = () => {
           path: "/dashboard",
           ...buildSelectionCalculatorSummaries(
             expenseBreakdown.transactions,
-            label
+            label,
           ),
         },
-      })
+      }),
     );
   }, [
     excludedTransactionIds.length,
@@ -374,9 +382,15 @@ const Dashboard = () => {
       <div className="min-h-screen bg-gray-50 text-gray-800 relative">
         <main className="p-4 pb-24 md:p-6 max-w-4xl mx-auto">
           <div className="mb-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#607D8B]">Your money at a glance</p>
-            <h1 className="mt-2 text-3xl font-semibold text-[#003F51]">Dashboard</h1>
-            <p className="mt-2 text-sm text-gray-600">See where your money goes and how your plans are taking shape.</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#607D8B]">
+              Your money at a glance
+            </p>
+            <h1 className="mt-2 text-3xl font-semibold text-[#003F51]">
+              Dashboard
+            </h1>
+            <p className="mt-2 text-sm text-gray-600">
+              See where your money goes and how your plans are taking shape.
+            </p>
           </div>
           {showOnboarding ? (
             <div className="mb-6">
@@ -456,7 +470,7 @@ const Dashboard = () => {
           onApplyFilter={applyFilter}
           onResetFilter={resetFilter}
           defaultPresetLabel={getAnalysisPresetLabel(
-            analyticsPreferences?.preset
+            analyticsPreferences?.preset,
           )}
           defaultPreferences={analyticsPreferences}
         />

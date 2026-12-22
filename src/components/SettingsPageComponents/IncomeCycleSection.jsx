@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { auth, db } from "../../firebase-config";
-import { collection, doc, setDoc, onSnapshot } from "firebase/firestore";
-import { motion, AnimatePresence } from "framer-motion";
-import { IoMdCreate } from "react-icons/io";
+import { collection, doc, setDoc, onSnapshot, query, where, getDocs, runTransaction } from "firebase/firestore";
+import { motion } from "framer-motion";
 import Swal from "sweetalert2";
 import { useSettings } from "../../Context/CurrencyContext";
 import { formatAmountInput, parseAmountInput } from "../../utils/amountInputUtils";
+import { formatDateForInput } from "../../utils/settingsDefaults";
+import { createAccountTransaction } from "../../utils/wealthTransactionService";
 
 const formatStoredAmount = (amount, convertFromBaseCurrency) => {
   if (!amount) return "";
@@ -57,20 +58,12 @@ const IncomeCycleSection = ({
   expanded,
   toggleSection,
 }) => {
-  const { currencySymbol, convertFromBaseCurrency, convertToBaseCurrency } =
+  const { currencySymbol, convertFromBaseCurrency, convertToBaseCurrency, incomeCycles: savedCycles, formatDisplayAmount } =
     useSettings();
   const [incomeCycles, setIncomeCycles] = useState({
     salary: { amount: "", frequency: "monthly", day: "" },
     recurring: [],
   });
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [editType, setEditType] = useState("");
-  const [editIndex, setEditIndex] = useState(null);
-  const [editAmount, setEditAmount] = useState("");
-  const [editFrequency, setEditFrequency] = useState("monthly");
-  const [editDay, setEditDay] = useState("");
-  const [editName, setEditName] = useState("");
-  const [editAccountId, setEditAccountId] = useState("");
   const [accounts, setAccounts] = useState([]);
   const [accountLoadError, setAccountLoadError] = useState(false);
 
@@ -161,6 +154,44 @@ const IncomeCycleSection = ({
     }));
   };
 
+  const recordSalaryEarly = async () => {
+    const user = auth.currentUser;
+    const salary = savedCycles?.salary;
+    const day = Number(salary?.day);
+    const validDay = salary?.day !== null && salary?.day !== undefined && salary?.day !== "" && Number.isInteger(day) && (salary.frequency === "weekly" ? day >= 0 && day <= 6 : salary.frequency === "monthly" && day >= 1 && day <= 31);
+    if (!user || !validDay || !Number.isFinite(Number(salary?.amount)) || Number(salary.amount) <= 0) {
+      await Swal.fire({ icon: "info", title: "Set up your salary first", text: "Save a salary amount, frequency and payment day before recording an early payment.", confirmButtonColor: "#003F51" });
+      return;
+    }
+    const today = new Date();
+    const due = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+    while (salary.frequency === "weekly" ? due.getDay() !== day : due.getDate() !== day) due.setDate(due.getDate() + 1);
+    const dueDate = formatDateForInput(due);
+    const result = await Swal.fire({ icon: "question", title: "Record salary paid early?", text: `Record ${formatDisplayAmount(salary.amount)} today for the payment due ${dueDate}? This uses your saved salary settings.`, showCancelButton: true, confirmButtonText: "Record payment", confirmButtonColor: "#003F51" });
+    if (!result.isConfirmed) return;
+    setLoading(true);
+    try {
+      const cycleIdentifier = `salary-${dueDate}`;
+      const existing = await getDocs(query(collection(db, "transactions"), where("userId", "==", user.uid), where("cycleIdentifier", "==", cycleIdentifier)));
+      if (!existing.empty) throw new Error("A salary payment for this scheduled date has already been recorded.");
+      const data = { userId: user.uid, type: "income", amount: Number(salary.amount), category: "Salary", date: formatDateForInput(today), timestamp: new Date().toISOString(), cycleIdentifier, description: "Salary paid early" };
+      const id = `cycle-${user.uid}-${cycleIdentifier}`;
+      if (salary.accountId) {
+        const created = await createAccountTransaction(user.uid, salary.accountId, data, convertFromBaseCurrency, id);
+        if (created === false) throw new Error("A salary payment for this scheduled date has already been recorded.");
+      } else {
+        const ref = doc(db, "transactions", id);
+        await runTransaction(db, async (tx) => {
+          if ((await tx.get(ref)).exists()) throw new Error("A salary payment for this scheduled date has already been recorded.");
+          tx.set(ref, data);
+        });
+      }
+      await Swal.fire({ icon: "success", title: "Salary recorded", text: `The payment for ${dueDate} was recorded today.`, confirmButtonColor: "#003F51" });
+    } catch (err) {
+      await Swal.fire({ icon: "error", title: "Could not record salary", text: err.message, confirmButtonColor: "#003F51" });
+    } finally { setLoading(false); }
+  };
+
   const handleSaveIncomeCycles = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -225,126 +256,6 @@ const IncomeCycleSection = ({
     }
   };
 
-  const handleEditIncome = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
-
-    const user = auth.currentUser;
-    if (!user) {
-      Swal.fire({
-        icon: "error",
-        title: "Error",
-        text: "No authenticated user found.",
-        confirmButtonColor: "#003F51",
-      });
-      setLoading(false);
-      return;
-    }
-
-    try {
-      const updatedIncomeCycles = { ...incomeCycles };
-      if (editType === "salary") {
-        updatedIncomeCycles.salary = {
-          amount: editAmount,
-          accountId: editAccountId,
-          frequency: editFrequency,
-          day:
-            editDay === ""
-              ? null
-              : parseInt(editDay, 10) || (editFrequency === "monthly" ? 1 : 0),
-        };
-      } else if (editType === "recurring" && editIndex !== null) {
-        updatedIncomeCycles.recurring[editIndex] = {
-          name: editName,
-          amount: editAmount,
-          accountId: editAccountId,
-          frequency: editFrequency,
-          day:
-            editDay === ""
-              ? null
-              : parseInt(editDay, 10) || (editFrequency === "monthly" ? 1 : 0),
-        };
-      }
-
-      await setDoc(
-        doc(db, "userSettings", user.uid),
-        {
-          incomeCycles: {
-            salary: {
-              amount:
-                updatedIncomeCycles.salary.amount === ""
-                  ? 0
-                  : convertToBaseCurrency(
-                      parseAmountInput(updatedIncomeCycles.salary.amount)
-                    ) || 0,
-              frequency: updatedIncomeCycles.salary.frequency || "monthly",
-              accountId: updatedIncomeCycles.salary.accountId || "",
-              day:
-                updatedIncomeCycles.salary.day === "" ||
-                updatedIncomeCycles.salary.day === null
-                  ? null
-                  : parseInt(updatedIncomeCycles.salary.day, 10) ||
-                    (updatedIncomeCycles.salary.frequency === "monthly"
-                      ? 1
-                      : 0),
-            },
-            recurring: updatedIncomeCycles.recurring.map((income, index) =>
-              normalizeCycleForSave(
-                income,
-                convertToBaseCurrency,
-                `Recurring Income ${index + 1}`
-              )
-            ),
-          },
-        },
-        { merge: true }
-      );
-      Swal.fire({
-        icon: "success",
-        title: "Success",
-        text: "Income updated successfully!",
-        confirmButtonColor: "#003F51",
-      });
-      setIsEditModalOpen(false);
-      setEditType("");
-      setEditIndex(null);
-      setEditAmount("");
-      setEditFrequency("monthly");
-      setEditDay("");
-      setEditName("");
-    } catch (err) {
-      Swal.fire({
-        icon: "error",
-        title: "Error",
-        text: "Failed to update income: " + err.message,
-        confirmButtonColor: "#003F51",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const modalVariants = {
-    hidden: { opacity: 0, y: "100%" },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.3, ease: "easeOut" },
-    },
-    exit: {
-      opacity: 0,
-      y: "100%",
-      transition: { duration: 0.2, ease: "easeIn" },
-    },
-  };
-
-  const backdropVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { duration: 0.3 } },
-    exit: { opacity: 0, transition: { duration: 0.2 } },
-  };
-
   return (
     <section className="mb-4">
       <button
@@ -377,26 +288,13 @@ const IncomeCycleSection = ({
             <div>
               <h3 className="text-md font-medium text-[#003F51] mb-2 flex items-center justify-between">
                 Salary
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditType("salary");
-                    setEditAmount(incomeCycles.salary.amount);
-                    setEditFrequency(incomeCycles.salary.frequency);
-                    setEditDay(incomeCycles.salary.day ?? "");
-                    setEditAccountId(incomeCycles.salary.accountId || "");
-                    setIsEditModalOpen(true);
-                  }}
-                  className="text-[#003F51] hover:text-[#FFE379]"
-                >
-                  <IoMdCreate size={20} />
-                </button>
               </h3>
               <div className="space-y-4">
                 <label className="block text-sm font-medium text-[#003F51]">Deposit account (optional)
                   <select name="accountId" value={incomeCycles.salary.accountId || ""} onChange={(e) => handleChange(e, "salary")} disabled={accountLoadError} className="mt-1 w-full rounded-md border border-gray-300 p-2">{accountOptions(incomeCycles.salary.accountId)}</select>
                 </label>
                 {accountLoadError && <p role="alert" className="text-sm text-red-600">Unable to load Wealth accounts; existing account selections are preserved.</p>}
+                <div><button type="button" disabled={loading} onClick={recordSalaryEarly} className="text-sm font-medium text-[#003F51] underline underline-offset-2 disabled:opacity-50">Record salary paid early</button><p className="mt-1 text-xs text-gray-500">Uses your saved salary settings and records the payment for the next scheduled payday.</p></div>
                 <div>
                   <label
                     htmlFor="salaryAmount"
@@ -470,22 +368,6 @@ const IncomeCycleSection = ({
                     <span className="text-sm font-medium text-[#003F51]">
                       {income.name || "Unnamed"}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditType("recurring");
-                        setEditIndex(index);
-                        setEditName(income.name);
-                        setEditAmount(income.amount);
-                        setEditFrequency(income.frequency);
-                        setEditDay(income.day ?? "");
-                        setEditAccountId(income.accountId || "");
-                        setIsEditModalOpen(true);
-                      }}
-                      className="text-[#003F51] hover:text-[#FFE379]"
-                    >
-                      <IoMdCreate size={20} />
-                    </button>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-[#003F51]">Deposit account (optional)
@@ -596,123 +478,6 @@ const IncomeCycleSection = ({
         </motion.div>
       )}
 
-      <AnimatePresence>
-        {isEditModalOpen && (
-          <>
-            <motion.div
-              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
-              variants={backdropVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              onClick={() => setIsEditModalOpen(false)}
-            />
-            <motion.div
-              className="fixed bottom-0 left-0 right-0 bg-white p-6 rounded-t-lg shadow-lg z-50 max-w-md mx-auto"
-              variants={modalVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-            >
-              <h2 className="text-lg font-semibold text-[#003F51] mb-4">
-                Edit {editType === "salary" ? "Salary" : "Recurring Income"}
-              </h2>
-              <form onSubmit={handleEditIncome} className="space-y-4">
-                <label className="block text-sm font-medium text-[#003F51]">Deposit account (optional)
-                  <select value={editAccountId} onChange={(e) => setEditAccountId(e.target.value)} disabled={accountLoadError} className="mt-1 w-full rounded-md border border-gray-300 p-2">{accountOptions(editAccountId)}</select>
-                </label>
-                {editType === "recurring" && (
-                  <div>
-                    <label
-                      htmlFor="editName"
-                      className="block text-sm font-medium text-[#003F51]"
-                    >
-                      Name
-                    </label>
-                    <input
-                      type="text"
-                      id="editName"
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
-                      className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
-                      required
-                    />
-                  </div>
-                )}
-                <div>
-                  <label
-                    htmlFor="editAmount"
-                    className="block text-sm font-medium text-[#003F51]"
-                  >
-                    Amount ({currencySymbol})
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    id="editAmount"
-                    value={formatAmountInput(editAmount)}
-                    onChange={(e) => setEditAmount(formatAmountInput(e.target.value))}
-                    step="0.01"
-                    min="0"
-                    className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="editFrequency"
-                    className="block text-sm font-medium text-[#003F51]"
-                  >
-                    Frequency
-                  </label>
-                  <select
-                    id="editFrequency"
-                    value={editFrequency}
-                    onChange={(e) => setEditFrequency(e.target.value)}
-                    className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
-                  >
-                    <option value="monthly">Monthly</option>
-                    <option value="weekly">Weekly</option>
-                  </select>
-                </div>
-                <div>
-                  <label
-                    htmlFor="editDay"
-                    className="block text-sm font-medium text-[#003F51]"
-                  >
-                    {editFrequency === "monthly"
-                      ? "Payment Day of Month (1-31, optional)"
-                      : "Payment Day of Week (0-6, 0=Sunday, optional)"}
-                  </label>
-                  <input
-                    type="number"
-                    id="editDay"
-                    value={editDay}
-                    onChange={(e) => setEditDay(e.target.value)}
-                    min={editFrequency === "monthly" ? 1 : 0}
-                    max={editFrequency === "monthly" ? 31 : 6}
-                    className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
-                  />
-                </div>
-                <div className="flex gap-4">
-                  <button
-                    type="button"
-                    onClick={() => setIsEditModalOpen(false)}
-                    className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] transition-colors duration-150"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="flex-1 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] transition-colors duration-150"
-                  >
-                    Save
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
     </section>
   );
 };
