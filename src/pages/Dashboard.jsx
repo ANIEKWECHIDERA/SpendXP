@@ -18,6 +18,7 @@ import BudgetVsActual from "../components/DashboardComponents/BudgetvsActual";
 import RecentTransactions from "../components/DashboardComponents/RecentTransactions";
 import FilterModal from "../components/DashboardComponents/FilterModal";
 import Header from "../components/Header";
+import { BusyOverlay } from "../components/ui/spinner";
 import { useSettings } from "../Context/CurrencyContext";
 import OnboardingChecklist from "../components/OnboardingChecklist";
 import {
@@ -80,6 +81,7 @@ const Dashboard = () => {
   const [hasLoadedBudgets, setHasLoadedBudgets] = useState(false);
   const [excludedTransactionIds, setExcludedTransactionIds] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [isMutationBusy, setIsMutationBusy] = useState(false);
   const {
     currencySymbol,
     incomeCycles,
@@ -378,6 +380,7 @@ const Dashboard = () => {
 
   return (
     <>
+      <div inert={isMutationBusy ? true : undefined} aria-busy={isMutationBusy}>
       <Header />
       <div className="min-h-screen bg-gray-50 text-gray-800 relative">
         <main className="p-4 pb-24 md:p-6 max-w-4xl mx-auto">
@@ -420,6 +423,7 @@ const Dashboard = () => {
             hasAnyExpenseTransactions={hasAnyExpenseTransactions}
           />
           <BudgetVsActual
+            onBusyChange={setIsMutationBusy}
             budgetVsActual={budgetVsActual}
             setBudgetVsActual={setBudgetVsActual}
             actualSpendByCategory={actualSpendByCategory}
@@ -428,6 +432,7 @@ const Dashboard = () => {
             hasAnyTransactions={hasAnyTransactions}
           />
           <RecentTransactions
+            onBusyChange={setIsMutationBusy}
             currencySymbol={currencySymbol}
             loading={loading}
             defaultStartDate={filters.startDate}
@@ -475,6 +480,8 @@ const Dashboard = () => {
           defaultPreferences={analyticsPreferences}
         />
       </div>
+      </div>
+      {isMutationBusy && <BusyOverlay label="Saving changes..." />}
     </>
   );
 };

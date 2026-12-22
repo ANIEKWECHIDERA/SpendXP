@@ -4,6 +4,16 @@
   --popping-font: "poppins", sans-serif;
 }
 
+[data-sonner-toaster] { z-index: 100 !important; }
+@media (max-width: 600px) {
+  [data-sonner-toaster][data-x-position="right"] {
+    left: 50% !important;
+    right: auto !important;
+    width: min(360px, calc(100vw - 32px)) !important;
+    transform: translateX(-50%);
+  }
+}
+
 .my-gradient {
   -webkit-mask-image: linear-gradient(
     to right,

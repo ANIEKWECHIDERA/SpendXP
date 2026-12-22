@@ -8,7 +8,7 @@ import {
   where,
   onSnapshot,
 } from "firebase/firestore";
-import Swal from "sweetalert2";
+import Swal from "../../utils/feedback";
 import { updateAccountTransaction, deleteAccountTransaction } from "../../utils/wealthTransactionService";
 import { IoMdMore, IoMdTrash, IoMdCreate } from "react-icons/io";
 import {
@@ -50,6 +50,7 @@ const RecentTransactions = ({
   onToggleTransactionExclusion,
   onIncludeAllTransactions,
   analysisExpenseTotal = 0,
+  onBusyChange = () => {},
 }) => {
   const {
     currencySymbol,
@@ -156,6 +157,7 @@ const RecentTransactions = ({
     e.preventDefault();
     if (!editTransaction) return;
 
+    onBusyChange(true);
     try {
       const unchangedAmount = editTransaction.amount === convertFromBaseCurrency(selectedTransaction.amount).toFixed(2);
       await updateAccountTransaction(auth.currentUser.uid, editTransaction.id, {
@@ -173,17 +175,22 @@ const RecentTransactions = ({
     } catch (err) {
       console.error("Failed to update transaction:", err);
       Swal.fire({ icon: "error", title: "Could not update transaction", text: err.message, confirmButtonColor: "#003F51" });
+    } finally {
+      onBusyChange(false);
     }
   };
 
   const handleDeleteTransaction = async () => {
     if (!selectedTransaction) return;
+    onBusyChange(true);
     try {
       await deleteAccountTransaction(auth.currentUser.uid, selectedTransaction.id);
       setIsActionModalOpen(false);
     } catch (err) {
       console.error("Failed to delete transaction:", err);
       Swal.fire({ icon: "error", title: "Could not delete transaction", text: err.message, confirmButtonColor: "#003F51" });
+    } finally {
+      onBusyChange(false);
     }
   };
 
@@ -207,6 +214,7 @@ const RecentTransactions = ({
     if (!editTransaction) return;
 
     setCategoryLoading(true);
+    onBusyChange(true);
 
     try {
       const savedCategory = await addCategory(
@@ -227,6 +235,7 @@ const RecentTransactions = ({
       console.error("Failed to add category:", err);
     } finally {
       setCategoryLoading(false);
+      onBusyChange(false);
     }
   };
 

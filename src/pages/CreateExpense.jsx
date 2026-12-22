@@ -3,11 +3,13 @@ import { db, auth } from "../firebase-config";
 import { collection, onSnapshot, addDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
 import Header from "../components/Header";
+import { BusyOverlay } from "../components/ui/spinner";
 import { useNavigate } from "react-router-dom";
 import { useSettings } from "../Context/CurrencyContext";
 import { formatAmountInput, parseAmountInput } from "../utils/amountInputUtils";
 import { createAccountTransaction } from "../utils/wealthTransactionService";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 
 const CreateExpense = () => {
   const {
@@ -142,6 +144,7 @@ const CreateExpense = () => {
       if (accountId) await createAccountTransaction(user.uid, accountId, transactionData, convertFromBaseCurrency);
       else await addDoc(collection(db, "transactions"), transactionData);
       setSuccess("Transaction added successfully!");
+      toast.success("Transaction added", { description: "Your transaction was saved successfully." });
       setFormData({
         date: new Date().toISOString().split("T")[0],
         category: "",
@@ -189,6 +192,7 @@ const CreateExpense = () => {
 
   return (
     <>
+      <div inert={loading || categoryLoading ? true : undefined} aria-busy={loading || categoryLoading}>
       <Header />
       <div className="bg-gray-50 flex items-center justify-center my-10 p-4">
         <motion.div
@@ -395,6 +399,8 @@ const CreateExpense = () => {
           </form>
         </motion.div>
       </div>
+      </div>
+      {(loading || categoryLoading) && <BusyOverlay label="Saving..." />}
     </>
   );
 };

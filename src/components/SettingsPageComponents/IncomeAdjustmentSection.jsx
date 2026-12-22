@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { auth, db } from "../../firebase-config";
 import { addDoc, collection, getDocs, query, where } from "firebase/firestore";
 import { motion } from "framer-motion";
-import Swal from "sweetalert2";
+import Swal from "../../utils/feedback";
 import { useSettings } from "../../Context/CurrencyContext";
 import { formatAmountInput, parseAmountInput } from "../../utils/amountInputUtils";
 

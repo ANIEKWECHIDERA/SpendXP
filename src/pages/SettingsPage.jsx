@@ -12,6 +12,7 @@ import {
 } from "firebase/firestore";
 import { motion } from "framer-motion";
 import Header from "../components/Header";
+import { BusyOverlay } from "../components/ui/spinner";
 import UserProfileSection from "../components/SettingsPageComponents/UserProfileSection";
 import BudgetSettingsSection from "../components/SettingsPageComponents/BudgetSettingsSection";
 import CurrencySection from "../components/SettingsPageComponents/CurrencySection";
@@ -22,7 +23,7 @@ import IncomeAdjustmentSection from "../components/SettingsPageComponents/Income
 import CategoriesSection from "../components/SettingsPageComponents/CategoriesSection";
 import OnboardingChecklist from "../components/OnboardingChecklist";
 import { useNavigate } from "react-router-dom";
-import Swal from "sweetalert2";
+import Swal from "../utils/feedback";
 import {
   defaultNotifications,
   normalizeNotifications,
@@ -189,6 +190,7 @@ const Settings = () => {
     notifications: savedNotifications,
     categories,
   });
+  const isBusy = Object.values(sectionStates).some((section) => section.loading);
   const showOnboarding = shouldShowOnboardingChecklist({
     isReady: isInitialized && isOnboardingReady,
     onboardingPreferences,
@@ -197,6 +199,7 @@ const Settings = () => {
 
   return (
     <>
+      <div inert={isBusy ? true : undefined} aria-busy={isBusy}>
       <Header />
       <div className="bg-gray-50 min-h-screen p-4">
         <motion.div
@@ -377,6 +380,8 @@ const Settings = () => {
           </div>
         </motion.div>
       </div>
+      </div>
+      {isBusy && <BusyOverlay label="Saving changes..." />}
     </>
   );
 };

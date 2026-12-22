@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { auth, db } from "../../firebase-config";
 import { doc, setDoc, onSnapshot } from "firebase/firestore";
 import { motion } from "framer-motion";
-import Swal from "sweetalert2";
+import Swal from "../../utils/feedback";
 import {
   defaultAnalyticsPreferences,
   normalizeAnalyticsPreferences,

@@ -12,6 +12,7 @@ import CardContent from "../components/HomeUI/CardContent";
 import Input from "../components/HomeUI/Input";
 import Button from "../components/HomeUI/Button";
 import Header from "../components/Header";
+import { BusyOverlay } from "../components/ui/spinner";
 import { FcGoogle } from "react-icons/fc";
 
 const SignIn = () => {
@@ -68,6 +69,7 @@ const SignIn = () => {
 
   return (
     <>
+      <div inert={isLoading ? true : undefined} aria-busy={isLoading}>
       <Header />
       <div className="bg-gray-50">
         <div className="my-10 flex items-center justify-center py-12 px-4">
@@ -155,6 +157,8 @@ const SignIn = () => {
           </motion.div>
         </div>
       </div>
+      </div>
+      {isLoading && <BusyOverlay label={loadingAction === "google" ? "Connecting to Google..." : "Signing in..."} />}
     </>
   );
 };

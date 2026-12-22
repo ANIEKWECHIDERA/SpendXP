@@ -6,6 +6,7 @@ import { doc, setDoc } from "firebase/firestore";
 import { IoMdAdd, IoMdCreate, IoMdTrash, IoMdMore } from "react-icons/io";
 import { useSettings } from "../../Context/CurrencyContext";
 import GuidedEmptyState from "../GuidedEmptyState";
+import feedback from "../../utils/feedback";
 import { formatAmountInput, parseAmountInput } from "../../utils/amountInputUtils";
 
 const BudgetVsActual = ({
@@ -14,6 +15,7 @@ const BudgetVsActual = ({
   actualSpendByCategory = {},
   hasAnyTransactions = false,
   loading = false,
+  onBusyChange = () => {},
 }) => {
   const {
     currencySymbol,
@@ -69,6 +71,7 @@ const BudgetVsActual = ({
       },
     ];
 
+    onBusyChange(true);
     try {
       await setDoc(doc(db, "budgets", user.uid), { budgets: updatedBudgets });
       setBudgetVsActual(updatedBudgets);
@@ -76,8 +79,12 @@ const BudgetVsActual = ({
       setNewBudget("");
       resetCategoryComposer();
       setIsAddModalOpen(false);
+      feedback.fire({ icon: "success", title: "Budget added" });
     } catch (err) {
       console.error("Failed to add budget:", err);
+      feedback.fire({ icon: "error", title: "Could not add budget", text: err.message });
+    } finally {
+      onBusyChange(false);
     }
   };
 
@@ -94,6 +101,7 @@ const BudgetVsActual = ({
       actual: actualSpendByCategory[newCategory] || 0,
     };
 
+    onBusyChange(true);
     try {
       await setDoc(doc(db, "budgets", user.uid), { budgets: updatedBudgets });
       setBudgetVsActual(updatedBudgets);
@@ -102,8 +110,12 @@ const BudgetVsActual = ({
       resetCategoryComposer();
       setIsEditModalOpen(false);
       setEditIndex(null);
+      feedback.fire({ icon: "success", title: "Budget updated" });
     } catch (err) {
       console.error("Failed to edit budget:", err);
+      feedback.fire({ icon: "error", title: "Could not update budget", text: err.message });
+    } finally {
+      onBusyChange(false);
     }
   };
 
@@ -112,12 +124,17 @@ const BudgetVsActual = ({
     if (!user) return;
 
     const updatedBudgets = budgetVsActual.filter((_, i) => i !== index);
+    onBusyChange(true);
     try {
       await setDoc(doc(db, "budgets", user.uid), { budgets: updatedBudgets });
       setBudgetVsActual(updatedBudgets);
       setIsActionModalOpen(false);
+      feedback.fire({ icon: "success", title: "Budget removed" });
     } catch (err) {
       console.error("Failed to delete budget:", err);
+      feedback.fire({ icon: "error", title: "Could not remove budget", text: err.message });
+    } finally {
+      onBusyChange(false);
     }
   };
 
@@ -144,6 +161,7 @@ const BudgetVsActual = ({
 
   const handleAddCustomCategory = async () => {
     setCategoryLoading(true);
+    onBusyChange(true);
 
     try {
       const savedCategory = await addCategory("expense", customCategoryName);
@@ -157,6 +175,7 @@ const BudgetVsActual = ({
       console.error("Failed to add category:", err);
     } finally {
       setCategoryLoading(false);
+      onBusyChange(false);
     }
   };
 

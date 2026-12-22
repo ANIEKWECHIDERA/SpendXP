@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { auth, db } from "../../firebase-config";
 import { doc, setDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
-import Swal from "sweetalert2";
+import Swal from "../../utils/feedback";
 import {
   defaultNotifications,
   normalizeNotifications,
@@ -43,7 +43,13 @@ const NotificationSettingsSection = ({
   };
 
   const handleEnablePushPermission = async () => {
-    const permission = await requestBrowserNotificationPermission();
+    setLoading(true);
+    let permission;
+    try {
+      permission = await requestBrowserNotificationPermission();
+    } finally {
+      setLoading(false);
+    }
     setPushPermission(permission);
 
     if (permission === "granted") {
@@ -105,6 +111,7 @@ const NotificationSettingsSection = ({
       return;
     }
 
+    setLoading(true);
     try {
       await sendNotificationEmail({
         to: userEmail,
@@ -130,6 +137,8 @@ const NotificationSettingsSection = ({
         text: err.message,
         confirmButtonColor: "#003F51",
       });
+    } finally {
+      setLoading(false);
     }
   };
 

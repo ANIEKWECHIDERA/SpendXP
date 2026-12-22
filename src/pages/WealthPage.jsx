@@ -16,8 +16,9 @@ import {
   IoEyeOutline,
   IoEyeOffOutline,
 } from "react-icons/io5";
-import Swal from "sweetalert2";
+import Swal from "../utils/feedback";
 import Header from "../components/Header";
+import { BusyOverlay } from "../components/ui/spinner";
 import GuidedEmptyState from "../components/GuidedEmptyState";
 import { auth, db } from "../firebase-config";
 import { useSettings } from "../Context/CurrencyContext";
@@ -279,6 +280,7 @@ export default function WealthPage() {
       confirmButtonColor: "#003F51",
     });
     if (!result.isConfirmed) return;
+    setSaving(true);
     try {
       const ref = doc(db, "users", uid, "wealthEntries", entry.id);
       await runTransaction(db, async (tx) => {
@@ -294,11 +296,14 @@ export default function WealthPage() {
         err.message ||
           "Could not remove this record. Check your connection and access permissions.",
       );
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
     <>
+      <div inert={saving ? true : undefined} aria-busy={saving}>
       <Header />
       <main className="min-h-screen bg-gray-50 px-4 pb-24 pt-8 text-gray-800">
         <div className="mx-auto max-w-4xl space-y-6">
@@ -722,7 +727,7 @@ export default function WealthPage() {
                 <IoClose size={20} />
               </button>
             </div>
-            <form onSubmit={saveEntry} className="mt-4 space-y-4">
+            <form onSubmit={saveEntry} className="mt-4 space-y-4" inert={saving ? true : undefined} aria-busy={saving}>
               {formError && (
                 <p
                   role="alert"
@@ -889,6 +894,8 @@ export default function WealthPage() {
           </div>
         </div>
       )}
+      </div>
+      {saving && <BusyOverlay label="Saving..." />}
     </>
   );
 }

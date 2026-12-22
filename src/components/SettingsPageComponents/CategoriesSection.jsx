@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types */
 import { useState } from "react";
 import { motion } from "framer-motion";
-import Swal from "sweetalert2";
+import Swal from "../../utils/feedback";
 import { useSettings } from "../../Context/CurrencyContext";
 import {
   Tabs,
