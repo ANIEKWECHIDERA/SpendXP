@@ -10,6 +10,9 @@ import { formatAmountInput, parseAmountInput } from "../utils/amountInputUtils";
 import { createAccountTransaction } from "../utils/wealthTransactionService";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "../components/ui/field";
+import { Input } from "../components/ui/input";
+import { IoArrowDown, IoArrowUp, IoCheckmark } from "react-icons/io5";
 
 const CreateExpense = () => {
   const {
@@ -187,218 +190,81 @@ const CreateExpense = () => {
   };
 
   const currentCategories = getCategoriesForType(formData.type);
-  const formTitle =
-    formData.type === "expense" ? "Create Expense" : "Add Income";
+  const inputClass = "h-12 w-full min-w-0 rounded-lg border border-[#D6E3E7] bg-white px-3 text-sm text-[#003F51] outline-none focus-visible:border-[#003F51] focus-visible:ring-2 focus-visible:ring-[#003F51]/20 disabled:opacity-50";
 
   return (
     <>
       <div inert={loading || categoryLoading ? true : undefined} aria-busy={loading || categoryLoading}>
-      <Header />
-      <div className="bg-gray-50 flex items-center justify-center my-10 p-4">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25 }}
-          className="w-full max-w-md bg-white rounded-lg shadow-md p-6"
-        >
-          <h1
-            className={`text-2xl font-semibold mb-6 text-center ${
-              formData.type === "expense" ? "text-[#003F51]" : "text-[#003F51]"
-            }`}
-          >
-            {formTitle}
-          </h1>
-
-          <div className="flex gap-6 mb-6 justify-center">
-            <label className="flex items-center text-sm font-medium text-[#003F51]">
-              <input
-                type="radio"
-                name="type"
-                value="expense"
-                checked={formData.type === "expense"}
-                onChange={handleChange}
-                className="mr-2 accent-[#003F51]"
-              />
-              Expense
-            </label>
-            <label className="flex items-center text-sm font-medium text-[#003F51]">
-              <input
-                type="radio"
-                name="type"
-                value="income"
-                checked={formData.type === "income"}
-                onChange={handleChange}
-                className="mr-2 accent-[#003F51]"
-              />
-              Income
-            </label>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label htmlFor="accountId" className="block text-sm font-medium text-[#003F51]">Account or instrument (optional)</label>
-              <select id="accountId" value={accountId} onChange={(e) => setAccountId(e.target.value)} disabled={accountsLoading || Boolean(accountsError)} className="mt-1 w-full rounded-md border border-gray-300 p-2">
-                <option value="">{accountsLoading ? "Loading accounts..." : "No linked account"}</option>
-                {accounts.map((account) => <option key={account.id} value={account.id}>{account.name} ({account.currency})</option>)}
-              </select>
-              {accountsError ? <p role="alert" className="mt-2 text-sm text-red-600">{accountsError} You can still save without linking an account.</p> : !accountsLoading && accounts.length === 0 ? <p className="mt-2 text-sm text-gray-600">Optionally add an asset in <Link to="/wealth" className="text-[#003F51] underline">Wealth</Link> to track its balance.</p> : <p className="mt-2 text-xs text-gray-500">Choose an account to update its balance, or leave it unlinked.</p>}
+        <Header />
+        <main className="min-h-screen bg-[#F6F9FA] px-4 pb-28 pt-8 sm:pt-10">
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="mx-auto max-w-2xl">
+            <div className="mb-6">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#607D8B]">Your money, in motion</p>
+              <h1 className="mt-2 text-3xl font-semibold text-[#003F51]">Add a transaction</h1>
+              <p className="mt-2 text-sm leading-6 text-gray-600">Keep your spending and income in view, one entry at a time.</p>
             </div>
-            <div>
-              <label
-                htmlFor="date"
-                className="block text-sm font-medium text-[#003F51]"
-              >
-                Date
-              </label>
-              <input
-                type="date"
-                id="date"
-                name="date"
-                value={formData.date}
-                onChange={handleChange}
-                max={new Date().toISOString().split("T")[0]}
-                className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
-                required
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="category"
-                className="block text-sm font-medium text-[#003F51]"
-              >
-                Category
-              </label>
-              <select
-                id="category"
-                name="category"
-                value={formData.category}
-                onChange={handleChange}
-                className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
-                required
-              >
-                <option value="" disabled>
-                  Select a category
-                </option>
-                {currentCategories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-              <div className="mt-2">
-                {!showNewCategoryInput ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowNewCategoryInput(true)}
-                    className="text-sm font-medium text-[#003F51] hover:text-[#002F3D]"
-                  >
-                    + Add new {formData.type} category
-                  </button>
-                ) : (
-                  <div className="space-y-2 rounded-md border border-gray-200 p-3">
-                    <input
-                      type="text"
-                      value={newCategoryName}
-                      onChange={(e) => setNewCategoryName(e.target.value)}
-                      placeholder={`Enter new ${formData.type} category`}
-                      className="w-full p-2 border border-gray-300 rounded-md text-sm focus:ring-[#003F51] focus:border-[#003F51]"
-                    />
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={handleAddCategory}
-                        disabled={categoryLoading}
-                        className="flex-1 py-2 bg-[#003F51] text-white rounded-md text-sm font-medium hover:bg-[#002F3D] disabled:opacity-50"
-                      >
-                        {categoryLoading ? "Saving..." : "Save Category"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowNewCategoryInput(false);
-                          setNewCategoryName("");
-                        }}
-                        className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md text-sm font-medium hover:bg-[#FFD94C]"
-                      >
-                        Cancel
-                      </button>
-                    </div>
+            <form onSubmit={handleSubmit} className="overflow-hidden rounded-2xl border border-[#DCE8EB] bg-white shadow-sm">
+              <div className="bg-gradient-to-br from-[#003F51] to-[#084757] p-5 text-white sm:p-7">
+                <fieldset>
+                  <legend className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#C6D6DC]">Transaction type</legend>
+                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-white/10 p-1">
+                    {[{ value: "expense", label: "Expense", Icon: IoArrowUp }, { value: "income", label: "Income", Icon: IoArrowDown }].map(({ value, label, Icon }) => (
+                      <label key={value} className={`flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold focus-within:ring-2 focus-within:ring-[#FFE379] ${formData.type === value ? "bg-white text-[#003F51]" : "text-white/75"}`}>
+                        <input type="radio" name="type" value={value} checked={formData.type === value} onChange={handleChange} className="sr-only" />
+                        <Icon size={17} />{label}
+                      </label>
+                    ))}
                   </div>
-                )}
+                </fieldset>
+                <Field className="mt-7">
+                  <FieldLabel htmlFor="amount" className="!text-[#C6D6DC]">Amount</FieldLabel>
+                  <div className="flex items-center gap-2 border-b border-white/30 pb-2 focus-within:border-[#FFE379]">
+                    <span className="text-2xl font-medium text-[#FFE379] sm:text-3xl">{currencySymbol}</span>
+                    <Input id="amount" name="amount" inputMode="decimal" value={formatAmountInput(formData.amount)} onChange={handleChange} placeholder="0.00" required className="!h-auto !border-0 !bg-transparent !px-0 !text-3xl font-semibold !text-white placeholder:text-white/35 focus-visible:!ring-0 sm:!text-4xl" />
+                  </div>
+                  <FieldDescription className="!text-[#C6D6DC]">Enter the amount in your selected currency ({currencyCode}).</FieldDescription>
+                </Field>
               </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="description"
-                className="block text-sm font-medium text-[#003F51]"
-              >
-                Description
-              </label>
-              <input
-                type="text"
-                id="description"
-                name="description"
-                value={formData.description}
-                onChange={handleChange}
-                placeholder={
-                  formData.type === "expense"
-                    ? "e.g., Groceries at Supermarket"
-                    : "e.g., Monthly Salary"
-                }
-                className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
-              />
-            </div>
-
-            <div className="flex gap-2">
-              <div className="flex-1">
-                <label
-                  htmlFor="amount"
-                  className="block text-sm font-medium text-[#003F51]"
-                >
-                  Amount
-                  <span className="ml-1 text-xs text-gray-500">
-                    ({currencySymbol})
-                  </span>
-                </label>
-                <input
-                type="text"
-                inputMode="decimal"
-                  id="amount"
-                  name="amount"
-                value={formatAmountInput(formData.amount)}
-                  onChange={handleChange}
-                  step="0.01"
-                  min="0"
-                  placeholder="0.00"
-                  className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-[#003F51] focus:border-[#003F51]"
-                  required
-                />
+              <div className="p-5 sm:p-7">
+                <div className="mb-6"><h2 className="text-lg font-semibold text-[#003F51]">The details</h2><p className="mt-1 text-sm text-[#607D8B]">A little context makes your insights more useful.</p></div>
+                <FieldGroup>
+                  <Field>
+                    <FieldLabel htmlFor="accountId">Account or instrument <span className="font-normal text-[#78909C]">· Optional</span></FieldLabel>
+                    <select id="accountId" value={accountId} onChange={(e) => setAccountId(e.target.value)} disabled={accountsLoading || Boolean(accountsError)} className={inputClass} aria-describedby="account-help">
+                      <option value="">{accountsLoading ? "Loading accounts..." : "No linked account"}</option>
+                      {accounts.map((account) => <option key={account.id} value={account.id}>{account.name} ({account.currency})</option>)}
+                    </select>
+                    <FieldDescription id="account-help">{accountsError ? <span role="alert">{accountsError} You can still save without linking an account.</span> : !accountsLoading && accounts.length === 0 ? <>Optionally add an asset in <Link to="/wealth" className="font-medium text-[#003F51] underline">Wealth</Link> to track its balance.</> : "Choose an account to update its balance, or leave it unlinked."}</FieldDescription>
+                  </Field>
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <Field><FieldLabel htmlFor="category">Category</FieldLabel>
+                      <select id="category" name="category" value={formData.category} onChange={handleChange} required className={inputClass}>
+                        <option value="" disabled>Select a category</option>
+                        {currentCategories.map((category) => <option key={category} value={category}>{category}</option>)}
+                      </select>
+                      {!showNewCategoryInput ? (
+                        <button type="button" onClick={() => setShowNewCategoryInput(true)} className="self-start text-sm font-medium text-[#003F51] hover:text-[#002F3D]">+ Add new {formData.type} category</button>
+                      ) : (
+                        <div className="space-y-2 rounded-md border border-gray-200 p-3">
+                          <Input id="new-category" aria-label={`New ${formData.type} category`} value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} placeholder={`Enter new ${formData.type} category`} />
+                          <div className="flex gap-2">
+                            <button type="button" onClick={handleAddCategory} disabled={categoryLoading} className="flex-1 rounded-md bg-[#003F51] py-2 text-sm font-medium text-white disabled:opacity-50">{categoryLoading ? "Saving..." : "Save Category"}</button>
+                            <button type="button" onClick={() => { setShowNewCategoryInput(false); setNewCategoryName(""); }} className="flex-1 rounded-md bg-[#FFE379] py-2 text-sm font-medium text-[#003F51]">Cancel</button>
+                          </div>
+                        </div>
+                      )}
+                    </Field>
+                    <Field><FieldLabel htmlFor="date">Date</FieldLabel><Input type="date" id="date" name="date" value={formData.date} onChange={handleChange} max={new Date().toISOString().split("T")[0]} required /></Field>
+                  </div>
+                  <Field><FieldLabel htmlFor="description">Description <span className="font-normal text-[#78909C]">· Optional</span></FieldLabel><Input id="description" name="description" value={formData.description} onChange={handleChange} placeholder={formData.type === "expense" ? "e.g. Groceries at the supermarket" : "e.g. Monthly salary"} /><FieldDescription>Add a note to help you remember what this was for.</FieldDescription></Field>
+                  {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+                  {success && <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">{success}</p>}
+                  <button type="submit" disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#003F51] px-4 py-3.5 text-sm font-semibold text-white disabled:opacity-50"><IoCheckmark size={18} />{loading ? "Saving..." : `Save ${formData.type === "expense" ? "expense" : "income"}`}</button>
+                </FieldGroup>
               </div>
-            </div>
-
-            {error && <p className="text-red-500 text-sm">{error}</p>}
-            {success && <p className="text-green-500 text-sm">{success}</p>}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className={`w-full py-2 mt-4 rounded-md text-white font-medium duration-[75ms] ${
-                loading
-                  ? "bg-gray-400 cursor-not-allowed"
-                  : formData.type === "expense"
-                  ? "bg-[#003F51] hover:bg-[#002F3D]"
-                  : "bg-[#003F51] hover:bg-[#002F3D] text-[#003F51]"
-              }`}
-            >
-              {loading
-                ? "Saving..."
-                : `Save ${formData.type === "expense" ? "Expense" : "Income"}`}
-            </button>
-          </form>
-        </motion.div>
-      </div>
+            </form>
+          </motion.div>
+        </main>
       </div>
       {(loading || categoryLoading) && <BusyOverlay label="Saving..." />}
     </>

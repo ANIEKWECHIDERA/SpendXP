@@ -82,6 +82,8 @@ const Dashboard = () => {
   const [excludedTransactionIds, setExcludedTransactionIds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isMutationBusy, setIsMutationBusy] = useState(false);
+  const displayName = auth.currentUser?.displayName?.trim() || auth.currentUser?.providerData?.find((provider) => provider.displayName?.trim())?.displayName?.trim() || "";
+  const firstName = displayName.split(/\s+/)[0];
   const {
     currencySymbol,
     incomeCycles,
@@ -386,7 +388,7 @@ const Dashboard = () => {
         <main className="p-4 pb-24 md:p-6 max-w-4xl mx-auto">
           <div className="mb-6">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#607D8B]">
-              Your money at a glance
+              {firstName ? `Welcome back, ${firstName}` : "Your money at a glance"}
             </p>
             <h1 className="mt-2 text-3xl font-semibold text-[#003F51]">
               Dashboard

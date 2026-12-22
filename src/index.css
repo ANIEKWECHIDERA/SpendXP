@@ -7,6 +7,9 @@
 }
 
 [data-sonner-toaster] { z-index: 100 !important; }
+@media (max-width: 639px) {
+  html { font-size: 80%; }
+}
 @media (max-width: 600px) {
   [data-sonner-toaster][data-x-position="right"] {
     left: 50% !important;
