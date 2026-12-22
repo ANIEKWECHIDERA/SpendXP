@@ -30,7 +30,7 @@ const SignUp = () => {
   // Animation variants
   const formVariants = {
     hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.6 } },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.3 } },
   };
 
   // Email/Password Sign-Up
@@ -151,7 +151,7 @@ const SignUp = () => {
                 <Button
                   type="submit"
                   disabled={isLoading || !agreeToTerms}
-                  className={`w-full py-3 text-lg font-semibold text-white bg-[#003F51] rounded-lg hover:bg-[#084757] transition-colors duration-200 shadow-md ${
+                  className={`w-full py-3 text-lg font-semibold text-white bg-[#003F51] rounded-lg hover:bg-[#084757] duration-[100ms] shadow-md ${
                     isLoading || !agreeToTerms
                       ? "opacity-50 cursor-not-allowed"
                       : ""
@@ -173,7 +173,7 @@ const SignUp = () => {
                 <Button
                   onClick={handleGoogleSignUp}
                   disabled={isLoading || !agreeToTerms}
-                  className={`w-full py-3 text-lg font-semibold text-gray-800 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors duration-200 shadow-md flex items-center justify-center gap-2 ${
+                  className={`w-full py-3 text-lg font-semibold text-gray-800 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 duration-[100ms] shadow-md flex items-center justify-center gap-2 ${
                     isLoading || !agreeToTerms
                       ? "opacity-50 cursor-not-allowed"
                       : ""

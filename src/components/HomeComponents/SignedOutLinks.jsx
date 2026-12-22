@@ -22,23 +22,19 @@ const SignedOutLinks = () => {
     visible: {
       x: 0,
       opacity: 1,
-      transition: { duration: 0.3, ease: "easeOut" },
+      transition: { duration: 0.15, ease: "easeOut" },
     },
     exit: {
       x: "100%",
       opacity: 0,
-      transition: { duration: 0.2, ease: "easeIn" },
+      transition: { duration: 0.1, ease: "easeIn" },
     },
   };
 
   const backdropVariants = {
     hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { duration: 0.3 } },
-    exit: { opacity: 0, transition: { duration: 0.2 } },
-  };
-
-  const linkVariants = {
-    hover: { scale: 1.05, color: "#FFE379", transition: { duration: 0.2 } },
+    visible: { opacity: 1, transition: { duration: 0.15 } },
+    exit: { opacity: 0, transition: { duration: 0.1 } },
   };
 
   const signedOutLinks = [
@@ -51,17 +47,17 @@ const SignedOutLinks = () => {
       {/* Desktop Navigation */}
       <nav className="hidden lg:flex items-center space-x-4">
         {signedOutLinks.map((link, index) => (
-          <motion.div key={index} whileHover="hover" variants={linkVariants}>
+          <motion.div key={index}>
             <NavLink
               to={link.to}
               className={({ isActive }) =>
                 index === 0
-                  ? `flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-200 rounded-lg transition-colors duration-200 ${
+                  ? `flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-200 rounded-lg duration-[100ms] ${
                       isActive
                         ? "bg-[#084757] text-[#FFE379]"
                         : "hover:bg-[#084757] hover:text-[#FFE379]"
                     }`
-                  : `flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#084757] bg-[#FFE379] rounded-lg transition-colors duration-200 shadow-md ${
+                  : `flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#084757] bg-[#FFE379] rounded-lg duration-[100ms] shadow-md ${
                       isActive
                         ? "bg-[#FFD94C] text-[#003F51]"
                         : "hover:bg-[#FFD94C]"
@@ -79,7 +75,7 @@ const SignedOutLinks = () => {
       <div className="lg:hidden flex items-center">
         <button
           onClick={() => setIsOpen(true)}
-          className="text-gray-200 hover:text-[#FFE379] focus:outline-none p-2 transition-colors duration-200"
+          className="text-gray-200 hover:text-[#FFE379] focus:outline-none p-2 duration-[100ms]"
           aria-label="Open menu"
         >
           <svg
@@ -149,12 +145,12 @@ const SignedOutLinks = () => {
                     onClick={() => setIsOpen(false)}
                     className={({ isActive }) =>
                       index === 0
-                        ? `flex items-center gap-3 px-4 py-3 text-base font-medium text-gray-700 rounded-lg transition-colors duration-200 ${
+                        ? `flex items-center gap-3 px-4 py-3 text-base font-medium text-gray-700 rounded-lg duration-[100ms] ${
                             isActive
                               ? "bg-[#FFE379] text-[#003F51]"
                               : "hover:bg-gray-100"
                           }`
-                        : `flex items-center gap-3 px-4 py-3 text-base font-medium text-[#084757] bg-[#FFE379] rounded-lg transition-colors duration-200 shadow-md ${
+                        : `flex items-center gap-3 px-4 py-3 text-base font-medium text-[#084757] bg-[#FFE379] rounded-lg duration-[100ms] shadow-md ${
                             isActive
                               ? "bg-[#FFD94C] text-[#003F51]"
                               : "hover:bg-[#FFD94C]"

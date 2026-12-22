@@ -106,7 +106,7 @@ const CalculatorOverlayModal = ({
           initial={{ opacity: 0, y: 18, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 18, scale: 0.98 }}
-          transition={{ duration: 0.18 }}
+          transition={{ duration: 0.09 }}
           className="absolute inset-x-3 top-24 z-20 overflow-hidden rounded-2xl border border-[#D9E5E9] bg-white shadow-2xl"
         >
           <div className="flex items-center justify-between border-b border-[#E5EDF0] px-4 py-3">
@@ -123,7 +123,7 @@ const CalculatorOverlayModal = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-full p-1 text-gray-500 transition-colors duration-150 hover:bg-gray-100 hover:text-[#003F51]"
+                className="rounded-full p-1 text-gray-500 duration-[75ms] hover:bg-gray-100 hover:text-[#003F51]"
                 aria-label={`Close ${title} modal`}
               >
                 <IoClose size={18} />
@@ -501,9 +501,9 @@ const GlobalCalculator = () => {
         type="button"
         initial={{ opacity: 0, scale: 0.85 }}
         animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.25 }}
+        transition={{ duration: 0.125 }}
         onClick={() => setIsOpen(true)}
-        className={`fixed z-30 rounded-full bg-[#FFE379] p-4 text-[#003F51] shadow-lg transition-colors duration-200 hover:bg-[#FFD94C] ${buttonPositionClass}`}
+        className={`fixed z-30 rounded-full bg-[#FFE379] p-4 text-[#003F51] shadow-lg duration-[100ms] hover:bg-[#FFD94C] ${buttonPositionClass}`}
         aria-label="Open calculator"
       >
         <IoCalculator size={24} />
@@ -525,7 +525,7 @@ const GlobalCalculator = () => {
               initial={{ opacity: 0, y: 48 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 48 }}
-              transition={{ duration: 0.22 }}
+              transition={{ duration: 0.11 }}
               className="fixed bottom-24 left-4 right-4 z-50 ml-auto flex h-[min(78vh,42rem)] w-auto max-w-lg flex-col overflow-hidden rounded-3xl bg-white shadow-2xl sm:left-auto sm:right-6 sm:w-[26rem]"
               aria-label="Calculator panel"
             >
@@ -541,7 +541,7 @@ const GlobalCalculator = () => {
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
-                  className="rounded-full p-2 text-gray-500 transition-colors duration-150 hover:bg-gray-100 hover:text-[#003F51]"
+                  className="rounded-full p-2 text-gray-500 duration-[75ms] hover:bg-gray-100 hover:text-[#003F51]"
                   aria-label="Close calculator"
                 >
                   <IoClose size={22} />
@@ -562,7 +562,7 @@ const GlobalCalculator = () => {
                   <button
                     type="button"
                     onClick={() => setIsShortcutsModalOpen(true)}
-                    className="inline-flex items-center gap-2 rounded-full bg-[#E8F0F2] px-3 py-2 text-xs font-semibold text-[#003F51] transition-colors duration-150 hover:bg-[#DDE8EB]"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#E8F0F2] px-3 py-2 text-xs font-semibold text-[#003F51] duration-[75ms] hover:bg-[#DDE8EB]"
                   >
                     <IoFlashOutline size={14} />
                     Data shortcuts
@@ -570,7 +570,7 @@ const GlobalCalculator = () => {
                   <button
                     type="button"
                     onClick={() => setIsHistoryModalOpen(true)}
-                    className="inline-flex items-center gap-2 rounded-full bg-[#E8F0F2] px-3 py-2 text-xs font-semibold text-[#003F51] transition-colors duration-150 hover:bg-[#DDE8EB]"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#E8F0F2] px-3 py-2 text-xs font-semibold text-[#003F51] duration-[75ms] hover:bg-[#DDE8EB]"
                   >
                     <IoList size={14} />
                     History
@@ -593,7 +593,7 @@ const GlobalCalculator = () => {
                           onClick={() =>
                             handleSummaryInsert(summary.value, summary.isCount)
                           }
-                          className="rounded-xl border border-[#D9E5E9] bg-white px-3 py-3 text-left transition-colors duration-150 hover:border-[#003F51] hover:bg-[#F6FAFB]"
+                          className="rounded-xl border border-[#D9E5E9] bg-white px-3 py-3 text-left duration-[75ms] hover:border-[#003F51] hover:bg-[#F6FAFB]"
                         >
                           <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#607D8B]">
                             {summary.label}
@@ -631,7 +631,7 @@ const GlobalCalculator = () => {
                             setHasEvaluated(true);
                             setIsHistoryModalOpen(false);
                           }}
-                          className="flex w-full items-center justify-between rounded-xl border border-[#E5EDF0] bg-white px-3 py-2 text-left transition-colors duration-150 hover:border-[#003F51] hover:bg-[#F6FAFB]"
+                          className="flex w-full items-center justify-between rounded-xl border border-[#E5EDF0] bg-white px-3 py-2 text-left duration-[75ms] hover:border-[#003F51] hover:bg-[#F6FAFB]"
                         >
                           <div className="min-w-0">
                             <p className="truncate text-sm font-medium text-[#003F51]">
@@ -676,7 +676,7 @@ const GlobalCalculator = () => {
 
                             appendToExpression(keyConfig.value);
                           }}
-                          className={`rounded-2xl px-3 py-3 text-lg font-semibold shadow-sm transition-colors duration-150 ${
+                          className={`rounded-2xl px-3 py-3 text-lg font-semibold shadow-sm duration-[75ms] ${
                             keyConfig.variant === "utility"
                               ? "bg-[#E8F0F2] text-[#003F51] hover:bg-[#DDE8EB]"
                               : "border border-[#D9E5E9] bg-white text-[#003F51] hover:border-[#003F51] hover:bg-[#F6FAFB]"
@@ -705,7 +705,7 @@ const GlobalCalculator = () => {
                     <button
                       type="button"
                       onClick={handleApplyToForm}
-                      className="flex-1 rounded-2xl bg-[#003F51] px-4 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#084757]"
+                      className="flex-1 rounded-2xl bg-[#003F51] px-4 py-3 text-sm font-semibold text-white duration-[75ms] hover:bg-[#084757]"
                     >
                       Use result in amount field
                     </button>
@@ -713,7 +713,7 @@ const GlobalCalculator = () => {
                   <button
                     type="button"
                     onClick={handleEvaluate}
-                    className="flex-1 rounded-2xl bg-[#003F51] px-4 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#084757]"
+                    className="flex-1 rounded-2xl bg-[#003F51] px-4 py-3 text-sm font-semibold text-white duration-[75ms] hover:bg-[#084757]"
                   >
                     =
                   </button>

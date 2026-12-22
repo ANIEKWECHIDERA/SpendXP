@@ -205,7 +205,7 @@ const Settings = () => {
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ duration: 0.5 }}
+          transition={{ duration: 0.25 }}
           className="max-w-md mx-auto"
         >
           <h1 className="text-2xl font-semibold text-[#003F51] mb-6 text-center">
@@ -230,7 +230,7 @@ const Settings = () => {
                 onClick={() =>
                   updateOnboardingPreferences({ checklistDismissed: false })
                 }
-                className="rounded-full bg-white px-4 py-2 text-sm font-medium text-[#003F51] shadow-sm ring-1 ring-[#dce8ec] transition-colors duration-150 hover:bg-gray-100"
+                className="rounded-full bg-white px-4 py-2 text-sm font-medium text-[#003F51] shadow-sm ring-1 ring-[#dce8ec] duration-[75ms] hover:bg-gray-100"
               >
                 Show setup checklist again
               </button>
@@ -367,7 +367,7 @@ const Settings = () => {
             <button
               onClick={handleDeleteProfile}
               disabled={sectionStates.deleteProfile.loading}
-              className={`w-full py-2 bg-red-600 text-white rounded-md font-medium hover:bg-red-700 transition-colors duration-150 ${
+              className={`w-full py-2 bg-red-600 text-white rounded-md font-medium hover:bg-red-700 duration-[75ms] ${
                 sectionStates.deleteProfile.loading
                   ? "opacity-50 cursor-not-allowed"
                   : ""

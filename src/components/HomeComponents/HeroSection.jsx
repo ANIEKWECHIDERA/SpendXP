@@ -11,19 +11,19 @@ const HeroSection = () => {
   // Animation variants
   const textVariants = {
     hidden: { opacity: 0, y: -20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.6 } },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.3 } },
   };
   const buttonVariants = {
     hidden: { opacity: 0, scale: 0.9 },
     visible: {
       opacity: 1,
       scale: 1,
-      transition: { duration: 0.5, delay: 0.2 },
+      transition: { duration: 0.25, delay: 0.1 },
     },
   };
   const imageVariants = {
     hidden: { opacity: 0, x: 20 },
-    visible: { opacity: 1, x: 0, transition: { duration: 0.6, delay: 0.4 } },
+    visible: { opacity: 1, x: 0, transition: { duration: 0.3, delay: 0.2 } },
   };
 
   return (
@@ -45,7 +45,7 @@ const HeroSection = () => {
           </p>
           <motion.div variants={buttonVariants}>
             <Link to="/signup">
-              <Button className="inline-flex items-center gap-2 px-8 py-3 text-lg font-semibold text-[#084757] bg-[#FFE379] rounded-full hover:bg-[#FFD94C] transition-colors duration-200 shadow-md">
+              <Button className="inline-flex items-center gap-2 px-8 py-3 text-lg font-semibold text-[#084757] bg-[#FFE379] rounded-full hover:bg-[#FFD94C] duration-[100ms] shadow-md">
                 Start Saving Now
                 <IoIosArrowForward />
               </Button>
@@ -67,7 +67,7 @@ const HeroSection = () => {
             src={appIllustration}
             alt="SpendXP App Preview"
             loading="lazy"
-            className={`w-full max-w-md mx-auto rounded-2xl shadow-lg transition-opacity duration-300 ${
+            className={`w-full max-w-md mx-auto rounded-2xl shadow-lg transition-opacity duration-[150ms] ${
               isImageLoaded ? "opacity-100" : "opacity-0"
             }`}
             onLoad={() => setIsImageLoaded(true)}

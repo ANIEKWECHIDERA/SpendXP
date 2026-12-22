@@ -5,14 +5,11 @@ const Footer = () => {
   // Animation variants
   const footerVariants = {
     hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.6 } },
-  };
-  const linkVariants = {
-    hover: { color: "#FFE379", transition: { duration: 0.2 } },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.3 } },
   };
 
   return (
-    <footer className="py-12 px-4 bg-gradient-to-t from-[#003F51] to-[#084757] text-gray-200">
+    <footer className="relative py-12 px-4 bg-gradient-to-t from-[#003F51] to-[#084757] text-gray-200">
       <motion.div
         initial="hidden"
         whileInView="visible"
@@ -40,9 +37,7 @@ const Footer = () => {
             <motion.a
               key={index}
               href={link.href}
-              whileHover="hover"
-              variants={linkVariants}
-              className="text-sm md:text-base text-gray-300 hover:underline underline-offset-4 transition-colors duration-200"
+              className="text-sm md:text-base text-gray-300 hover:underline underline-offset-4 duration-[100ms]"
             >
               {link.label}
             </motion.a>

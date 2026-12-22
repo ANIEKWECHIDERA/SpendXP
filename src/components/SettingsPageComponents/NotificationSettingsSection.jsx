@@ -285,7 +285,7 @@ const NotificationSettingsSection = ({
               <button
                 type="button"
                 onClick={handleEnablePushPermission}
-                className="py-2 bg-[#FFE379] text-[#003F51] rounded-md text-sm font-medium hover:bg-[#FFD94C] transition-colors duration-150"
+                className="py-2 bg-[#FFE379] text-[#003F51] rounded-md text-sm font-medium hover:bg-[#FFD94C] duration-[75ms]"
               >
                 Enable Push Permission
               </button>
@@ -293,7 +293,7 @@ const NotificationSettingsSection = ({
                 <button
                   type="button"
                   onClick={handleSendTestPush}
-                  className="py-2 bg-gray-100 text-[#003F51] rounded-md text-sm font-medium hover:bg-gray-200 transition-colors duration-150"
+                  className="py-2 bg-gray-100 text-[#003F51] rounded-md text-sm font-medium hover:bg-gray-200 duration-[75ms]"
                 >
                   Send Test Push
                 </button>
@@ -304,7 +304,7 @@ const NotificationSettingsSection = ({
               <button
                 type="button"
                 onClick={handleSendTestEmail}
-                className="w-full py-2 bg-gray-100 text-[#003F51] rounded-md text-sm font-medium hover:bg-gray-200 transition-colors duration-150"
+                className="w-full py-2 bg-gray-100 text-[#003F51] rounded-md text-sm font-medium hover:bg-gray-200 duration-[75ms]"
               >
                 Send Test Email
               </button>
@@ -418,7 +418,7 @@ const NotificationSettingsSection = ({
             <button
               type="submit"
               disabled={loading}
-              className={`w-full py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] transition-colors duration-150 ${
+              className={`w-full py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] duration-[75ms] ${
                 loading ? "opacity-50 cursor-not-allowed" : ""
               }`}
             >

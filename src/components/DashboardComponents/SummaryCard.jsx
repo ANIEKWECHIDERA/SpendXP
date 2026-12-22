@@ -22,7 +22,7 @@ const SummaryCards = ({ summary, loading, hasAnyTransactions = false }) => {
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
+        transition={{ duration: 0.25 }}
         className="bg-[#003F51] text-white p-4 rounded-lg shadow-md"
       >
         <h3 className="text-sm font-medium">Total Income</h3>
@@ -54,7 +54,7 @@ const SummaryCards = ({ summary, loading, hasAnyTransactions = false }) => {
               </p>
               <button
                 onClick={() => setHideFigures(!hideFigures)}
-                className="text-white hover:text-[#FFE379] transition-colors duration-200"
+                className="text-white hover:text-[#FFE379] duration-[100ms]"
                 aria-label={hideFigures ? "Show figures" : "Hide figures"}
               >
                 {hideFigures ? <IoMdEye size={20} /> : <IoMdEyeOff size={20} />}
@@ -72,7 +72,7 @@ const SummaryCards = ({ summary, loading, hasAnyTransactions = false }) => {
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.1 }}
+        transition={{ duration: 0.25, delay: 0.05 }}
         className="bg-[#003F51] text-white p-4 rounded-lg shadow-md"
       >
         <h3 className="text-sm font-medium">Total Expenses</h3>
@@ -113,7 +113,7 @@ const SummaryCards = ({ summary, loading, hasAnyTransactions = false }) => {
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.2 }}
+        transition={{ duration: 0.25, delay: 0.1 }}
         className="bg-[#FFE379] text-[#003F51] p-4 rounded-lg shadow-md"
       >
         <h3 className="text-sm font-medium">Net Savings</h3>

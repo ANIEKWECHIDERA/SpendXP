@@ -8,14 +8,14 @@ const FinancialManagementSection = () => {
   // Animation variants
   const containerVariants = {
     hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.6 } },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.3 } },
   };
   const buttonVariants = {
     hidden: { opacity: 0, scale: 0.9 },
     visible: {
       opacity: 1,
       scale: 1,
-      transition: { duration: 0.5, delay: 0.2 },
+      transition: { duration: 0.25, delay: 0.1 },
     },
   };
 
@@ -40,7 +40,7 @@ const FinancialManagementSection = () => {
         </p>
         <motion.div variants={buttonVariants} className="relative z-10">
           <Link to="/signup">
-            <Button className="inline-flex items-center gap-2 px-8 py-3 text-lg font-semibold text-[#084757] bg-[#FFE379] rounded-full hover:bg-[#FFD94C] transition-colors duration-200 shadow-md">
+            <Button className="inline-flex items-center gap-2 px-8 py-3 text-lg font-semibold text-[#084757] bg-[#FFE379] rounded-full hover:bg-[#FFD94C] duration-[100ms] shadow-md">
               Start Saving Now
               <IoIosArrowForward />
             </Button>

@@ -197,7 +197,7 @@ const UserProfileSection = ({
             <button
               type="submit"
               disabled={loading}
-              className={`w-full py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] transition-colors duration-150 ${
+              className={`w-full py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] duration-[75ms] ${
                 loading ? "opacity-50 cursor-not-allowed" : ""
               }`}
             >

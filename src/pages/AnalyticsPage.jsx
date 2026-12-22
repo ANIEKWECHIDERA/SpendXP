@@ -210,7 +210,7 @@ const AnalyticsPage = () => {
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ duration: 0.5 }}
+          transition={{ duration: 0.25 }}
           className="mx-auto max-w-full sm:max-w-4xl"
         >
           <h1 className="text-xl font-semibold text-[#003F51] mb-5 text-center sm:text-2xl sm:mb-6">
@@ -293,9 +293,9 @@ const AnalyticsPage = () => {
             <motion.button
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.3 }}
+              transition={{ duration: 0.15 }}
               onClick={() => setIsAdjustmentModalOpen(true)}
-              className="p-2 text-[#003F51] shadow-lg transition-colors duration-200 hover:text-[#607D8B]"
+              className="p-2 text-[#003F51] shadow-lg duration-[100ms] hover:text-[#607D8B]"
               aria-label="Adjust transactions"
             >
               <IoOptionsOutline size={24} />
@@ -304,9 +304,9 @@ const AnalyticsPage = () => {
           <motion.button
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.3 }}
+            transition={{ duration: 0.15 }}
             onClick={() => setIsFilterModalOpen(true)}
-            className="bg-[#003F51] text-white p-4 rounded-full shadow-lg hover:bg-[#084757] transition-colors duration-200"
+            className="bg-[#003F51] text-white p-4 rounded-full shadow-lg hover:bg-[#084757] duration-[100ms]"
             aria-label="Filter dashboard data"
           >
             <IoFilter size={24} />

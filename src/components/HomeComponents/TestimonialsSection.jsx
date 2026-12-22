@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { useEffect, useRef } from "react";
+import { IoChevronBack, IoChevronForward } from "react-icons/io5";
 import Testimonial from "../HomeUI/Testimonial";
 import testimonial1 from "../../assets/testimonial1.jpg";
 import testimonial2 from "../../assets/testimonial2.jpg";
@@ -39,30 +39,45 @@ const testimonials = [
 ];
 
 const TestimonialsSection = () => {
-  const [speed, setSpeed] = useState(60); // Default speed for larger screens
+  const viewportRef = useRef(null);
+  const groupRef = useRef(null);
+  const pauseUntilRef = useRef(0);
+  const dragRef = useRef(null);
+  const pause = () => { pauseUntilRef.current = Date.now() + 4000; };
 
-  // Update speed based on screen size
   useEffect(() => {
-    const updateSpeed = () => {
-      const screenWidth = window.innerWidth;
-      // For smaller screens, the speed will be faster (shorter duration)
-      if (screenWidth <= 768) {
-        setSpeed(20); // Faster animation for mobile devices
-      } else {
-        setSpeed(80); // Slower animation for larger screens (PC)
+    const viewport = viewportRef.current;
+    const group = groupRef.current;
+    if (!viewport || !group) return undefined;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame;
+    let previousTime;
+    let initialized = false;
+    let fractionalScroll = 0;
+    const move = (time) => {
+      const width = group.getBoundingClientRect().width;
+      if (width > 0 && !initialized) {
+        viewport.scrollLeft = width;
+        initialized = true;
       }
+      if (width > 0 && initialized) {
+        if (viewport.scrollLeft >= width * 2) viewport.scrollLeft -= width;
+        if (viewport.scrollLeft < width * 0.5) viewport.scrollLeft += width;
+        if (previousTime && !reducedMotion.matches && !dragRef.current && Date.now() >= pauseUntilRef.current && !viewport.matches(":focus-within")) {
+          const duration = (window.innerWidth <= 768 ? 20 : 80) / 1.3;
+          fractionalScroll += width * Math.min(time - previousTime, 50) / (duration * 1000);
+          const wholePixels = Math.floor(fractionalScroll);
+          if (wholePixels > 0) {
+            viewport.scrollLeft += wholePixels;
+            fractionalScroll -= wholePixels;
+          }
+        }
+      }
+      previousTime = time;
+      frame = requestAnimationFrame(move);
     };
-
-    // Run the speed update on window resize
-    window.addEventListener("resize", updateSpeed);
-
-    // Set initial speed
-    updateSpeed();
-
-    // Cleanup listener
-    return () => {
-      window.removeEventListener("resize", updateSpeed);
-    };
+    frame = requestAnimationFrame(move);
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   return (
@@ -71,32 +86,20 @@ const TestimonialsSection = () => {
         <h2 className="text-3xl md:text-4xl font-bold text-[#003F51] text-center mb-12">
           What Our Users Say
         </h2>
-        <div className="overflow-hidden">
-          <motion.div
-            initial={{ x: 0 }}
-            animate={{ x: "-100%" }} // Adjusted to match doubled array length
-            transition={{
-              duration: speed, // Use dynamic speed based on screen size
-              repeat: Infinity, // Repeat infinitely
-              ease: "linear",
-            }}
-            className="flex gap-8 flex-shrink-0"
-          >
-            {/* Loop through testimonials twice */}
-            {[...testimonials, ...testimonials].map((testimonial, index) => (
-              <div
-                key={index}
-                className="flex flex-col items-center justify-center w-72 md:w-80 flex-shrink-0"
-              >
-                <Testimonial
-                  quote={testimonial.quote}
-                  author={testimonial.author}
-                  image={testimonial.image}
-                  star={testimonial.star}
-                />
-              </div>
-            ))}
-          </motion.div>
+        <div className="mb-4 flex items-center justify-end gap-2">
+          <button type="button" aria-label="Previous testimonial" className="rounded-full border border-[#D9E5E9] p-2 text-[#003F51]" onClick={() => { pause(); viewportRef.current?.scrollBy({ left: -320, behavior: "smooth" }); }}><IoChevronBack size={18} /></button>
+          <button type="button" aria-label="Next testimonial" className="rounded-full border border-[#D9E5E9] p-2 text-[#003F51]" onClick={() => { pause(); viewportRef.current?.scrollBy({ left: 320, behavior: "smooth" }); }}><IoChevronForward size={18} /></button>
+        </div>
+        <div ref={viewportRef} tabIndex={0} role="region" aria-label="Customer testimonials, scroll horizontally" onWheel={pause} onTouchStart={pause} onKeyDown={pause}
+          onPointerDown={(event) => { if (event.pointerType !== "mouse" || event.button !== 0) return; pause(); dragRef.current = { x: event.clientX, scrollLeft: event.currentTarget.scrollLeft }; event.currentTarget.setPointerCapture(event.pointerId); }}
+          onPointerMove={(event) => { if (dragRef.current) { event.currentTarget.scrollLeft = dragRef.current.scrollLeft - (event.clientX - dragRef.current.x); pause(); } }}
+          onPointerUp={() => { dragRef.current = null; pause(); }} onPointerCancel={() => { dragRef.current = null; pause(); }} onLostPointerCapture={() => { dragRef.current = null; }}
+          className="overflow-x-auto overscroll-x-contain pb-4 [scrollbar-width:thin] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#003F51] md:cursor-grab md:active:cursor-grabbing">
+          <div className="flex w-max select-none">
+            {[0, 1, 2].map((groupIndex) => <div key={groupIndex} ref={groupIndex === 0 ? groupRef : undefined} aria-hidden={groupIndex !== 1 ? true : undefined} className="flex shrink-0 gap-8 pr-8">
+              {testimonials.map((testimonial) => <div key={testimonial.author} className="flex w-72 shrink-0 flex-col items-center justify-center md:w-80"><Testimonial {...testimonial} /></div>)}
+            </div>)}
+          </div>
         </div>
       </div>
     </section>

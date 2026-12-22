@@ -198,7 +198,7 @@ const CreateExpense = () => {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
+          transition={{ duration: 0.25 }}
           className="w-full max-w-md bg-white rounded-lg shadow-md p-6"
         >
           <h1
@@ -384,7 +384,7 @@ const CreateExpense = () => {
             <button
               type="submit"
               disabled={loading}
-              className={`w-full py-2 mt-4 rounded-md text-white font-medium transition-colors duration-150 ${
+              className={`w-full py-2 mt-4 rounded-md text-white font-medium duration-[75ms] ${
                 loading
                   ? "bg-gray-400 cursor-not-allowed"
                   : formData.type === "expense"

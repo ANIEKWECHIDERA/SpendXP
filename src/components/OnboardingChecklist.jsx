@@ -37,7 +37,7 @@ const OnboardingChecklist = ({
             <button
               type="button"
               onClick={onDismiss}
-              className="inline-flex items-center justify-center rounded-full bg-white/90 px-4 py-2 text-sm font-medium text-[#003F51] shadow-sm ring-1 ring-[#dce8ec] transition-colors duration-150 hover:bg-gray-100"
+              className="inline-flex items-center justify-center rounded-full bg-white/90 px-4 py-2 text-sm font-medium text-[#003F51] shadow-sm ring-1 ring-[#dce8ec] duration-[75ms] hover:bg-gray-100"
             >
               {dismissLabel}
             </button>
@@ -73,7 +73,7 @@ const OnboardingChecklist = ({
             {step.actionLabel && step.to ? (
               <Link
                 to={step.to}
-                className={`inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors duration-150 ${
+                className={`inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium duration-[75ms] ${
                   step.done
                     ? "bg-gray-100 text-[#003F51] hover:bg-gray-200"
                     : "bg-[#003F51] text-white hover:bg-[#002F3D]"

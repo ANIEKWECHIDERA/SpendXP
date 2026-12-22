@@ -244,19 +244,19 @@ const RecentTransactions = ({
     visible: {
       opacity: 1,
       y: 0,
-      transition: { duration: 0.3, ease: "easeOut" },
+      transition: { duration: 0.15, ease: "easeOut" },
     },
     exit: {
       opacity: 0,
       y: "100%",
-      transition: { duration: 0.2, ease: "easeIn" },
+      transition: { duration: 0.1, ease: "easeIn" },
     },
   };
 
   const backdropVariants = {
     hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { duration: 0.3 } },
-    exit: { opacity: 0, transition: { duration: 0.2 } },
+    visible: { opacity: 1, transition: { duration: 0.15 } },
+    exit: { opacity: 0, transition: { duration: 0.1 } },
   };
 
   return (
@@ -369,7 +369,7 @@ const RecentTransactions = ({
                     <button
                       type="button"
                       onClick={toggleAdjustmentMode}
-                      className={`p-1 text-[#003F51] transition-colors hover:text-[#607D8B] ${
+                      className={`p-1 text-[#003F51] hover:text-[#607D8B] ${
                         isAdjustmentMode ? "opacity-60" : ""
                       }`}
                       aria-label={
@@ -383,7 +383,7 @@ const RecentTransactions = ({
                     <button
                       type="button"
                       onClick={closeTransactionsModal}
-                      className="p-1 text-[#003F51] transition-colors duration-200 hover:text-[#607D8B]"
+                      className="p-1 text-[#003F51] duration-[100ms] hover:text-[#607D8B]"
                       aria-label="Close modal"
                     >
                       <IoClose size={20} />
@@ -478,7 +478,7 @@ const RecentTransactions = ({
                                 onClick={() =>
                                   onToggleTransactionExclusion(transaction.id)
                                 }
-                                className={`flex h-7 w-7 items-center justify-center text-xl font-bold transition-colors ${
+                                className={`flex h-7 w-7 items-center justify-center text-xl font-bold ${
                                   excludedIds.has(transaction.id)
                                     ? "text-[#003F51] hover:text-[#607D8B]"
                                     : "text-[#B42318] hover:text-[#7A271A]"
@@ -494,7 +494,7 @@ const RecentTransactions = ({
                             ) : !isAdjustmentMode ? (
                               <button
                                 onClick={() => openActionModal(transaction)}
-                                className="text-[#003F51] hover:text-[#FFE379] transition-colors duration-200"
+                                className="text-[#003F51] hover:text-[#FFE379] duration-[100ms]"
                                 aria-label="More options"
                               >
                                 <IoMdMore size={16} />
@@ -565,21 +565,21 @@ const RecentTransactions = ({
               <div className="space-y-3">
                 <button
                   onClick={openEditModal}
-                  className="w-full flex items-center justify-center gap-2 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] transition-colors duration-200 text-sm sm:text-base"
+                  className="w-full flex items-center justify-center gap-2 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] duration-[100ms] text-sm sm:text-base"
                 >
                   <IoMdCreate size={16} />
                   Edit Transaction
                 </button>
                 <button
                   onClick={handleDeleteTransaction}
-                  className="w-full flex items-center justify-center gap-2 py-2 text-[#002F3D] rounded-md font-medium hover:bg-amber-100 transition-colors duration-200 text-sm sm:text-base"
+                  className="w-full flex items-center justify-center gap-2 py-2 text-[#002F3D] rounded-md font-medium hover:bg-amber-100 duration-[100ms] text-sm sm:text-base"
                 >
                   <IoMdTrash size={16} />
                   Delete Transaction
                 </button>
                 <button
                   onClick={() => setIsActionModalOpen(false)}
-                  className="w-full py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] transition-colors duration-150 text-sm sm:text-base"
+                  className="w-full py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] duration-[75ms] text-sm sm:text-base"
                 >
                   Cancel
                 </button>
@@ -745,13 +745,13 @@ const RecentTransactions = ({
                       setNewCategoryName("");
                       setIsEditModalOpen(false);
                     }}
-                    className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] transition-colors duration-150 text-sm sm:text-base"
+                    className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] duration-[75ms] text-sm sm:text-base"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] transition-colors duration-150 text-sm sm:text-base"
+                    className="flex-1 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] duration-[75ms] text-sm sm:text-base"
                   >
                     Save
                   </button>

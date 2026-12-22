@@ -2,6 +2,8 @@
 
 @theme {
   --popping-font: "poppins", sans-serif;
+  --animate-spin: spin 0.5s linear infinite;
+  --animate-pulse: pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 [data-sonner-toaster] { z-index: 100 !important; }

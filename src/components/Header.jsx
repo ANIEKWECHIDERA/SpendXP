@@ -22,12 +22,12 @@ const Header = () => {
       <motion.div
         initial={{ opacity: 0, x: -20 }}
         animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.5 }}
+        transition={{ duration: 0.25 }}
         className="text-2xl font-semibold text-white tracking-tight"
       >
         <Link
           to="/"
-          className="hover:text-[#FFE379] transition-colors duration-200"
+          className="hover:text-[#FFE379] duration-[100ms]"
         >
           SpendXP
         </Link>

@@ -21,19 +21,19 @@ const FilterModal = ({
     visible: {
       opacity: 1,
       y: 0,
-      transition: { duration: 0.3, ease: "easeOut" },
+      transition: { duration: 0.15, ease: "easeOut" },
     },
     exit: {
       opacity: 0,
       y: "100%",
-      transition: { duration: 0.2, ease: "easeIn" },
+      transition: { duration: 0.1, ease: "easeIn" },
     },
   };
 
   const backdropVariants = {
     hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { duration: 0.3 } },
-    exit: { opacity: 0, transition: { duration: 0.2 } },
+    visible: { opacity: 1, transition: { duration: 0.15 } },
+    exit: { opacity: 0, transition: { duration: 0.1 } },
   };
 
   const handlePresetChange = (e) => {
@@ -167,13 +167,13 @@ const FilterModal = ({
             <div className="flex gap-4 mt-6">
               <button
                 onClick={onResetFilter}
-                className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] transition-colors duration-150 text-sm sm:text-base"
+                className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] duration-[75ms] text-sm sm:text-base"
               >
                 Reset
               </button>
               <button
                 onClick={onApplyFilter}
-                className="flex-1 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] transition-colors duration-150 text-sm sm:text-base"
+                className="flex-1 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] duration-[75ms] text-sm sm:text-base"
               >
                 Apply
               </button>

@@ -11,7 +11,7 @@ const ValuePropositionSection = () => {
   // Animation variants for subtle fade-in
   const itemVariants = {
     hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.25 } },
   };
 
   return (
@@ -36,7 +36,7 @@ const ValuePropositionSection = () => {
             whileInView="visible"
             viewport={{ once: true }}
             variants={itemVariants}
-            className="flex flex-col lg:flex-row-reverse items-center gap-8 bg-white p-6 rounded-xl shadow hover:shadow-xl transition-shadow duration-300"
+            className="flex flex-col lg:flex-row-reverse items-center gap-8 bg-white p-6 rounded-xl shadow duration-[150ms]"
           >
             <img
               src={valuesec1}
@@ -61,7 +61,7 @@ const ValuePropositionSection = () => {
             whileInView="visible"
             viewport={{ once: true }}
             variants={itemVariants}
-            className="flex flex-col lg:flex-row items-center gap-8 bg-white p-6 rounded-xl shadow hover:shadow-xl transition-shadow duration-300"
+            className="flex flex-col lg:flex-row items-center gap-8 bg-white p-6 rounded-xl shadow duration-[150ms]"
           >
             <img
               src={valuesec4}
@@ -86,7 +86,7 @@ const ValuePropositionSection = () => {
             whileInView="visible"
             viewport={{ once: true }}
             variants={itemVariants}
-            className="flex flex-col lg:flex-row-reverse items-center gap-8 bg-white p-6 rounded-xl shadow hover:shadow-xl transition-shadow duration-300"
+            className="flex flex-col lg:flex-row-reverse items-center gap-8 bg-white p-6 rounded-xl shadow duration-[150ms]"
           >
             <img
               src={valuesec3}
@@ -114,7 +114,7 @@ const ValuePropositionSection = () => {
           className="text-center mt-12"
         >
           <Link to="/signup">
-            <Button className="inline-flex items-center gap-2 px-6 py-3 text-lg font-semibold text-[#084757] bg-[#FFE379] rounded-full hover:bg-[#FFD94C] transition-colors duration-200 shadow-md">
+            <Button className="inline-flex items-center gap-2 px-6 py-3 text-lg font-semibold text-[#084757] bg-[#FFE379] rounded-full hover:bg-[#FFD94C] duration-[100ms] shadow-md">
               Join SpendXP Today
               <IoIosArrowForward />
             </Button>

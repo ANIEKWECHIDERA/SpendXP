@@ -449,8 +449,8 @@ const Dashboard = () => {
             <motion.button
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.3 }}
-              className="bg-[#003F51] text-white p-4 rounded-full shadow-lg hover:bg-[#084757] transition-colors duration-200"
+              transition={{ duration: 0.15 }}
+              className="bg-[#003F51] text-white p-4 rounded-full shadow-lg hover:bg-[#084757] duration-[100ms]"
               aria-label="Add expense or income"
             >
               <IoAdd size={24} />
@@ -459,9 +459,9 @@ const Dashboard = () => {
           <motion.button
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.3 }}
+            transition={{ duration: 0.15 }}
             onClick={() => setIsFilterOpen(true)}
-            className="bg-[#003F51] text-white p-4 rounded-full shadow-lg hover:bg-[#084757] transition-colors duration-200"
+            className="bg-[#003F51] text-white p-4 rounded-full shadow-lg hover:bg-[#084757] duration-[100ms]"
             aria-label="Filter dashboard data"
           >
             <IoFilterOutline size={24} />

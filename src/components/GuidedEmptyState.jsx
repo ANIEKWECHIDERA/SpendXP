@@ -2,7 +2,7 @@
 import { Link } from "react-router-dom";
 
 const baseButtonClassName =
-  "inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors duration-150";
+  "inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium duration-[75ms]";
 
 const variants = {
   primary: "bg-[#003F51] text-white hover:bg-[#002F3D]",

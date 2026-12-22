@@ -21,12 +21,12 @@ const FilterModal = ({
     visible: {
       opacity: 1,
       y: 0,
-      transition: { duration: 0.3, ease: "easeOut" },
+      transition: { duration: 0.15, ease: "easeOut" },
     },
     exit: {
       opacity: 0,
       y: "100%",
-      transition: { duration: 0.2, ease: "easeIn" },
+      transition: { duration: 0.1, ease: "easeIn" },
     },
   };
 
@@ -261,13 +261,13 @@ const FilterModal = ({
             <div className="flex gap-4 mt-6">
               <button
                 onClick={resetFilters}
-                className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md text-sm font-medium hover:bg-[#FFD94C] transition-colors duration-150"
+                className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md text-sm font-medium hover:bg-[#FFD94C] duration-[75ms]"
               >
                 Reset
               </button>
               <button
                 onClick={() => setIsOpen(false)}
-                className="flex-1 py-2 bg-[#003F51] text-white rounded-md text-sm font-medium hover:bg-[#002F3D] transition-colors duration-150"
+                className="flex-1 py-2 bg-[#003F51] text-white rounded-md text-sm font-medium hover:bg-[#002F3D] duration-[75ms]"
               >
                 Apply
               </button>

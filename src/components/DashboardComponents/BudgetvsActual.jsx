@@ -42,19 +42,19 @@ const BudgetVsActual = ({
     visible: {
       opacity: 1,
       y: 0,
-      transition: { duration: 0.3, ease: "easeOut" },
+      transition: { duration: 0.15, ease: "easeOut" },
     },
     exit: {
       opacity: 0,
       y: "100%",
-      transition: { duration: 0.2, ease: "easeIn" },
+      transition: { duration: 0.1, ease: "easeIn" },
     },
   };
 
   const backdropVariants = {
     hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { duration: 0.3 } },
-    exit: { opacity: 0, transition: { duration: 0.2 } },
+    visible: { opacity: 1, transition: { duration: 0.15 } },
+    exit: { opacity: 0, transition: { duration: 0.1 } },
   };
 
   const handleAddBudget = async (e) => {
@@ -192,7 +192,7 @@ const BudgetVsActual = ({
             setNewBudget("");
             setIsAddModalOpen(true);
           }}
-          className="text-[#003F51] hover:text-[#FFE379] transition-colors duration-200"
+          className="text-[#003F51] hover:text-[#FFE379] duration-[100ms]"
           aria-label="Add budget"
         >
           <IoMdAdd size={24} />
@@ -283,7 +283,7 @@ const BudgetVsActual = ({
                       </span>
                       <button
                         onClick={() => openActionModal(index)}
-                        className="text-[#003F51] hover:text-[#FFE379] transition-colors duration-200"
+                        className="text-[#003F51] hover:text-[#FFE379] duration-[100ms]"
                         aria-label="More options"
                       >
                         <IoMdMore size={20} />
@@ -409,13 +409,13 @@ const BudgetVsActual = ({
                       resetCategoryComposer();
                       setIsAddModalOpen(false);
                     }}
-                    className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] transition-colors duration-150"
+                    className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] duration-[75ms]"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] transition-colors duration-150"
+                    className="flex-1 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] duration-[75ms]"
                   >
                     Add
                   </button>
@@ -451,7 +451,7 @@ const BudgetVsActual = ({
               <div className="space-y-4">
                 <button
                   onClick={openEditModal}
-                  className="w-full flex items-center justify-center gap-2 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] transition-colors duration-200"
+                  className="w-full flex items-center justify-center gap-2 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] duration-[100ms]"
                 >
                   <IoMdCreate size={20} />
                   Edit Budget
@@ -461,14 +461,14 @@ const BudgetVsActual = ({
                     handleDeleteBudget(selectedIndex);
                     setIsActionModalOpen(false);
                   }}
-                  className="w-full flex items-center justify-center gap-2 py-2 text-[#002F3D] rounded-md font-medium hover:bg-amber-100 transition-colors duration-200"
+                  className="w-full flex items-center justify-center gap-2 py-2 text-[#002F3D] rounded-md font-medium hover:bg-amber-100 duration-[100ms]"
                 >
                   <IoMdTrash size={20} />
                   Delete Budget
                 </button>
                 <button
                   onClick={() => setIsActionModalOpen(false)}
-                  className="w-full py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] transition-colors duration-150"
+                  className="w-full py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] duration-[75ms]"
                 >
                   Cancel
                 </button>
@@ -590,13 +590,13 @@ const BudgetVsActual = ({
                       resetCategoryComposer();
                       setIsEditModalOpen(false);
                     }}
-                    className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] transition-colors duration-200"
+                    className="flex-1 py-2 bg-[#FFE379] text-[#003F51] rounded-md font-medium hover:bg-[#FFD94C] duration-[100ms]"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] transition-colors duration-200"
+                    className="flex-1 py-2 bg-[#003F51] text-white rounded-md font-medium hover:bg-[#002F3D] duration-[100ms]"
                   >
                     Save
                   </button>

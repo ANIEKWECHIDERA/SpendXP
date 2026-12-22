@@ -12,7 +12,7 @@ const FeaturesSection = () => {
     visible: {
       opacity: 1,
       y: 0,
-      transition: { duration: 0.5, ease: "easeOut" },
+      transition: { duration: 0.25, ease: "easeOut" },
     },
   };
 
@@ -24,7 +24,7 @@ const FeaturesSection = () => {
           initial={{ opacity: 0, y: -20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
+          transition={{ duration: 0.3 }}
           className="text-3xl md:text-4xl font-bold text-[#003F51] mb-12"
         >
           Discover the Power of SpendXP
@@ -37,13 +37,13 @@ const FeaturesSection = () => {
             whileInView="visible"
             viewport={{ once: true }}
             variants={cardVariants}
-            transition={{ delay: 0.1 }}
+            transition={{ delay: 0.05, duration: 0.15 }}
           >
             <FeatureCard
               title="Automated Expense Tracking"
               description="Effortlessly monitor your spending in real-time with advanced automation."
               icon={<FaCogs size={48} color="#00CA63" />}
-              className="bg-white p-6 rounded-xl shadow hover:shadow-xl transition-shadow duration-300"
+              className="bg-white p-6 rounded-xl shadow duration-[150ms]"
             />
           </motion.div>
 
@@ -52,13 +52,13 @@ const FeaturesSection = () => {
             whileInView="visible"
             viewport={{ once: true }}
             variants={cardVariants}
-            transition={{ delay: 0.2 }}
+            transition={{ delay: 0.1, duration: 0.15 }}
           >
             <FeatureCard
               title="Insights & Analytics"
               description="Unlock actionable financial insights to optimize your money management."
               icon={<IoMdAnalytics size={48} color="#00CA63" />}
-              className="bg-white p-6 rounded-xl shadow hover:shadow-xl transition-shadow duration-300"
+              className="bg-white p-6 rounded-xl shadow duration-[150ms]"
             />
           </motion.div>
 
@@ -67,13 +67,13 @@ const FeaturesSection = () => {
             whileInView="visible"
             viewport={{ once: true }}
             variants={cardVariants}
-            transition={{ delay: 0.3 }}
+            transition={{ delay: 0.15, duration: 0.15 }}
           >
             <FeatureCard
               title="Smart Saving Tips"
               description="Receive tailored advice to boost your savings effortlessly each month."
               icon={<FaCircleDollarToSlot size={48} color="#00CA63" />}
-              className="bg-white p-6 rounded-xl shadow hover:shadow-xl transition-shadow duration-300"
+              className="bg-white p-6 rounded-xl shadow duration-[150ms]"
             />
           </motion.div>
         </div>

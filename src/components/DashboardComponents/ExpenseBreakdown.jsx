@@ -371,7 +371,7 @@ const ExpenseBreakdown = ({
             <button
               type="button"
               onClick={() => setSelectedWeekKey(null)}
-              className="px-3 py-2 rounded-md bg-[#FFE379] text-[#003F51] text-sm font-medium hover:bg-[#FFD94C] transition-colors duration-150"
+              className="px-3 py-2 rounded-md bg-[#FFE379] text-[#003F51] text-sm font-medium hover:bg-[#FFD94C] duration-[75ms]"
             >
               Back to Weeks
             </button>

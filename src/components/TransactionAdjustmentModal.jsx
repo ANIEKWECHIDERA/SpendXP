@@ -40,7 +40,7 @@ const TransactionAdjustmentModal = ({
             initial={{ opacity: 0, y: "100%" }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: "100%" }}
-            transition={{ duration: 0.25, ease: "easeOut" }}
+            transition={{ duration: 0.125, ease: "easeOut" }}
             className="fixed bottom-0 left-0 right-0 z-50 mx-auto flex max-h-[80vh] max-w-2xl flex-col rounded-t-2xl bg-white p-4 shadow-2xl sm:p-5"
             aria-label="Adjust analysis transactions"
           >
@@ -65,7 +65,7 @@ const TransactionAdjustmentModal = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-full p-2 text-[#003F51] transition-colors hover:bg-[#E8F0F2]"
+                className="rounded-full p-2 text-[#003F51] hover:bg-[#E8F0F2]"
                 aria-label="Close adjustment modal"
               >
                 <IoClose size={20} />
@@ -119,7 +119,7 @@ const TransactionAdjustmentModal = ({
                     <button
                       type="button"
                       onClick={() => onToggleTransaction(transaction.id)}
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center text-xl font-bold transition-colors ${
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center text-xl font-bold ${
                         isExcluded
                           ? "text-[#003F51] hover:text-[#607D8B]"
                           : "text-[#B42318] hover:text-[#7A271A]"
