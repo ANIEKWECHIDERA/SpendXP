@@ -497,6 +497,21 @@ The app is easy to follow at small scale, but repeated Firestore subscriptions a
 Use this section for future documentation updates.
 
 ### Unreleased
+- Manual income and expense entry can optionally link a Wealth asset; unlinked entries remain available. Income cycles have optional deposit accounts, and newly generated cycle entries use deterministic IDs to prevent concurrent duplicate postings. Existing cycles remain unlinked until configured. Automatic posting still requires the dashboard to run on the payment day; changing or removing cycles does not revise past entries. Wealth and Dashboard figure-hiding settings now persist independently in local storage. Dashboard category spending uses a doughnut chart. The calculator paste field was removed; keyboard paste remains available when the calculator is open.
+- Linked transaction entry uses a Firestore transaction to atomically create the transaction and adjust the asset balance, storing the exact applied amount and account currency; edits and deletes reverse that effect atomically. Linked assets cannot be deleted or change type/currency. Existing unlinked entries and income adjustments remain unlinked and do not change Wealth balances. Verify owner-only rules permit both operations before deployment; security rules and trusted backend validation must prevent forged cross-account writes.
+- Wealth first-time experience shows only the introductory empty state until at least one wealth record is saved; totals, allocation, records and exchange-rate notes appear after that.
+- Date: 2026-11-25
+- Wealth distribution now uses a doughnut chart and the wealth category composer follows the dashboard pattern. Calculator accepts pasted expressions through desktop paste or the mobile-friendly paste field. Dashboard heading and contextual copy follow the Wealth page style.
+- Account deletion remains incomplete: Firestore rules cannot trigger cleanup, and deleting an account or parent document does not remove wealth subcollections. A trusted, retryable backend cleanup must remove wealth entries and other user data before deleting the Auth account.
+
+- Date: 2026-11-25
+- Wealth UX: Added custom asset and debt categories under `userSettings/{uid}.wealthCategories`, wealth type/category filters, floating add and calculator controls, figure hiding, and a first-time empty state. Filters change the displayed totals; wealth balances remain manually maintained. Permission-denied errors now identify missing Firestore access separately from an empty account. The wealth subcollection still requires owner-only deployed rules before it can be used.
+
+- Date: 2026-11-25
+- Summary: Added a protected manual Wealth page at `/wealth`, with asset and debt records, estimated net worth, liquid cash, investment totals and asset distribution.
+- Data: `users/{uid}/wealthEntries/{entryId}` stores name, kind, category, original-currency amount, currency, liquidity flag and valuation timestamp. Values are manually updated and are not linked to transactions. Conversion uses existing exchange rates and is an estimate.
+- Deployment prerequisite: Verify and update the live Firestore rules to allow access to `users/{uid}/wealthEntries/{entryId}` only when `request.auth.uid == uid`; rules are not present in this repository and have not been deployed or verified. Existing account deletion does not remove this subcollection; implement trusted recursive cleanup before production rollout. Investment returns and valuation history are not yet implemented.
+
 - Date: 2026-09-09
 - Summary: Added a temporary analysis-adjustment mode on Dashboard and Analytics. Users can exclude or include individual transactions from the current filtered analysis without editing, deleting, or persisting any transaction data.
 - Files/areas changed: `src/components/TransactionAdjustmentModal.jsx`, `src/components/DashboardComponents/RecentTransactions.jsx`, `src/pages/Dashboard.jsx`, `src/pages/AnalyticsPage.jsx`

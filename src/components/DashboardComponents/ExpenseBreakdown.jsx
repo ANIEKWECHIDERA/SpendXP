@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useMemo, useState } from "react";
-import { Pie, Bar } from "react-chartjs-2";
+import { Doughnut, Bar } from "react-chartjs-2";
 import {
   Chart as ChartJS,
   ArcElement,
@@ -297,6 +297,7 @@ const ExpenseBreakdown = ({
         <h2 className="text-lg font-semibold text-[#003F51] mb-3">
           Spending by Category
         </h2>
+        <p className="mb-3 text-sm text-gray-500">See which categories take the largest share of your spending.</p>
         {loading ? (
           <div role="status" className="mt-1 flex justify-center">
             <svg
@@ -349,7 +350,7 @@ const ExpenseBreakdown = ({
           />
         ) : (
           <div className="h-64">
-            <Pie data={pieData} options={pieOptions} />
+            <Doughnut data={pieData} options={{ ...pieOptions, cutout: "68%" }} />
           </div>
         )}
       </div>

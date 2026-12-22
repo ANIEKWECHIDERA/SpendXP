@@ -7,10 +7,9 @@ import {
   query,
   where,
   onSnapshot,
-  doc,
-  updateDoc,
-  deleteDoc,
 } from "firebase/firestore";
+import Swal from "sweetalert2";
+import { updateAccountTransaction, deleteAccountTransaction } from "../../utils/wealthTransactionService";
 import { IoMdMore, IoMdTrash, IoMdCreate } from "react-icons/io";
 import {
   IoChevronBackCircle,
@@ -158,30 +157,33 @@ const RecentTransactions = ({
     if (!editTransaction) return;
 
     try {
-      await updateDoc(doc(db, "transactions", editTransaction.id), {
+      const unchangedAmount = editTransaction.amount === convertFromBaseCurrency(selectedTransaction.amount).toFixed(2);
+      await updateAccountTransaction(auth.currentUser.uid, editTransaction.id, {
         category: editTransaction.category,
-        amount: convertToBaseCurrency(parseAmountInput(editTransaction.amount)),
+        amount: unchangedAmount ? selectedTransaction.amount : convertToBaseCurrency(parseAmountInput(editTransaction.amount)),
         date: editTransaction.date,
         description: editTransaction.description,
         displayCurrency: null,
         displayAmount: null,
         // timestamp: new Date().toISOString(),
-      });
+      }, convertFromBaseCurrency, unchangedAmount);
       setShowNewCategoryInput(false);
       setNewCategoryName("");
       setIsEditModalOpen(false);
     } catch (err) {
       console.error("Failed to update transaction:", err);
+      Swal.fire({ icon: "error", title: "Could not update transaction", text: err.message, confirmButtonColor: "#003F51" });
     }
   };
 
   const handleDeleteTransaction = async () => {
     if (!selectedTransaction) return;
     try {
-      await deleteDoc(doc(db, "transactions", selectedTransaction.id));
+      await deleteAccountTransaction(auth.currentUser.uid, selectedTransaction.id);
       setIsActionModalOpen(false);
     } catch (err) {
       console.error("Failed to delete transaction:", err);
+      Swal.fire({ icon: "error", title: "Could not delete transaction", text: err.message, confirmButtonColor: "#003F51" });
     }
   };
 
@@ -253,6 +255,7 @@ const RecentTransactions = ({
       <h2 className="text-base sm:text-lg font-semibold text-[#003F51] mb-3">
         Recent Transactions
       </h2>
+      <p className="mb-3 text-sm text-gray-500">Your latest activity for the selected period.</p>
       {loading ? (
         <div role="status" className="mt-1 flex justify-center">
           <svg

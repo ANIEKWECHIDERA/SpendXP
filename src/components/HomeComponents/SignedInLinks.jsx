@@ -3,7 +3,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { auth } from "../../firebase-config";
 import { signOut } from "firebase/auth";
-import { IoSettings } from "react-icons/io5";
+import { IoSettings, IoWalletOutline } from "react-icons/io5";
 import { IoLogOut } from "react-icons/io5";
 import { IoMdAddCircle } from "react-icons/io";
 import { IoMdHome } from "react-icons/io";
@@ -60,6 +60,7 @@ const SignedInLinks = () => {
 
   const signedInLinks = [
     { to: "/dashboard", icon: <IoMdHome size={20} />, label: "Home" },
+    { to: "/wealth", icon: <IoWalletOutline size={20} />, label: "Wealth" },
     { to: "/input", icon: <IoMdAddCircle size={20} />, label: "Add Expense" },
     {
       to: "/analytics",

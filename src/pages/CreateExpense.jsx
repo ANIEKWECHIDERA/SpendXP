@@ -1,17 +1,20 @@
 import { useEffect, useState } from "react";
 import { db, auth } from "../firebase-config";
-import { collection, addDoc } from "firebase/firestore";
+import { collection, onSnapshot, addDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
 import Header from "../components/Header";
 import { useNavigate } from "react-router-dom";
 import { useSettings } from "../Context/CurrencyContext";
 import { formatAmountInput, parseAmountInput } from "../utils/amountInputUtils";
+import { createAccountTransaction } from "../utils/wealthTransactionService";
+import { Link } from "react-router-dom";
 
 const CreateExpense = () => {
   const {
     currencyCode,
     currencySymbol,
     convertToBaseCurrency,
+    convertFromBaseCurrency,
     getCategoriesForType,
     addCategory,
   } = useSettings();
@@ -25,12 +28,31 @@ const CreateExpense = () => {
     receipt: null,
   });
   const [loading, setLoading] = useState(false);
+  const [accounts, setAccounts] = useState([]);
+  const [accountId, setAccountId] = useState("");
+  const [accountsError, setAccountsError] = useState("");
+  const [accountsLoading, setAccountsLoading] = useState(true);
   const [categoryLoading, setCategoryLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [newCategoryName, setNewCategoryName] = useState("");
   const [showNewCategoryInput, setShowNewCategoryInput] = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const user = auth.currentUser;
+    if (!user) return undefined;
+    return onSnapshot(collection(db, "users", user.uid, "wealthEntries"), (snapshot) => {
+      setAccounts(snapshot.docs.map((item) => ({ ...item.data(), id: item.id })).filter((item) => item.kind === "asset"));
+      setAccountsLoading(false);
+      setAccountsError("");
+    }, (err) => {
+      console.error("Unable to load accounts:", err);
+      setAccountId("");
+      setAccountsLoading(false);
+      setAccountsError("Unable to load your Wealth accounts. Check your connection and Firestore permissions.");
+    });
+  }, []);
 
   // const currencies = [
   //   { code: "USD", symbol: "$" },
@@ -101,6 +123,7 @@ const CreateExpense = () => {
       return;
     }
 
+
     try {
       const transactionData = {
         userId: user.uid,
@@ -115,7 +138,9 @@ const CreateExpense = () => {
         timestamp: new Date().toISOString(), // Add timestamp for time sorting
       };
 
-      await addDoc(collection(db, "transactions"), transactionData);
+      if (!Number.isFinite(transactionData.amount) || transactionData.amount <= 0) throw new Error("Enter an amount greater than zero.");
+      if (accountId) await createAccountTransaction(user.uid, accountId, transactionData, convertFromBaseCurrency);
+      else await addDoc(collection(db, "transactions"), transactionData);
       setSuccess("Transaction added successfully!");
       setFormData({
         date: new Date().toISOString().split("T")[0],
@@ -206,6 +231,14 @@ const CreateExpense = () => {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label htmlFor="accountId" className="block text-sm font-medium text-[#003F51]">Account or instrument (optional)</label>
+              <select id="accountId" value={accountId} onChange={(e) => setAccountId(e.target.value)} disabled={accountsLoading || Boolean(accountsError)} className="mt-1 w-full rounded-md border border-gray-300 p-2">
+                <option value="">{accountsLoading ? "Loading accounts..." : "No linked account"}</option>
+                {accounts.map((account) => <option key={account.id} value={account.id}>{account.name} ({account.currency})</option>)}
+              </select>
+              {accountsError ? <p role="alert" className="mt-2 text-sm text-red-600">{accountsError} You can still save without linking an account.</p> : !accountsLoading && accounts.length === 0 ? <p className="mt-2 text-sm text-gray-600">Optionally add an asset in <Link to="/wealth" className="text-[#003F51] underline">Wealth</Link> to track its balance.</p> : <p className="mt-2 text-xs text-gray-500">Choose an account to update its balance, or leave it unlinked.</p>}
+            </div>
             <div>
               <label
                 htmlFor="date"

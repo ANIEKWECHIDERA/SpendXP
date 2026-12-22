@@ -7,11 +7,11 @@ import { useSettings } from "../../Context/CurrencyContext";
 const SummaryCards = ({ summary, loading, hasAnyTransactions = false }) => {
   const { formatDisplayAmount } = useSettings();
   const [hideFigures, setHideFigures] = useState(() => {
-    return localStorage.getItem("hideFigures") === "true" || false;
+    return (localStorage.getItem("spendxp-dashboard-hideFigures") ?? localStorage.getItem("hideFigures")) === "true";
   });
 
   useEffect(() => {
-    localStorage.setItem("hideFigures", hideFigures.toString());
+    localStorage.setItem("spendxp-dashboard-hideFigures", hideFigures.toString());
   }, [hideFigures]);
 
   const formatValue = (value) =>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { auth, db } from "../../firebase-config";
-import { doc, setDoc, onSnapshot } from "firebase/firestore";
+import { collection, doc, setDoc, onSnapshot } from "firebase/firestore";
 import { motion, AnimatePresence } from "framer-motion";
 import { IoMdCreate } from "react-icons/io";
 import Swal from "sweetalert2";
@@ -23,12 +23,14 @@ const hydrateIncomeCyclesForDisplay = (storedIncomeCycles, convertFromBaseCurren
       amount: formatStoredAmount(source.salary?.amount, convertFromBaseCurrency),
       frequency: source.salary?.frequency || "monthly",
       day: source.salary?.day ?? "",
+      accountId: source.salary?.accountId || "",
     },
     recurring: (source.recurring || []).map((income) => ({
       name: income.name || "",
       amount: formatStoredAmount(income.amount, convertFromBaseCurrency),
       frequency: income.frequency || "monthly",
       day: income.day ?? "",
+      accountId: income.accountId || "",
     })),
   };
 };
@@ -39,6 +41,7 @@ const normalizeCycleForSave = (cycle, convertToBaseCurrency, fallbackName = "") 
     amount:
       cycle.amount === "" ? 0 : convertToBaseCurrency(parseAmountInput(cycle.amount)) || 0,
     frequency: cycle.frequency || "monthly",
+    accountId: cycle.accountId || "",
     day:
       cycle.day === "" || cycle.day === null || cycle.day === undefined
         ? null
@@ -67,6 +70,24 @@ const IncomeCycleSection = ({
   const [editFrequency, setEditFrequency] = useState("monthly");
   const [editDay, setEditDay] = useState("");
   const [editName, setEditName] = useState("");
+  const [editAccountId, setEditAccountId] = useState("");
+  const [accounts, setAccounts] = useState([]);
+  const [accountLoadError, setAccountLoadError] = useState(false);
+
+  useEffect(() => {
+    const user = auth.currentUser;
+    if (!user) return undefined;
+    return onSnapshot(collection(db, "users", user.uid, "wealthEntries"), (snapshot) => {
+      setAccounts(snapshot.docs.map((item) => ({ id: item.id, ...item.data() })).filter((item) => item.kind === "asset"));
+      setAccountLoadError(false);
+    }, () => setAccountLoadError(true));
+  }, []);
+
+  const accountOptions = (selectedId) => <>
+    <option value="">No linked account</option>
+    {selectedId && !accounts.some((account) => account.id === selectedId) && <option value={selectedId}>Previously selected account unavailable</option>}
+    {accounts.map((account) => <option key={account.id} value={account.id}>{account.name} ({account.currency})</option>)}
+  </>;
 
   useEffect(() => {
     const user = auth.currentUser;
@@ -165,6 +186,7 @@ const IncomeCycleSection = ({
               ? 0
               : convertToBaseCurrency(parseAmountInput(incomeCycles.salary.amount)) || 0,
           frequency: incomeCycles.salary.frequency || "monthly",
+          accountId: incomeCycles.salary.accountId || "",
           day:
             incomeCycles.salary.day === ""
               ? null
@@ -225,6 +247,7 @@ const IncomeCycleSection = ({
       if (editType === "salary") {
         updatedIncomeCycles.salary = {
           amount: editAmount,
+          accountId: editAccountId,
           frequency: editFrequency,
           day:
             editDay === ""
@@ -235,6 +258,7 @@ const IncomeCycleSection = ({
         updatedIncomeCycles.recurring[editIndex] = {
           name: editName,
           amount: editAmount,
+          accountId: editAccountId,
           frequency: editFrequency,
           day:
             editDay === ""
@@ -255,6 +279,7 @@ const IncomeCycleSection = ({
                       parseAmountInput(updatedIncomeCycles.salary.amount)
                     ) || 0,
               frequency: updatedIncomeCycles.salary.frequency || "monthly",
+              accountId: updatedIncomeCycles.salary.accountId || "",
               day:
                 updatedIncomeCycles.salary.day === "" ||
                 updatedIncomeCycles.salary.day === null
@@ -359,6 +384,7 @@ const IncomeCycleSection = ({
                     setEditAmount(incomeCycles.salary.amount);
                     setEditFrequency(incomeCycles.salary.frequency);
                     setEditDay(incomeCycles.salary.day ?? "");
+                    setEditAccountId(incomeCycles.salary.accountId || "");
                     setIsEditModalOpen(true);
                   }}
                   className="text-[#003F51] hover:text-[#FFE379]"
@@ -367,6 +393,10 @@ const IncomeCycleSection = ({
                 </button>
               </h3>
               <div className="space-y-4">
+                <label className="block text-sm font-medium text-[#003F51]">Deposit account (optional)
+                  <select name="accountId" value={incomeCycles.salary.accountId || ""} onChange={(e) => handleChange(e, "salary")} disabled={accountLoadError} className="mt-1 w-full rounded-md border border-gray-300 p-2">{accountOptions(incomeCycles.salary.accountId)}</select>
+                </label>
+                {accountLoadError && <p role="alert" className="text-sm text-red-600">Unable to load Wealth accounts; existing account selections are preserved.</p>}
                 <div>
                   <label
                     htmlFor="salaryAmount"
@@ -449,12 +479,18 @@ const IncomeCycleSection = ({
                         setEditAmount(income.amount);
                         setEditFrequency(income.frequency);
                         setEditDay(income.day ?? "");
+                        setEditAccountId(income.accountId || "");
                         setIsEditModalOpen(true);
                       }}
                       className="text-[#003F51] hover:text-[#FFE379]"
                     >
                       <IoMdCreate size={20} />
                     </button>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-[#003F51]">Deposit account (optional)
+                      <select name="accountId" value={income.accountId || ""} onChange={(e) => handleChange(e, "recurring", index)} disabled={accountLoadError} className="mt-1 w-full rounded-md border border-gray-300 p-2">{accountOptions(income.accountId)}</select>
+                    </label>
                   </div>
                   <div>
                     <label
@@ -582,6 +618,9 @@ const IncomeCycleSection = ({
                 Edit {editType === "salary" ? "Salary" : "Recurring Income"}
               </h2>
               <form onSubmit={handleEditIncome} className="space-y-4">
+                <label className="block text-sm font-medium text-[#003F51]">Deposit account (optional)
+                  <select value={editAccountId} onChange={(e) => setEditAccountId(e.target.value)} disabled={accountLoadError} className="mt-1 w-full rounded-md border border-gray-300 p-2">{accountOptions(editAccountId)}</select>
+                </label>
                 {editType === "recurring" && (
                   <div>
                     <label

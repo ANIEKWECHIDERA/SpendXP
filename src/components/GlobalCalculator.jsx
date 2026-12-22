@@ -61,6 +61,7 @@ const APPENDABLE_ROUTES = new Set([
   "/analytics",
   "/input",
   "/settings",
+  "/wealth",
 ]);
 
 const HISTORY_STORAGE_KEY = "spendxp-calculator-history";
@@ -366,6 +367,28 @@ const GlobalCalculator = () => {
     setEvaluatedResult("");
   }, []);
 
+  const insertPastedValue = useCallback((text) => {
+    const normalized = text.trim().replace(/,/g, "").replace(/\s+/g, "").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
+    if (!normalized || !/^[\d.+\-*/()%]+$/.test(normalized) || !/\d/.test(normalized)) {
+      return false;
+    }
+    if (hasEvaluated) commitNextExpression(normalized);
+    else setExpression((current) => current + normalized);
+    return true;
+  }, [commitNextExpression, hasEvaluated]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const handlePaste = (event) => {
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.matches("input, textarea") || target.isContentEditable)) return;
+      event.preventDefault();
+      insertPastedValue(event.clipboardData.getData("text"));
+    };
+    window.addEventListener("paste", handlePaste);
+    return () => window.removeEventListener("paste", handlePaste);
+  }, [isOpen, insertPastedValue]);
+
   const handleSummaryInsert = (value, isCount = false) => {
     const nextValue = isCount ? String(value) : formatCalculatorResult(value);
     appendToExpression(nextValue);
@@ -392,6 +415,7 @@ const GlobalCalculator = () => {
     }
 
     const handleKeyDown = (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
       const activeTag = document.activeElement?.tagName;
       if (
         activeTag === "INPUT" ||
@@ -465,7 +489,7 @@ const GlobalCalculator = () => {
   }
 
   const buttonPositionClass =
-    location.pathname === "/dashboard"
+    location.pathname === "/dashboard" || location.pathname === "/wealth"
       ? "bottom-[10.5rem] right-6"
       : location.pathname === "/analytics"
       ? "bottom-[5.75rem] right-6"

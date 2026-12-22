@@ -8,11 +8,10 @@ import {
   query,
   where,
   doc,
-  addDoc,
   getDocs,
+  runTransaction,
 } from "firebase/firestore";
-import { IoMdAdd } from "react-icons/io";
-import { IoFilter } from "react-icons/io5";
+import { IoAdd, IoFilterOutline } from "react-icons/io5";
 import SummaryCards from "../components/DashboardComponents/SummaryCard";
 import ExpenseBreakdown from "../components/DashboardComponents/ExpenseBreakdown";
 import BudgetVsActual from "../components/DashboardComponents/BudgetvsActual";
@@ -31,6 +30,8 @@ import {
   shouldShowOnboardingChecklist,
 } from "../utils/onboardingUtils";
 import { buildSelectionCalculatorSummaries } from "../utils/calculatorUtils";
+import { createAccountTransaction } from "../utils/wealthTransactionService";
+import { convertFromBaseCurrency } from "../utils/currencyUtils";
 
 const isCycleDueToday = (cycle, now) => {
   if (cycle.day === null || cycle.day === undefined || cycle.day === "") {
@@ -88,6 +89,7 @@ const Dashboard = () => {
     categories,
     onboardingPreferences,
     updateOnboardingPreferences,
+    exchangeRates,
   } = useSettings();
 
   useEffect(() => {
@@ -250,7 +252,7 @@ const Dashboard = () => {
         const existingDocs = await getDocs(existingQuery);
 
         if (existingDocs.empty) {
-          await addDoc(transactionsCol, {
+          const transactionData = {
             userId: user.uid,
             type: "income",
             amount: parseFloat(amount),
@@ -259,7 +261,21 @@ const Dashboard = () => {
             timestamp: new Date().toISOString(),
             cycleIdentifier,
             description: `${frequency} income cycle`,
-          });
+          };
+          const transactionId = `cycle-${user.uid}-${cycleIdentifier}`;
+          try {
+            if (cycle.accountId) {
+              await createAccountTransaction(user.uid, cycle.accountId, transactionData, (value, currency) => convertFromBaseCurrency(value, currency, exchangeRates), transactionId);
+            } else {
+              const transactionRef = doc(db, "transactions", transactionId);
+              await runTransaction(db, async (tx) => {
+                const existing = await tx.get(transactionRef);
+                if (!existing.exists()) tx.set(transactionRef, transactionData);
+              });
+            }
+          } catch (err) {
+            console.error("Failed to record income cycle:", err);
+          }
         }
       }
     };
@@ -281,7 +297,7 @@ const Dashboard = () => {
       clearTimeout(timeoutId);
       if (intervalId) clearInterval(intervalId);
     };
-  }, [incomeCycles]);
+  }, [incomeCycles, exchangeRates]);
 
   const applyFilter = () => {
     setIsFilterOpen(false);
@@ -357,9 +373,11 @@ const Dashboard = () => {
       <Header />
       <div className="min-h-screen bg-gray-50 text-gray-800 relative">
         <main className="p-4 pb-24 md:p-6 max-w-4xl mx-auto">
-          <h1 className="text-2xl font-semibold text-[#003F51] mb-6 text-center">
-            Dashboard
-          </h1>
+          <div className="mb-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#607D8B]">Your money at a glance</p>
+            <h1 className="mt-2 text-3xl font-semibold text-[#003F51]">Dashboard</h1>
+            <p className="mt-2 text-sm text-gray-600">See where your money goes and how your plans are taking shape.</p>
+          </div>
           {showOnboarding ? (
             <div className="mb-6">
               <OnboardingChecklist
@@ -416,7 +434,7 @@ const Dashboard = () => {
               className="bg-[#003F51] text-white p-4 rounded-full shadow-lg hover:bg-[#084757] transition-colors duration-200"
               aria-label="Add expense or income"
             >
-              <IoMdAdd size={24} />
+              <IoAdd size={24} />
             </motion.button>
           </Link>
           <motion.button
@@ -427,7 +445,7 @@ const Dashboard = () => {
             className="bg-[#003F51] text-white p-4 rounded-full shadow-lg hover:bg-[#084757] transition-colors duration-200"
             aria-label="Filter dashboard data"
           >
-            <IoFilter size={24} />
+            <IoFilterOutline size={24} />
           </motion.button>
         </div>
         <FilterModal

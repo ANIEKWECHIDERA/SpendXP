@@ -21,6 +21,7 @@ import AboutUs from "./pages/AboutUs";
 import { SettingsProvider } from "./Context/CurrencyContext";
 import NotificationManager from "./components/NotificationManager";
 import GlobalCalculator from "./components/GlobalCalculator";
+import WealthPage from "./pages/WealthPage";
 
 const ProtectedRoute = ({ children }) => {
   const [user, loading] = useAuthState(auth);
@@ -88,6 +89,7 @@ const App = () => {
       <NotificationManager />
       <Router>
         <Routes>
+          <Route path="/wealth" element={<ProtectedRoute><WealthPage /></ProtectedRoute>} />
           <Route path="/" element={<Home />} />
           <Route
             path="/signin"
