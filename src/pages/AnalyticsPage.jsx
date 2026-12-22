@@ -3,8 +3,7 @@ import { db, auth } from "../firebase-config";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { motion } from "framer-motion";
 import Header from "../components/Header";
-import OverviewCharts from "../components/AnalyticsPageComponent/OverviewCharts";
-import DetailedInsights from "../components/AnalyticsPageComponent/DetailedInsights";
+import AnalyticsReport from "../components/AnalyticsPageComponent/AnalyticsReport";
 import FilterModal from "../components/AnalyticsPageComponent/FilterModal";
 import { useSettings } from "../Context/CurrencyContext";
 import OnboardingChecklist from "../components/OnboardingChecklist";
@@ -21,10 +20,12 @@ import {
 } from "../utils/onboardingUtils";
 import { buildSelectionCalculatorSummaries } from "../utils/calculatorUtils";
 import { parseAmountInput } from "../utils/amountInputUtils";
+import { previousPeriodRange } from "../utils/analyticsInsights";
 
 const AnalyticsPage = () => {
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [filters, setFilters] = useState({
     preset: "default",
     startDate: "",
@@ -50,6 +51,7 @@ const AnalyticsPage = () => {
     categories,
     onboardingPreferences,
     updateOnboardingPreferences,
+    convertToBaseCurrency,
   } = useSettings();
 
   useEffect(() => {
@@ -72,11 +74,13 @@ const AnalyticsPage = () => {
             ...doc.data(),
           }));
           setTransactions(transactionsData);
+          setLoadError("");
           setHasLoadedTransactions(true);
           setLoading(false);
         },
         (err) => {
           console.error("Error fetching transactions:", err);
+          setLoadError("We could not load your transactions. Check your connection and try again.");
           setHasLoadedTransactions(true);
           setLoading(false);
         }
@@ -101,27 +105,26 @@ const AnalyticsPage = () => {
     setHasAppliedDefaultPeriod(true);
   }, [analyticsPreferences, hasAppliedDefaultPeriod, isInitialized]);
 
-  const filteredTransactions = transactions.filter((t) => {
-    const amount = t.amount;
-
-    if (!isDateWithinRange(t.date, filters.startDate, filters.endDate)) {
-      return false;
-    }
+  const matchingNonDateFilters = (t) => {
+    const amount = Number(t.amount);
+    if (!Number.isFinite(amount)) return false;
     if (filters.category && t.category !== filters.category) return false;
     if (filters.type !== "all" && t.type !== filters.type) return false;
-    if (filters.amountMin && amount < parseAmountInput(filters.amountMin))
-      return false;
-    if (filters.amountMax && amount > parseAmountInput(filters.amountMax))
-      return false;
+    const min = parseAmountInput(filters.amountMin);
+    const max = parseAmountInput(filters.amountMax);
+    if (filters.amountMin && Number.isFinite(min) && amount < convertToBaseCurrency(min)) return false;
+    if (filters.amountMax && Number.isFinite(max) && amount > convertToBaseCurrency(max)) return false;
     return true;
-  });
+  };
+  const filteredTransactions = transactions.filter((t) => isDateWithinRange(t.date, filters.startDate, filters.endDate) && matchingNonDateFilters(t));
 
-  const analysisTransactions = filteredTransactions.filter(
-    (transaction) => !excludedTransactionIds.includes(transaction.id)
-  );
+  const excludedIds = new Set(excludedTransactionIds);
+  const analysisTransactions = filteredTransactions.filter((transaction) => !excludedIds.has(transaction.id));
+  const previousRange = previousPeriodRange(filters.startDate, filters.endDate);
+  const previousTransactions = previousRange ? transactions.filter((transaction) => isDateWithinRange(transaction.date, previousRange.startDate, previousRange.endDate) && matchingNonDateFilters(transaction)) : [];
   const analysisExpenseTotal = analysisTransactions
-    .filter((transaction) => transaction.type === "expense")
-    .reduce((total, transaction) => total + transaction.amount, 0);
+    .filter((transaction) => transaction.type === "expense" && Number.isFinite(Number(transaction.amount)) && Number(transaction.amount) >= 0)
+    .reduce((total, transaction) => total + Number(transaction.amount), 0);
 
   const toggleTransactionExclusion = (transactionId) => {
     setExcludedTransactionIds((currentIds) =>
@@ -138,11 +141,13 @@ const AnalyticsPage = () => {
     filters.amountMin,
     filters.category,
     filters.endDate,
+    filters.preset,
     filters.startDate,
     filters.type,
   ]);
 
   const resetFilters = () => {
+    setExcludedTransactionIds([]);
     const dateRange = getAnalysisDateRangeFromPreferences(analyticsPreferences);
     setFilters({
       preset: "default",
@@ -213,9 +218,11 @@ const AnalyticsPage = () => {
           transition={{ duration: 0.25 }}
           className="mx-auto max-w-full sm:max-w-4xl"
         >
-          <h1 className="text-xl font-semibold text-[#003F51] mb-5 text-center sm:text-2xl sm:mb-6">
-            Analytics
-          </h1>
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4 pt-4">
+            <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#607D8B]">Understand your money</p><h1 className="mt-2 text-3xl font-semibold text-[#003F51]">Analytics</h1><p className="mt-2 text-sm text-gray-600">See the patterns behind your spending and find room to save.</p></div>
+            <div className="flex flex-wrap gap-2"><button type="button" onClick={() => setIsFilterModalOpen(true)} className="inline-flex items-center gap-2 rounded-lg border border-[#D6E3E7] bg-white px-3 py-2 text-sm font-semibold text-[#003F51]"><IoFilter size={16} /> Filter period</button></div>
+          </div>
+          <div className="mb-5 flex flex-wrap items-center gap-2 text-xs text-[#607D8B]" aria-label="Active analytics filters"><span className="font-semibold text-[#003F51]">Showing:</span><span className="rounded-full bg-[#E8F0F2] px-3 py-1.5">{filters.startDate || "Beginning"} to {filters.endDate || "latest"}</span>{filters.category && <span className="rounded-full bg-[#E8F0F2] px-3 py-1.5">{filters.category}</span>}{filters.type !== "all" && <span className="rounded-full bg-[#E8F0F2] px-3 py-1.5">{filters.type === "expense" ? "Expenses only" : "Income only"}</span>}{(filters.amountMin || filters.amountMax) && <span className="rounded-full bg-[#E8F0F2] px-3 py-1.5">Amount filter applied</span>}</div>
           {loading || !isInitialized ? (
             <div className="text-center py-6 sm:py-8">
               <svg
@@ -237,6 +244,8 @@ const AnalyticsPage = () => {
                 Loading analytics...
               </p>
             </div>
+          ) : loadError ? (
+            <p role="alert" className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{loadError}</p>
           ) : (
             <>
               {showOnboarding && !hasAnyTransactions ? (
@@ -252,6 +261,7 @@ const AnalyticsPage = () => {
                   />
                 </div>
               ) : null}
+              {!hasAnyTransactions && <div className="mb-6"><GuidedEmptyState eyebrow="Start your analysis" title="Your spending story starts here" description="Add income and expenses to see where your money goes and explore opportunities to save." tips={["Record your first transaction", "Use categories to find patterns"]} actions={[{ label: "Add a transaction", to: "/input", variant: "primary" }]} /></div>}
               {hasAnyTransactions && filteredTransactions.length === 0 ? (
                 <div className="mb-6">
                   <GuidedEmptyState
@@ -274,17 +284,7 @@ const AnalyticsPage = () => {
                   />
                 </div>
               ) : null}
-              <OverviewCharts
-                transactions={analysisTransactions}
-                hasAnyTransactions={hasAnyTransactions}
-              />
-              <DetailedInsights
-                transactions={analysisTransactions}
-                monthlySavingsGoal={budgetSettings.monthlySavingsGoal}
-                monthlyExpenseLimit={budgetSettings.monthlyExpenseLimit}
-                filters={filters}
-                hasAnyTransactions={hasAnyTransactions}
-              />
+              {filteredTransactions.length > 0 && <AnalyticsReport transactions={analysisTransactions} previousTransactions={previousTransactions} previousRange={previousRange} filters={filters} excludedCount={excludedTransactionIds.length} budgetSettings={budgetSettings} />}
             </>
           )}
         </motion.div>
@@ -307,7 +307,7 @@ const AnalyticsPage = () => {
             transition={{ duration: 0.15 }}
             onClick={() => setIsFilterModalOpen(true)}
             className="bg-[#003F51] text-white p-4 rounded-full shadow-lg hover:bg-[#084757] duration-[100ms]"
-            aria-label="Filter dashboard data"
+            aria-label="Filter analytics data"
           >
             <IoFilter size={24} />
           </motion.button>

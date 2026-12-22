@@ -278,16 +278,11 @@ Important note:
 - `RecentTransactions.jsx` opens its own transaction subscription, sorts by `timestamp`, inherits the saved app-wide period by default, and supports modal pagination, date-range filtering, edit, and delete
 
 ### Analytics logic
-- `OverviewCharts.jsx` computes:
-  - monthly expense totals for the current year
-  - weekly expenses for the last four weeks
-  - twelve-month savings trend
-- `DetailedInsights.jsx` computes:
-  - total income/expenses/savings
-  - savings and expense percentages
-  - highest spending category
-  - simple daily/weekly/monthly averages based on the active analysis range
-  - recommendation strings based on heuristics and settings targets
+- `AnalyticsPage.jsx` subscribes to user transactions, applies the selected dates and other filters, and manages temporary exclusions. Amount filters use the selected display currency and are converted to the NGN base before comparison. Resetting or changing filters restores exclusions.
+- `AnalyticsReport.jsx` presents a spending headline, a bounded date-based trend, category distribution, recorded income and conditional net cash flow, a 10% hypothetical category-saving scenario, and spending rhythm. `src/utils/analyticsInsights.js` contains the shared calculations and period comparison; `analyticsInsights.test.js` covers their main edge cases.
+- `HistoricalCharts.jsx` adds monthly expenses for the selected end-date's calendar year, four consecutive seven-day expense windows, and 12 monthly recorded net-cash-flow points. Windows end at the selected end date (or today for an open end) and honor active filters and temporary exclusions. Outside-range buckets are blank and partial buckets are labelled in the surrounding copy; months without recorded income are gaps, not verified zero savings. The savings insight describes recorded cash flow, not a confirmed savings balance. Chart axes use compact selected-currency values while tooltips show full amounts.
+- A fixed date range is compared with the immediately preceding equally long range using the same non-date filters. Comparison pauses during temporary exclusions. Open-ended ranges have no previous-period comparison. Monthly targets appear only for an unfiltered complete calendar-month selection; recorded net cash flow is not a bank balance or a guarantee of savings. Missing transactions and exchange-rate estimates can affect results.
+- `OverviewCharts.jsx` and `DetailedInsights.jsx` remain in the repository but are no longer rendered by the Analytics page.
 
 ### Dashboard weekly drill-down logic
 - `ExpenseBreakdown.jsx` aggregates expenses into week buckets for the active date range
@@ -497,6 +492,8 @@ The app is easy to follow at small scale, but repeated Firestore subscriptions a
 Use this section for future documentation updates.
 
 ### Unreleased
+- Restored monthly expense, four-week expense and 12-month savings-trend views in Analytics, added a recorded-cash-flow savings insight, and shortened chart-axis numbers. Date filters and exclusions still apply; incomplete months and missing income require careful interpretation.
+- Redesigned Analytics around the highest spending category, filtered period, spending trend, category distribution and clearly hypothetical saving opportunities. Historical charts and like-for-like previous-period comparisons use the selected dates; incomplete selections do not claim a net cash flow or compare against monthly goals. No schema or API changes.
 - On phone-sized screens (up to 639px), the root font size is 80% of the browser default, scaling rem-based typography and spacing app-wide. Explicit pixel-based dimensions are unchanged. Transaction entry places the category composer directly beneath the category selector and no longer has a separate Dashboard link.
 - Transaction entry now uses shadcn-style Field and Input components with the existing controlled save, calculator, category and optional Wealth-account flows. Dashboard greets the user using the first word of the Firebase display name when available, with a generic fallback.
 - Home testimonials now use a horizontally scrollable, draggable carousel with previous/next controls, approximately 30% faster autoplay, interaction pauses, and reduced-motion support. Explicit app animation durations and delays were halved, hover lift/scale animations removed, and the footer positioning context corrected.
